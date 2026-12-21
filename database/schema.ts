@@ -11,7 +11,7 @@ export const users = sqliteTable("users", {
   id: text("id").primaryKey(),
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
-  emailVerified: integer("email_verified").notNull().default(0),
+  emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
   image: text("image"),
   roleCode: text("role_code").notNull().default("viewer"),
   isActive: integer("is_active").notNull().default(1),
@@ -35,10 +35,23 @@ export const accounts = sqliteTable("accounts", {
   userId: text("user_id").notNull(),
   providerId: text("provider_id").notNull(),
   accountId: text("account_id").notNull(),
-  passwordHash: text("password_hash"),
+  password: text("password_hash"),
   accessToken: text("access_token"),
   refreshToken: text("refresh_token"),
+  idToken: text("id_token"),
+  accessTokenExpiresAt: text("access_token_expires_at"),
+  refreshTokenExpiresAt: text("refresh_token_expires_at"),
+  scope: text("scope"),
   expiresAt: text("expires_at"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const verifications = sqliteTable("verifications", {
+  id: text("id").primaryKey(),
+  identifier: text("identifier").notNull(),
+  value: text("value").notNull(),
+  expiresAt: text("expires_at").notNull(),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
@@ -613,4 +626,123 @@ export const stockScores = sqliteTable("stock_scores", {
   metricContributionsJson: text("metric_contributions_json"),
   strengthsJson: text("strengths_json"),
   weaknessesJson: text("weaknesses_json"),
+});
+
+export const watchlists = sqliteTable("watchlists", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  name: text("name").notNull(),
+  description: text("description"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const watchlistItems = sqliteTable("watchlist_items", {
+  id: text("id").primaryKey(),
+  watchlistId: text("watchlist_id").notNull(),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
+  targetPriceIdr: real("target_price_idr"),
+  convictionTag: text("conviction_tag"),
+  note: text("note"),
+  addedAt: text("added_at").notNull(),
+});
+
+export const researchNotes = sqliteTable("research_notes", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
+  title: text("title").notNull(),
+  bodyMarkdown: text("body_markdown").notNull(),
+  visibility: text("visibility").notNull().default("private"),
+  versionNo: integer("version_no").notNull().default(1),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const researchNoteHistory = sqliteTable("research_note_history", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  noteId: text("note_id").notNull(),
+  versionNo: integer("version_no").notNull(),
+  title: text("title").notNull(),
+  bodyMarkdown: text("body_markdown").notNull(),
+  editedBy: text("edited_by").notNull(),
+  editedAt: text("edited_at").notNull(),
+});
+
+export const investmentTheses = sqliteTable("investment_theses", {
+  id: text("id").primaryKey(),
+  companyId: text("company_id").notNull(),
+  userId: text("user_id").notNull(),
+  visibility: text("visibility").notNull().default("private"),
+  stance: text("stance"),
+  businessQualityNote: text("business_quality_note"),
+  growthDriversNote: text("growth_drivers_note"),
+  competitiveAdvantagesNote: text("competitive_advantages_note"),
+  valuationAttractivenessNote: text("valuation_attractiveness_note"),
+  invalidationConditions: text("invalidation_conditions"),
+  targetPriceIdr: real("target_price_idr"),
+  horizonMonths: integer("horizon_months"),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const classificationReviews = sqliteTable("classification_reviews", {
+  id: text("id").primaryKey(),
+  companyId: text("company_id").notNull(),
+  currentClassificationId: text("current_classification_id"),
+  proposedSubIndustryCode: text("proposed_sub_industry_code"),
+  proposedStatus: text("proposed_status").notNull(),
+  proposedConfidence: text("proposed_confidence").notNull(),
+  evidenceSummary: text("evidence_summary").notNull(),
+  sourceDocumentId: text("source_document_id"),
+  reviewDecision: text("review_decision").notNull().default("pending"),
+  submittedBy: text("submitted_by").notNull(),
+  reviewedBy: text("reviewed_by"),
+  submittedAt: text("submitted_at").notNull(),
+  reviewedAt: text("reviewed_at"),
+  reviewerNotes: text("reviewer_notes"),
+});
+
+export const ingestionRuns = sqliteTable("ingestion_runs", {
+  id: text("id").primaryKey(),
+  sourceFilename: text("source_filename").notNull(),
+  r2ObjectKey: text("r2_object_key"),
+  sha256Hash: text("sha256_hash").notNull(),
+  pipelineType: text("pipeline_type").notNull(),
+  status: text("status").notNull(),
+  startedAt: text("started_at").notNull(),
+  finishedAt: text("finished_at"),
+  initiatedBy: text("initiated_by"),
+  rowsProcessed: integer("rows_processed").notNull().default(0),
+  rowsInserted: integer("rows_inserted").notNull().default(0),
+  rowsUpdated: integer("rows_updated").notNull().default(0),
+  rowsRejected: integer("rows_rejected").notNull().default(0),
+  errorSummary: text("error_summary"),
+  metadataJson: text("metadata_json"),
+});
+
+export const auditLogs = sqliteTable("audit_logs", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  actorUserId: text("actor_user_id"),
+  action: text("action").notNull(),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
+  beforeJson: text("before_json"),
+  afterJson: text("after_json"),
+  ipAddress: text("ip_address"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const supportTickets = sqliteTable("support_tickets", {
+  id: text("id").primaryKey(),
+  userId: text("user_id"),
+  ticketType: text("ticket_type").notNull(),
+  entityType: text("entity_type"),
+  entityId: text("entity_id"),
+  subject: text("subject").notNull(),
+  description: text("description").notNull(),
+  status: text("status").notNull().default("open"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
 });

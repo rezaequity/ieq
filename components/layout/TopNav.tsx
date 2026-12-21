@@ -1,8 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Briefcase } from "lucide-react";
+import { Briefcase, LogOut } from "lucide-react";
 import { GlobalSearch } from "@/components/search/GlobalSearch";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { cn } from "@/lib/utils";
@@ -18,6 +19,35 @@ const PRIMARY_NAV = [
 
 export function TopNav() {
   const pathname = usePathname();
+  const [sessionUser, setSessionUser] = useState<{
+    name: string;
+    email: string;
+    roleCode: string;
+  } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/v1/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((raw) => {
+        const json = raw as {
+          data?: { authenticated: boolean; user?: { name: string; email: string; roleCode: string } };
+        } | null;
+        if (active && json?.data?.authenticated && json.data.user) {
+          setSessionUser(json.data.user);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
+
+  async function handleSignOut() {
+    await fetch("/api/auth/sign-out", { method: "POST" }).catch(() => {});
+    setSessionUser(null);
+    window.location.href = "/";
+  }
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#294765] bg-[#172B4D] text-white">
@@ -91,12 +121,33 @@ export function TopNav() {
             <span className="hidden md:inline">Workspace</span>
           </Link>
 
-          <Link
-            href="/auth/sign-in"
-            className="rounded bg-white px-3 py-1.5 text-[11px] font-semibold text-[#172B4D] transition-colors hover:bg-slate-100 whitespace-nowrap"
-          >
-            Sign In
-          </Link>
+          {sessionUser ? (
+            <div className="flex items-center gap-1.5">
+              <Link
+                href="/workspace"
+                title={`${sessionUser.name} (${sessionUser.roleCode})`}
+                className="rounded border border-white/20 bg-[#294765] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#3973B9] whitespace-nowrap"
+              >
+                {sessionUser.name.split(" ")[0]}
+              </Link>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                aria-label="Sign out"
+                title="Sign Out"
+                className="rounded border border-white/20 p-1.5 text-slate-200 hover:bg-white/10 hover:text-white"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : (
+            <Link
+              href="/auth/sign-in"
+              className="rounded bg-white px-3 py-1.5 text-[11px] font-semibold text-[#172B4D] transition-colors hover:bg-slate-100 whitespace-nowrap"
+            >
+              Sign In
+            </Link>
+          )}
         </div>
       </div>
 

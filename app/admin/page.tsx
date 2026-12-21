@@ -1,11 +1,27 @@
 import Link from "next/link";
 import { PriorityBadge } from "@/components/ui/Badges";
+import { AdminOperationsPanel } from "@/features/admin/AdminOperationsPanel";
+import { getServerSessionUser, hasRole } from "@/lib/session";
+import {
+  listAuditLogs,
+  listClassificationReviews,
+  listIngestionRuns,
+} from "@/services/admin-service";
 import { getDataQualityDashboard } from "@/services/universe-service";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminDataQualityPage() {
-  const { overview, qaLogs, sources, pendingCompanies } = await getDataQualityDashboard();
+  const [dashboard, user] = await Promise.all([
+    getDataQualityDashboard(),
+    getServerSessionUser(),
+  ]);
+  const { overview, qaLogs, sources, pendingCompanies } = dashboard;
+  const [reviews, runs, auditLogs] = await Promise.all([
+    hasRole(user, ["researcher", "admin"]) ? listClassificationReviews() : Promise.resolve([]),
+    hasRole(user, ["admin"]) ? listIngestionRuns() : Promise.resolve([]),
+    hasRole(user, ["admin"]) ? listAuditLogs() : Promise.resolve([]),
+  ]);
   const c = overview.control;
   const m = overview.metrics;
 
@@ -50,6 +66,15 @@ export default async function AdminDataQualityPage() {
           <div className="text-[11px] text-[#A83838]">{c?.coverageStatus ?? "PARTIAL / PROVISIONAL"}</div>
         </div>
       </section>
+
+      {/* RBAC Admin Operations: R2 Ingestion Upload, Classification Review & Audit Logs */}
+      <AdminOperationsPanel
+        userRole={user?.roleCode ?? null}
+        initialReviews={reviews}
+        initialRuns={runs}
+        initialAuditLogs={auditLogs}
+        pendingTickers={pendingCompanies.map((p) => p.primaryTicker)}
+      />
 
       {/* Pending Conglomerate Queue */}
       <section className="rounded-md border border-[#E2E8F0] bg-white p-4">

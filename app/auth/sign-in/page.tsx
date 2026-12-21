@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 
 export default function SignInPage() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
@@ -45,14 +46,19 @@ export default function SignInPage() {
 
   return (
     <div className="mx-auto max-w-md rounded-md border border-[#E2E8F0] bg-white p-6">
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#3973B9]">
-        Better Auth · RBAC Access
+      <div className="flex items-center gap-2.5">
+        <BrandLogo size={32} />
+        <div>
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#3973B9]">
+            Better Auth · RBAC Access
+          </div>
+          <h1 className="text-[17px] font-semibold text-[#172B4D]">
+            {mode === "signin" ? "Masuk ke Indonesia Equity Intelligence" : "Buat Akun Riset / Investor"}
+          </h1>
+        </div>
       </div>
-      <h1 className="mt-1 text-[18px] font-semibold text-[#172B4D]">
-        {mode === "signin" ? "Sign in to Indonesia Equity Intelligence" : "Create Researcher / Investor Account"}
-      </h1>
-      <p className="mt-1 text-[12px] text-[#64748B]">
-        No hardcoded default credentials are seeded. New accounts start with the Viewer role.
+      <p className="mt-2 text-[12px] text-[#64748B]">
+        Tidak ada password default hardcoded. Akun baru otomatis dimulai dengan role <code className="font-mono text-[#172B4D]">viewer</code> dengan isolasi penuh untuk Watchlist, Catatan Riset, dan Valuasi pribadi.
       </p>
 
       <form onSubmit={handleSubmit} className="mt-4 space-y-3 text-[12px]">

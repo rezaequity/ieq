@@ -17,6 +17,7 @@ export function createAuth(baseURL?: string) {
         user: schema.users,
         session: schema.sessions,
         account: schema.accounts,
+        verification: schema.verifications,
       },
     }),
     emailAndPassword: {
