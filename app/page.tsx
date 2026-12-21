@@ -6,6 +6,10 @@ import {
   type HomeCohortPreset,
 } from "@/features/home/QuickTickerHubClient";
 import {
+  SectorIndustryHubClient,
+  type SectorHubItem,
+} from "@/features/home/SectorIndustryHubClient";
+import {
   listAllTransmissionEdges,
   listSystemPeerGroups,
 } from "@/services/driver-service";
@@ -23,8 +27,11 @@ function shortenCohortLabel(name: string): string {
   if (lower.includes("bank")) return "Big 4 Banks";
   if (lower.includes("coal")) return "Batubara & Energi";
   if (lower.includes("nickel") || lower.includes("metal")) return "Metals & Mining";
-  if (lower.includes("telecom")) return "Telco & Menara";
+  if (lower.includes("telecom") || lower.includes("telco")) return "Telco & Menara";
   if (lower.includes("consumer")) return "Konsumer & FMCG";
+  if (lower.includes("property")) return "Properti & Estate";
+  if (lower.includes("hospital") || lower.includes("health")) return "Healthcare & RS";
+  if (lower.includes("palm") || lower.includes("cpo")) return "CPO & Sawit";
   return name.length > 22 ? `${name.slice(0, 20)}…` : name;
 }
 
@@ -50,7 +57,42 @@ export default async function HomePage() {
     if (b.issuerCount !== a.issuerCount) return b.issuerCount - a.issuerCount;
     return a.code.localeCompare(b.code);
   });
-  const maxSectorCount = Math.max(1, ...sortedSectors.map((s) => s.issuerCount));
+
+  // Build Sector -> Active Sub-Industries summary for Right-Lane Option 2 inline expand
+  const treeBySector = new Map(tree.map((s) => [s.code, s]));
+  const sectorHubItems: SectorHubItem[] = sortedSectors.map((sec) => {
+    const node = treeBySector.get(sec.code);
+    const subSummaries: Array<{ code: string; name: string; issuerCount: number }> = [];
+    const tickers: string[] = [];
+    if (node) {
+      for (const ig of node.industryGroups) {
+        for (const ind of ig.industries) {
+          for (const sub of ind.subIndustries) {
+            if (sub.issuerCount > 0) {
+              subSummaries.push({
+                code: sub.code,
+                name: sub.name,
+                issuerCount: sub.issuerCount,
+              });
+              for (const comp of sub.companies) {
+                if (tickers.length < 6) tickers.push(comp.ticker);
+              }
+            }
+          }
+        }
+      }
+    }
+    subSummaries.sort((a, b) => b.issuerCount - a.issuerCount || a.code.localeCompare(b.code));
+    return {
+      code: sec.code,
+      name: sec.name,
+      issuerCount: sec.issuerCount,
+      subIndustries: subSummaries,
+      topTickers: tickers,
+    };
+  });
+
+  const mainBoardCount = allCompanies.data.filter((c) => c.listingBoard === "Main").length;
 
   // Build concise bilingual cohort chips from real D1 system peer groups
   const cohorts: HomeCohortPreset[] = peerGroups.slice(0, 4).map((pg) => ({
@@ -133,7 +175,7 @@ export default async function HomePage() {
 
       {/* Golden Ratio Dual-Lane Split (61.8% Left : 38.2% Right) */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.618fr)_minmax(0,1fr)] lg:items-start">
-        {/* LEFT LANE (61.8%): Quick Ticker Hub */}
+        {/* LEFT LANE (61.8%): Quick Ticker Hub (Option 3 Clean Table) */}
         <QuickTickerHubClient
           companies={allCompanies.data.map((c) => ({
             primaryTicker: c.primaryTicker,
@@ -144,73 +186,25 @@ export default async function HomePage() {
             accountingArchetype: c.accountingArchetype,
             classificationStatus: c.classificationStatus,
             confidenceLevel: c.confidenceLevel,
+            listingBoard: c.listingBoard,
+            marketCapIdrBn: c.marketCapIdrBn,
+            specialCaseFlag: c.specialCaseFlag,
           }))}
           cohorts={cohorts}
+          totalUniverseCount={m.identifiedIssuers}
+          mappedCoreCount={m.classifiedIssuers}
+          mainBoardCount={mainBoardCount}
           pendingCount={m.pendingIssuers}
         />
 
-        {/* RIGHT LANE (38.2%): 11 GICS Sectors (~61.8% height) + Macro Drivers (~38.2% height) */}
+        {/* RIGHT LANE (38.2%): Option 2 Action Bar + Inline Expandable Sectors + Macro Drivers */}
         <div className="space-y-5">
-          {/* Top Right Card: Peta 11 Sektor GICS IDX */}
-          <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-[15px] font-semibold text-[#172B4D]">
-                  Peta 11 Sektor GICS IDX
-                </h2>
-                <p className="text-[11px] text-[#64748B]">
-                  Klik sektor untuk melihat struktur industri, driver, &amp; daftar emiten.
-                </p>
-              </div>
-              <Link
-                href="/sectors"
-                className="shrink-0 text-[11px] font-medium text-[#3973B9] hover:underline"
-              >
-                Tabel Sektor →
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {sortedSectors.map((sec) => {
-                const barPct = Math.max(8, Math.round((sec.issuerCount / maxSectorCount) * 100));
-                return (
-                  <Link
-                    key={sec.code}
-                    href={`/sectors/${sec.code}`}
-                    className="group rounded border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-2.5 transition-colors hover:border-[#3973B9] hover:bg-[#F8FAFC]"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-[12px] font-semibold text-[#172B4D] group-hover:text-[#3973B9]">
-                        {sec.name}
-                      </span>
-                      <span className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#475569] tabular-nums">
-                        <span>{sec.issuerCount}</span>
-                        <ArrowRight className="h-3 w-3 text-[#94A3B8] transition-transform group-hover:translate-x-0.5 group-hover:text-[#3973B9]" />
-                      </span>
-                    </div>
-                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#EEF2F6]">
-                      <div
-                        className="h-full rounded-full bg-[#3973B9] transition-all group-hover:bg-[#172B4D]"
-                        style={{ width: `${barPct}%` }}
-                      />
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-
-            <div className="mt-3 flex items-center justify-between border-t border-[#F1F5F9] pt-2.5 text-[11px]">
-              <span className="text-[#64748B]">
-                Represented: {m.representedSubIndustries} / {m.totalSubIndustries} Sub-Industries
-              </span>
-              <Link
-                href="/industries?representedOnly=true"
-                className="font-medium text-[#3973B9] hover:underline"
-              >
-                35 Profil Industri →
-              </Link>
-            </div>
-          </section>
+          <SectorIndustryHubClient
+            sectors={sectorHubItems}
+            totalIndustries={m.totalIndustries}
+            totalSubIndustries={m.totalSubIndustries}
+            representedSubIndustries={m.representedSubIndustries}
+          />
 
           {/* Bottom Right Card: Driver Makro Utama & Transmisi */}
           <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
@@ -261,7 +255,7 @@ export default async function HomePage() {
       </div>
 
       {/* Optional On-Demand 4-Level GICS Explorer (Keeps Initial Viewport Ultra-Clean) */}
-      <details className="group rounded-md border border-[#E2E8F0] bg-white">
+      <details id="gics-tree-explorer" className="group rounded-md border border-[#E2E8F0] bg-white">
         <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-[13px] font-medium text-[#294765] hover:bg-[#F8FAFC]">
           <span>
             Eksplorasi Pohon GICS 4-Level Lengkap (11 Sektor → 25 Group → 74 Industri → 163 Sub-Industri)
