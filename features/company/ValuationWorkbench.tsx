@@ -1,0 +1,885 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { AlertTriangle, Calculator, CheckCircle2, Lock, Save } from "lucide-react";
+import type { ArchetypeMetricPolicy } from "@/lib/archetypes";
+import type { ValuationMethodCode, ValuationResult } from "@/lib/valuation-engine";
+
+interface ValuationWorkbenchProps {
+  ticker: string;
+  companyName: string;
+  archetype: string;
+  reportingCurrency: string;
+  policy: ArchetypeMetricPolicy;
+  typicalFinancialMetrics?: string | null;
+}
+
+const ALL_METHODS: { code: ValuationMethodCode; label: string; group: string }[] = [
+  { code: "DCF", label: "DCF (FCFF)", group: "Intrinsic" },
+  { code: "EXCESS_RETURN", label: "Excess Return (Justified P/B)", group: "Banking" },
+  { code: "EV_EBITDA", label: "Comps · EV/EBITDA", group: "Multiples" },
+  { code: "PE", label: "Comps · P/E", group: "Multiples" },
+  { code: "PB", label: "Comps · P/B", group: "Multiples" },
+  { code: "SOTP", label: "Sum-of-the-Parts (SOTP)", group: "Conglomerate" },
+  { code: "NAV", label: "NAV / RNAV", group: "Asset-Based" },
+  { code: "DDM", label: "Dividend Discount (DDM)", group: "Income" },
+];
+
+function formatNumber(val: number | null | undefined, decimals = 0): string {
+  if (val === null || val === undefined || !Number.isFinite(val)) return "—";
+  return val.toLocaleString("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+}
+
+function formatPct(val: number | null | undefined, decimals = 1): string {
+  if (val === null || val === undefined || !Number.isFinite(val)) return "—";
+  const sign = val > 0 ? "+" : "";
+  return `${sign}${(val * 100).toFixed(decimals)}%`;
+}
+
+function formatAxisLabel(val: number, axisLabel: string): string {
+  const lower = axisLabel.toLowerCase();
+  if (lower.includes("wacc") || lower.includes("growth") || lower.includes("roe") || lower.includes("equity") || lower.includes("discount")) {
+    return `${(val * 100).toFixed(1)}%`;
+  }
+  if (lower.includes("scaling")) {
+    return `${Math.round(val * 100)}%`;
+  }
+  if (lower.includes("(x)")) {
+    return `${val.toFixed(1)}x`;
+  }
+  return formatNumber(val, 0);
+}
+
+export function ValuationWorkbench({
+  ticker,
+  companyName,
+  archetype,
+  reportingCurrency,
+  policy,
+  typicalFinancialMetrics,
+}: ValuationWorkbenchProps) {
+  const defaultMethod: ValuationMethodCode =
+    archetype === "bank"
+      ? "EXCESS_RETURN"
+      : archetype === "property_reit"
+        ? "NAV"
+        : (policy.recommendedValuationMethods[0] as ValuationMethodCode) || "DCF";
+
+  const [method, setMethod] = useState<ValuationMethodCode>(defaultMethod);
+  const [modelName, setModelName] = useState(`${ticker} ${defaultMethod.replace("_", "/")} Valuation`);
+  const [sharesOut, setSharesOut] = useState("10000"); // analyst input (millions of shares)
+  const [currentPrice, setCurrentPrice] = useState("");
+  const [netDebt, setNetDebt] = useState("0");
+  const [nci, setNci] = useState("0");
+
+  // DCF Analyst Inputs (IDR Mn / Shares Mn => Per Share IDR)
+  const [baseRevenue, setBaseRevenue] = useState("50000000");
+  const [dcfBearGrowth, setDcfBearGrowth] = useState("4.0");
+  const [dcfBaseGrowth, setDcfBaseGrowth] = useState("8.0");
+  const [dcfBullGrowth, setDcfBullGrowth] = useState("12.0");
+  const [dcfBearMargin, setDcfBearMargin] = useState("22.0");
+  const [dcfBaseMargin, setDcfBaseMargin] = useState("26.0");
+  const [dcfBullMargin, setDcfBullMargin] = useState("30.0");
+  const [dcfBearWacc, setDcfBearWacc] = useState("11.5");
+  const [dcfBaseWacc, setDcfBaseWacc] = useState("10.5");
+  const [dcfBullWacc, setDcfBullWacc] = useState("9.5");
+  const [dcfTermG, setDcfTermG] = useState("3.5");
+  const [dcfCapexPct, setDcfCapexPct] = useState("6.0");
+  const [dcfDaPct, setDcfDaPct] = useState("4.0");
+  const [dcfTaxRate, setDcfTaxRate] = useState("22.0");
+
+  // Comps Analyst Inputs
+  const [compsMetricVal, setCompsMetricVal] = useState("10000000");
+  const [compsBearMult, setCompsBearMult] = useState("6.0");
+  const [compsBaseMult, setCompsBaseMult] = useState("8.0");
+  const [compsBullMult, setCompsBullMult] = useState("10.0");
+
+  // Excess Return Analyst Inputs (Banks)
+  const [bvps, setBvps] = useState("2000");
+  const [erBearRoe, setErBearRoe] = useState("15.0");
+  const [erBaseRoe, setErBaseRoe] = useState("18.0");
+  const [erBullRoe, setErBullRoe] = useState("21.0");
+  const [erBearCoe, setErBearCoe] = useState("12.0");
+  const [erBaseCoe, setErBaseCoe] = useState("11.0");
+  const [erBullCoe, setErBullCoe] = useState("10.0");
+  const [erTermG, setErTermG] = useState("5.0");
+
+  // SOTP / NAV Analyst Inputs
+  const [seg1Name, setSeg1Name] = useState("Core Operating Business");
+  const [seg1Val, setSeg1Val] = useState("40000000");
+  const [seg1Mult, setSeg1Mult] = useState("1.0");
+  const [seg1Own, setSeg1Own] = useState("100");
+  const [seg2Name, setSeg2Name] = useState("Secondary / Subsidiary Assets");
+  const [seg2Val, setSeg2Val] = useState("15000000");
+  const [seg2Mult, setSeg2Mult] = useState("1.0");
+  const [seg2Own, setSeg2Own] = useState("60");
+  const [sotpBearDisc, setSotpBearDisc] = useState("30");
+  const [sotpBaseDisc, setSotpBaseDisc] = useState("20");
+  const [sotpBullDisc, setSotpBullDisc] = useState("10");
+
+  // DDM Analyst Inputs
+  const [dps0, setDps0] = useState("250");
+  const [ddmStage1Years, setDdmStage1Years] = useState("3");
+  const [ddmBearCoe, setDdmBearCoe] = useState("12.0");
+  const [ddmBaseCoe, setDdmBaseCoe] = useState("11.0");
+  const [ddmBullCoe, setDdmBullCoe] = useState("10.0");
+  const [ddmBaseG, setDdmBaseG] = useState("5.0");
+  const [ddmStage1G, setDdmStage1G] = useState("8.0");
+
+  const [result, setResult] = useState<ValuationResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [saveFeedback, setSaveFeedback] = useState<{ type: "ok" | "auth" | "err"; msg: string } | null>(null);
+
+  function buildPayload() {
+    const shares = Number(sharesOut);
+    const price = currentPrice.trim() ? Number(currentPrice) : null;
+    const baseCommon = {
+      modelName: modelName.trim() || `${ticker} ${method} Model`,
+      currencyCode: reportingCurrency === "USD" ? "USD" : "IDR",
+      sharesOutstanding: shares,
+      currentPrice: price,
+    };
+
+    if (method === "DCF") {
+      const termG = Number(dcfTermG) / 100;
+      const capex = Number(dcfCapexPct) / 100;
+      const da = Number(dcfDaPct) / 100;
+      const tax = Number(dcfTaxRate) / 100;
+      return {
+        ...baseCommon,
+        methodCode: "DCF" as const,
+        netDebt: Number(netDebt) || 0,
+        minorityInterest: Number(nci) || 0,
+        projectionYears: 5,
+        mode: "operating_drivers" as const,
+        terminalMethod: "gordon_growth" as const,
+        baseRevenue: Number(baseRevenue),
+        daPctRevenue: da,
+        taxRate: tax,
+        capexPctRevenue: capex,
+        nwcPctDeltaRev: 0.02,
+        scenarios: {
+          bear: {
+            wacc: Number(dcfBearWacc) / 100,
+            terminalGrowth: Math.max(0.01, termG - 0.005),
+            revenueGrowthRates: [Number(dcfBearGrowth) / 100],
+            ebitdaMargin: Number(dcfBearMargin) / 100,
+            probabilityWeight: 0.25,
+          },
+          base: {
+            wacc: Number(dcfBaseWacc) / 100,
+            terminalGrowth: termG,
+            revenueGrowthRates: [Number(dcfBaseGrowth) / 100],
+            ebitdaMargin: Number(dcfBaseMargin) / 100,
+            probabilityWeight: 0.5,
+          },
+          bull: {
+            wacc: Number(dcfBullWacc) / 100,
+            terminalGrowth: termG + 0.005,
+            revenueGrowthRates: [Number(dcfBullGrowth) / 100],
+            ebitdaMargin: Number(dcfBullMargin) / 100,
+            probabilityWeight: 0.25,
+          },
+        },
+      };
+    }
+
+    if (method === "EXCESS_RETURN") {
+      const g = Number(erTermG) / 100;
+      return {
+        ...baseCommon,
+        methodCode: "EXCESS_RETURN" as const,
+        bookValuePerShare: Number(bvps),
+        scenarios: {
+          bear: {
+            sustainableRoe: Number(erBearRoe) / 100,
+            costOfEquity: Number(erBearCoe) / 100,
+            terminalGrowth: Math.max(0.01, g - 0.005),
+            probabilityWeight: 0.25,
+          },
+          base: {
+            sustainableRoe: Number(erBaseRoe) / 100,
+            costOfEquity: Number(erBaseCoe) / 100,
+            terminalGrowth: g,
+            probabilityWeight: 0.5,
+          },
+          bull: {
+            sustainableRoe: Number(erBullRoe) / 100,
+            costOfEquity: Number(erBullCoe) / 100,
+            terminalGrowth: g + 0.005,
+            probabilityWeight: 0.25,
+          },
+        },
+      };
+    }
+
+    if (method === "SOTP" || method === "NAV") {
+      return {
+        ...baseCommon,
+        methodCode: method,
+        holdingNetDebt: Number(netDebt) || 0,
+        minorityInterest: Number(nci) || 0,
+        segments: [
+          {
+            name: seg1Name || "Segment 1",
+            metricOrAssetValue: Number(seg1Val),
+            multipleOrFactor: Number(seg1Mult) || 1,
+            ownershipPct: Math.min(1, Math.max(0.01, Number(seg1Own) / 100)),
+          },
+          {
+            name: seg2Name || "Segment 2",
+            metricOrAssetValue: Number(seg2Val),
+            multipleOrFactor: Number(seg2Mult) || 1,
+            ownershipPct: Math.min(1, Math.max(0.01, Number(seg2Own) / 100)),
+          },
+        ],
+        scenarios: {
+          bear: {
+            conglomerateDiscountPct: Number(sotpBearDisc) / 100,
+            segmentValueMultiplier: 0.9,
+            probabilityWeight: 0.25,
+          },
+          base: {
+            conglomerateDiscountPct: Number(sotpBaseDisc) / 100,
+            segmentValueMultiplier: 1.0,
+            probabilityWeight: 0.5,
+          },
+          bull: {
+            conglomerateDiscountPct: Number(sotpBullDisc) / 100,
+            segmentValueMultiplier: 1.1,
+            probabilityWeight: 0.25,
+          },
+        },
+      };
+    }
+
+    if (method === "DDM") {
+      const g = Number(ddmBaseG) / 100;
+      const g1 = Number(ddmStage1G) / 100;
+      return {
+        ...baseCommon,
+        methodCode: "DDM" as const,
+        dps0: Number(dps0),
+        stage1Years: Number(ddmStage1Years) || 0,
+        scenarios: {
+          bear: {
+            costOfEquity: Number(ddmBearCoe) / 100,
+            terminalGrowth: Math.max(0.01, g - 0.01),
+            stage1Growth: Math.max(0, g1 - 0.02),
+            probabilityWeight: 0.25,
+          },
+          base: {
+            costOfEquity: Number(ddmBaseCoe) / 100,
+            terminalGrowth: g,
+            stage1Growth: g1,
+            probabilityWeight: 0.5,
+          },
+          bull: {
+            costOfEquity: Number(ddmBullCoe) / 100,
+            terminalGrowth: g + 0.005,
+            stage1Growth: g1 + 0.02,
+            probabilityWeight: 0.25,
+          },
+        },
+      };
+    }
+
+    return {
+      ...baseCommon,
+      methodCode: method,
+      metricValue: Number(compsMetricVal),
+      netDebt: Number(netDebt) || 0,
+      minorityInterest: Number(nci) || 0,
+      scenarios: {
+        bear: { targetMultiple: Number(compsBearMult), probabilityWeight: 0.25 },
+        base: { targetMultiple: Number(compsBaseMult), probabilityWeight: 0.5 },
+        bull: { targetMultiple: Number(compsBullMult), probabilityWeight: 0.25 },
+      },
+    };
+  }
+
+  async function handleCalculate() {
+    setLoading(true);
+    setErrorMsg(null);
+    setSaveFeedback(null);
+    try {
+      const res = await fetch(`/api/v1/companies/${ticker}/valuations/preview`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(buildPayload()),
+      });
+      const json = (await res.json()) as {
+        data?: { result: ValuationResult };
+        error?: { message: string };
+      };
+      if (!res.ok || !json.data) {
+        setErrorMsg(json.error?.message ?? "Valuation calculation failed.");
+        return;
+      }
+      setResult(json.data.result);
+    } catch {
+      setErrorMsg("Network error executing valuation engine.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleSaveModel() {
+    setSaving(true);
+    setSaveFeedback(null);
+    try {
+      const res = await fetch(`/api/v1/companies/${ticker}/valuations`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(buildPayload()),
+      });
+      const json = (await res.json()) as {
+        data?: { modelId: string; result: ValuationResult };
+        error?: { code?: string; message: string };
+      };
+      if (res.status === 401) {
+        setSaveFeedback({
+          type: "auth",
+          msg: "Sign in required to persist private versioned valuation models to your workspace.",
+        });
+        return;
+      }
+      if (!res.ok || !json.data) {
+        setSaveFeedback({ type: "err", msg: json.error?.message ?? "Could not save model." });
+        return;
+      }
+      setResult(json.data.result);
+      setSaveFeedback({
+        type: "ok",
+        msg: `Saved model ${json.data.modelId} (formula ${json.data.result.formulaVersion}).`,
+      });
+    } catch {
+      setSaveFeedback({ type: "err", msg: "Network error while saving valuation model." });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const parsedCurrentPrice = currentPrice.trim() ? Number(currentPrice) : null;
+
+  return (
+    <div className="space-y-4">
+      {/* Method Selector & Archetype Guidance */}
+      <section className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#3973B9]">
+              Module 05 · Multi-Method Valuation Engine (v1.0.0)
+            </div>
+            <h2 className="mt-0.5 text-[16px] font-semibold text-[#172B4D]">
+              Interactive Valuation Workbench — {ticker} ({policy.label})
+            </h2>
+            <p className="mt-0.5 text-[12px] text-[#64748B]">
+              True Bear / Base / Bull recalculation with unrounded 2D sensitivity matrices. All fields
+              below are explicit <strong>analyst assumptions</strong> (never fabricated historical actuals).
+            </p>
+          </div>
+          <div className="text-right text-[11px] text-[#64748B]">
+            Recommended for {policy.label}:{" "}
+            <strong className="font-mono text-[#172B4D]">
+              {policy.recommendedValuationMethods.join(" · ")}
+            </strong>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {ALL_METHODS.map((m) => {
+            const isRec = policy.recommendedValuationMethods.includes(m.code);
+            return (
+              <button
+                key={m.code}
+                type="button"
+                onClick={() => {
+                  setMethod(m.code);
+                  setModelName(`${ticker} ${m.code.replace("_", "/")} Valuation`);
+                  setResult(null);
+                  setErrorMsg(null);
+                }}
+                className={`rounded border px-2.5 py-1.5 text-[12px] font-medium transition-colors ${
+                  method === m.code
+                    ? "border-[#172B4D] bg-[#172B4D] text-white"
+                    : "border-[#CBD5E1] bg-white text-[#172B4D] hover:bg-[#F5F7FA]"
+                }`}
+              >
+                {m.label}
+                {isRec && (
+                  <span
+                    className={`ml-1.5 rounded px-1 py-0.2 text-[9px] uppercase ${
+                      method === m.code ? "bg-white/20 text-white" : "bg-[#23856D]/10 text-[#23856D]"
+                    }`}
+                  >
+                    Rec
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {typicalFinancialMetrics && (
+          <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-[11px] text-[#294765]">
+            <strong>Sub-Industry Typical Valuation Multiples:</strong> {typicalFinancialMetrics}
+          </div>
+        )}
+      </section>
+
+      {/* Analyst Input Grid */}
+      <section className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="block text-[11px] font-medium text-[#64748B]">
+            Model Label
+            <input
+              type="text"
+              value={modelName}
+              onChange={(e) => setModelName(e.target.value)}
+              className="mt-1 w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#17202D]"
+            />
+          </label>
+          <label className="block text-[11px] font-medium text-[#64748B]">
+            Shares Outstanding (Mn) *
+            <input
+              type="number"
+              step="any"
+              value={sharesOut}
+              onChange={(e) => setSharesOut(e.target.value)}
+              className="mt-1 w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] tabular-nums text-[#17202D]"
+            />
+          </label>
+          <label className="block text-[11px] font-medium text-[#64748B]">
+            Reference Price ({reportingCurrency}/sh, optional)
+            <input
+              type="number"
+              step="any"
+              placeholder="e.g. 9500"
+              value={currentPrice}
+              onChange={(e) => setCurrentPrice(e.target.value)}
+              className="mt-1 w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] tabular-nums text-[#17202D]"
+            />
+          </label>
+          {(method === "DCF" || method === "EV_EBITDA" || method === "SOTP" || method === "NAV") && (
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block text-[11px] font-medium text-[#64748B]">
+                Net Debt (Mn)
+                <input
+                  type="number"
+                  step="any"
+                  value={netDebt}
+                  onChange={(e) => setNetDebt(e.target.value)}
+                  className="mt-1 w-full rounded border border-[#CBD5E1] px-2 py-1.5 text-[12px] tabular-nums text-[#17202D]"
+                />
+              </label>
+              <label className="block text-[11px] font-medium text-[#64748B]">
+                NCI / Minority (Mn)
+                <input
+                  type="number"
+                  step="any"
+                  value={nci}
+                  onChange={(e) => setNci(e.target.value)}
+                  className="mt-1 w-full rounded border border-[#CBD5E1] px-2 py-1.5 text-[12px] tabular-nums text-[#17202D]"
+                />
+              </label>
+            </div>
+          )}
+        </div>
+
+        {/* Method-Specific Inputs */}
+        {method === "DCF" && (
+          <div className="space-y-3 border-t border-[#E2E8F0] pt-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+              <InputField label="Base Revenue (Mn)" value={baseRevenue} onChange={setBaseRevenue} />
+              <InputField label="D&A % Revenue" value={dcfDaPct} onChange={setDcfDaPct} />
+              <InputField label="Capex % Revenue" value={dcfCapexPct} onChange={setDcfCapexPct} />
+              <InputField label="Tax Rate (%)" value={dcfTaxRate} onChange={setDcfTaxRate} />
+              <InputField label="Base Terminal g (%)" value={dcfTermG} onChange={setDcfTermG} />
+            </div>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <ScenarioCard title="Bear Scenario (25%)" tone="bear">
+                <InputField label="Rev Growth (%)" value={dcfBearGrowth} onChange={setDcfBearGrowth} />
+                <InputField label="EBITDA Margin (%)" value={dcfBearMargin} onChange={setDcfBearMargin} />
+                <InputField label="WACC (%)" value={dcfBearWacc} onChange={setDcfBearWacc} />
+              </ScenarioCard>
+              <ScenarioCard title="Base Scenario (50%)" tone="base">
+                <InputField label="Rev Growth (%)" value={dcfBaseGrowth} onChange={setDcfBaseGrowth} />
+                <InputField label="EBITDA Margin (%)" value={dcfBaseMargin} onChange={setDcfBaseMargin} />
+                <InputField label="WACC (%)" value={dcfBaseWacc} onChange={setDcfBaseWacc} />
+              </ScenarioCard>
+              <ScenarioCard title="Bull Scenario (25%)" tone="bull">
+                <InputField label="Rev Growth (%)" value={dcfBullGrowth} onChange={setDcfBullGrowth} />
+                <InputField label="EBITDA Margin (%)" value={dcfBullMargin} onChange={setDcfBullMargin} />
+                <InputField label="WACC (%)" value={dcfBullWacc} onChange={setDcfBullWacc} />
+              </ScenarioCard>
+            </div>
+          </div>
+        )}
+
+        {method === "EXCESS_RETURN" && (
+          <div className="space-y-3 border-t border-[#E2E8F0] pt-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <InputField label={`Book Value / Share (${reportingCurrency})`} value={bvps} onChange={setBvps} />
+              <InputField label="Base Terminal g (%)" value={erTermG} onChange={setErTermG} />
+            </div>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <ScenarioCard title="Bear Scenario (25%)" tone="bear">
+                <InputField label="Sustainable ROE (%)" value={erBearRoe} onChange={setErBearRoe} />
+                <InputField label="Cost of Equity (%)" value={erBearCoe} onChange={setErBearCoe} />
+              </ScenarioCard>
+              <ScenarioCard title="Base Scenario (50%)" tone="base">
+                <InputField label="Sustainable ROE (%)" value={erBaseRoe} onChange={setErBaseRoe} />
+                <InputField label="Cost of Equity (%)" value={erBaseCoe} onChange={setErBaseCoe} />
+              </ScenarioCard>
+              <ScenarioCard title="Bull Scenario (25%)" tone="bull">
+                <InputField label="Sustainable ROE (%)" value={erBullRoe} onChange={setErBullRoe} />
+                <InputField label="Cost of Equity (%)" value={erBullCoe} onChange={setErBullCoe} />
+              </ScenarioCard>
+            </div>
+          </div>
+        )}
+
+        {(method === "EV_EBITDA" || method === "PE" || method === "PB" || method === "EV_EBIT" || method === "PS") && (
+          <div className="space-y-3 border-t border-[#E2E8F0] pt-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+              <InputField
+                label={`Subject ${method === "EV_EBITDA" ? "EBITDA" : method === "PE" ? "Net Income" : "Book Equity"} (Mn)`}
+                value={compsMetricVal}
+                onChange={setCompsMetricVal}
+              />
+              <InputField label="Bear Multiple (25th pct, x)" value={compsBearMult} onChange={setCompsBearMult} />
+              <InputField label="Base Multiple (Median, x)" value={compsBaseMult} onChange={setCompsBaseMult} />
+              <InputField label="Bull Multiple (75th pct, x)" value={compsBullMult} onChange={setCompsBullMult} />
+            </div>
+          </div>
+        )}
+
+        {(method === "SOTP" || method === "NAV") && (
+          <div className="space-y-3 border-t border-[#E2E8F0] pt-3">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3 space-y-2">
+                <div className="text-[11px] font-semibold uppercase text-[#294765]">Segment / Asset Leg 1</div>
+                <InputField label="Name" value={seg1Name} onChange={setSeg1Name} type="text" />
+                <div className="grid grid-cols-3 gap-2">
+                  <InputField label="Base Value (Mn)" value={seg1Val} onChange={setSeg1Val} />
+                  <InputField label="Multiple (x)" value={seg1Mult} onChange={setSeg1Mult} />
+                  <InputField label="Ownership (%)" value={seg1Own} onChange={setSeg1Own} />
+                </div>
+              </div>
+              <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3 space-y-2">
+                <div className="text-[11px] font-semibold uppercase text-[#294765]">Segment / Asset Leg 2</div>
+                <InputField label="Name" value={seg2Name} onChange={setSeg2Name} type="text" />
+                <div className="grid grid-cols-3 gap-2">
+                  <InputField label="Base Value (Mn)" value={seg2Val} onChange={setSeg2Val} />
+                  <InputField label="Multiple (x)" value={seg2Mult} onChange={setSeg2Mult} />
+                  <InputField label="Ownership (%)" value={seg2Own} onChange={setSeg2Own} />
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <InputField label="Bear HoldCo/RNAV Discount (%)" value={sotpBearDisc} onChange={setSotpBearDisc} />
+              <InputField label="Base HoldCo/RNAV Discount (%)" value={sotpBaseDisc} onChange={setSotpBaseDisc} />
+              <InputField label="Bull HoldCo/RNAV Discount (%)" value={sotpBullDisc} onChange={setSotpBullDisc} />
+            </div>
+          </div>
+        )}
+
+        {method === "DDM" && (
+          <div className="space-y-3 border-t border-[#E2E8F0] pt-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+              <InputField label={`Current DPS0 (${reportingCurrency})`} value={dps0} onChange={setDps0} />
+              <InputField label="Stage 1 Years (0=Gordon)" value={ddmStage1Years} onChange={setDdmStage1Years} />
+              <InputField label="Stage 1 Growth (%)" value={ddmStage1G} onChange={setDdmStage1G} />
+              <InputField label="Terminal Div Growth (%)" value={ddmBaseG} onChange={setDdmBaseG} />
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <InputField label="Bear Cost of Equity (%)" value={ddmBearCoe} onChange={setDdmBearCoe} />
+              <InputField label="Base Cost of Equity (%)" value={ddmBaseCoe} onChange={setDdmBaseCoe} />
+              <InputField label="Bull Cost of Equity (%)" value={ddmBullCoe} onChange={setDdmBullCoe} />
+            </div>
+          </div>
+        )}
+
+        {/* Action Buttons */}
+        <div className="flex flex-wrap items-center gap-2 border-t border-[#E2E8F0] pt-3">
+          <button
+            type="button"
+            disabled={loading}
+            onClick={handleCalculate}
+            className="inline-flex items-center gap-1.5 rounded bg-[#172B4D] px-4 py-2 text-[12px] font-medium text-white hover:bg-[#294765] disabled:opacity-60"
+          >
+            <Calculator className="h-3.5 w-3.5" />
+            {loading ? "Computing..." : "Run Bear / Base / Bull & Sensitivity"}
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={handleSaveModel}
+            className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3.5 py-2 text-[12px] font-medium text-[#172B4D] hover:bg-[#F5F7FA] disabled:opacity-60"
+          >
+            <Save className="h-3.5 w-3.5" />
+            {saving ? "Saving..." : "Save to My Workspace"}
+          </button>
+          <span className="text-[11px] text-[#64748B]">
+            Engine: <code className="font-mono">v1.0.0</code> · Subject: {companyName}
+          </span>
+        </div>
+
+        {errorMsg && (
+          <div className="rounded border border-[#C53030]/40 bg-[#C53030]/5 px-3 py-2 text-[12px] text-[#C53030]">
+            {errorMsg}
+          </div>
+        )}
+
+        {saveFeedback && (
+          <div
+            className={`flex items-center justify-between gap-2 rounded border px-3 py-2 text-[12px] ${
+              saveFeedback.type === "ok"
+                ? "border-[#23856D]/40 bg-[#23856D]/10 text-[#1B6B56]"
+                : saveFeedback.type === "auth"
+                  ? "border-[#3973B9]/40 bg-[#3973B9]/10 text-[#172B4D]"
+                  : "border-[#C53030]/40 bg-[#C53030]/5 text-[#C53030]"
+            }`}
+          >
+            <span className="flex items-center gap-1.5">
+              {saveFeedback.type === "ok" ? (
+                <CheckCircle2 className="h-4 w-4" />
+              ) : (
+                <Lock className="h-4 w-4" />
+              )}
+              {saveFeedback.msg}
+            </span>
+            {saveFeedback.type === "auth" && (
+              <Link
+                href="/auth/sign-in"
+                className="rounded bg-[#172B4D] px-2.5 py-1 text-[11px] font-medium text-white"
+              >
+                Sign In
+              </Link>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Valuation Output & 2D Sensitivity Matrix */}
+      {result && (
+        <div className="space-y-4">
+          {result.warnings.length > 0 && (
+            <div className="space-y-1.5">
+              {result.warnings.map((w, i) => (
+                <div
+                  key={i}
+                  className="flex items-start gap-2 rounded-md border border-[#B7791F]/40 bg-[#B7791F]/10 px-4 py-2.5 text-[12px] text-[#744210]"
+                >
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B7791F]" />
+                  <span>{w}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Scenario Fair Value Summary Cards */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {(
+              [
+                { label: "Bear Case Fair Value", sc: result.scenarios.bear, accent: "border-[#C53030]/30" },
+                { label: "Base Case Fair Value", sc: result.scenarios.base, accent: "border-[#172B4D] ring-1 ring-[#172B4D]/10" },
+                { label: "Bull Case Fair Value", sc: result.scenarios.bull, accent: "border-[#23856D]/40" },
+              ] as const
+            ).map((card) => (
+              <div key={card.label} className={`rounded-md border bg-white p-4 ${card.accent}`}>
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+                  {card.label}
+                </div>
+                <div className="mt-1 text-[22px] font-semibold tabular-nums text-[#172B4D]">
+                  {reportingCurrency} {formatNumber(card.sc?.fairValuePerShare, 0)}
+                </div>
+                <div className="mt-1 flex items-center justify-between text-[11px] tabular-nums">
+                  <span className="text-[#64748B]">
+                    {card.sc?.justifiedPb !== undefined
+                      ? `Justified P/B: ${card.sc.justifiedPb.toFixed(2)}x`
+                      : `EqV: ${formatNumber(card.sc?.equityValue, 0)} Mn`}
+                  </span>
+                  {card.sc?.upsideDownsidePct !== null && card.sc?.upsideDownsidePct !== undefined && (
+                    <span
+                      className={`font-semibold ${
+                        card.sc.upsideDownsidePct >= 0 ? "text-[#23856D]" : "text-[#C53030]"
+                      }`}
+                    >
+                      {formatPct(card.sc.upsideDownsidePct)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
+
+            <div className="rounded-md border border-[#3973B9]/40 bg-[#F5F7FA] p-4">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-[#294765]">
+                Probability-Weighted FV
+              </div>
+              <div className="mt-1 text-[22px] font-semibold tabular-nums text-[#172B4D]">
+                {reportingCurrency} {formatNumber(result.probabilityWeightedFairValue, 0)}
+              </div>
+              <div className="mt-1 text-[11px] text-[#64748B]">
+                25% Bear · 50% Base · 25% Bull
+              </div>
+            </div>
+          </div>
+
+          {/* Explicit DCF Projection Table */}
+          {result.scenarios.base?.projections && result.scenarios.base.projections.length > 0 && (
+            <section className="overflow-x-auto rounded-md border border-[#E2E8F0] bg-white">
+              <div className="flex items-center justify-between border-b border-[#E2E8F0] px-4 py-2.5 text-[12px]">
+                <span className="font-semibold text-[#172B4D]">Base Case Explicit FCFF Projections (Mn)</span>
+                <span className="text-[11px] text-[#64748B] tabular-nums">
+                  PV(Explicit): {formatNumber(result.scenarios.base.pvExplicitFcff, 0)} · PV(Terminal):{" "}
+                  {formatNumber(result.scenarios.base.pvTerminalValue, 0)} (
+                  {result.scenarios.base.terminalShareOfEv !== null &&
+                  result.scenarios.base.terminalShareOfEv !== undefined
+                    ? `${(result.scenarios.base.terminalShareOfEv * 100).toFixed(1)}% of EV`
+                    : "—"}
+                  )
+                </span>
+              </div>
+              <table className="w-full border-collapse text-right text-[12px] tabular-nums">
+                <thead>
+                  <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase text-[#64748B]">
+                    <th className="px-3 py-2 text-left">Year</th>
+                    <th className="px-3 py-2">Revenue</th>
+                    <th className="px-3 py-2">EBITDA</th>
+                    <th className="px-3 py-2">NOPAT</th>
+                    <th className="px-3 py-2">FCFF</th>
+                    <th className="px-3 py-2">Disc. Factor</th>
+                    <th className="px-3 py-2">PV of FCFF</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E8F0]">
+                  {result.scenarios.base.projections.map((p) => (
+                    <tr key={p.year} className="hover:bg-[#F5F7FA]">
+                      <td className="px-3 py-2 text-left font-medium text-[#172B4D]">Year {p.year}</td>
+                      <td className="px-3 py-2">{formatNumber(p.revenue, 0)}</td>
+                      <td className="px-3 py-2">{formatNumber(p.ebitda, 0)}</td>
+                      <td className="px-3 py-2">{formatNumber(p.nopat, 0)}</td>
+                      <td className="px-3 py-2 font-medium text-[#172B4D]">{formatNumber(p.fcff, 0)}</td>
+                      <td className="px-3 py-2 text-[#64748B]">{p.discountFactor.toFixed(4)}</td>
+                      <td className="px-3 py-2 font-semibold text-[#294765]">{formatNumber(p.pvFcff, 0)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          )}
+
+          {/* 2D Sensitivity Matrix */}
+          <section className="overflow-x-auto rounded-md border border-[#E2E8F0] bg-white">
+            <div className="border-b border-[#E2E8F0] px-4 py-2.5 text-[12px] font-semibold text-[#172B4D]">
+              2D Sensitivity Matrix — Fair Value / Share ({reportingCurrency}):{" "}
+              <span className="text-[#3973B9]">
+                {result.sensitivityMatrix.rowLabel} × {result.sensitivityMatrix.colLabel}
+              </span>
+            </div>
+            <table className="w-full border-collapse text-right text-[12px] tabular-nums">
+              <thead>
+                <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold text-[#64748B]">
+                  <th className="px-3 py-2 text-left">
+                    {result.sensitivityMatrix.rowLabel} \ {result.sensitivityMatrix.colLabel}
+                  </th>
+                  {result.sensitivityMatrix.colValues.map((cv, ci) => (
+                    <th key={ci} className="px-3 py-2">
+                      {formatAxisLabel(cv, result.sensitivityMatrix.colLabel)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E2E8F0]">
+                {result.sensitivityMatrix.rowValues.map((rv, ri) => (
+                  <tr key={ri}>
+                    <td className="bg-[#F8FAFC] px-3 py-2 text-left font-semibold text-[#172B4D]">
+                      {formatAxisLabel(rv, result.sensitivityMatrix.rowLabel)}
+                    </td>
+                    {result.sensitivityMatrix.cells[ri].map((val, ci) => {
+                      const isCenter = ri === 2 && ci === 2;
+                      const upside =
+                        val !== null && parsedCurrentPrice && parsedCurrentPrice > 0
+                          ? val / parsedCurrentPrice - 1
+                          : null;
+                      const cellBg = isCenter
+                        ? "bg-[#172B4D] text-white font-semibold"
+                        : upside !== null
+                          ? upside >= 0.1
+                            ? "bg-[#23856D]/10 text-[#1B6B56]"
+                            : upside <= -0.1
+                              ? "bg-[#C53030]/10 text-[#9B2C2C]"
+                              : "bg-white text-[#17202D]"
+                          : "bg-white text-[#17202D]";
+                      return (
+                        <td key={ci} className={`px-3 py-2 ${cellBg}`}>
+                          {val !== null ? formatNumber(val, 0) : "—"}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function InputField({
+  label,
+  value,
+  onChange,
+  type = "number",
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  type?: "number" | "text";
+}) {
+  return (
+    <label className="block text-[11px] font-medium text-[#64748B]">
+      {label}
+      <input
+        type={type}
+        step="any"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[12px] tabular-nums text-[#17202D]"
+      />
+    </label>
+  );
+}
+
+function ScenarioCard({
+  title,
+  tone,
+  children,
+}: {
+  title: string;
+  tone: "bear" | "base" | "bull";
+  children: React.ReactNode;
+}) {
+  const border =
+    tone === "bear"
+      ? "border-[#C53030]/25 bg-[#FFF5F5]/40"
+      : tone === "bull"
+        ? "border-[#23856D]/25 bg-[#F0FDF9]/40"
+        : "border-[#294765]/30 bg-[#F8FAFC]";
+  return (
+    <div className={`rounded border p-3 space-y-2 ${border}`}>
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-[#172B4D]">{title}</div>
+      {children}
+    </div>
+  );
+}

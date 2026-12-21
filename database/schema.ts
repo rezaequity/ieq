@@ -194,6 +194,7 @@ export const companyLatestSnapshots = sqliteTable("company_latest_snapshots", {
   listingBoard: text("listing_board"),
   listingStatus: text("listing_status").notNull(),
   latestPeriodLabel: text("latest_period_label"),
+  latestPeriodId: text("latest_period_id"),
   reportingCurrency: text("reporting_currency").notNull().default("IDR"),
   marketCapIdrBn: real("market_cap_idr_bn"),
   closePriceIdr: real("close_price_idr"),
@@ -498,5 +499,65 @@ export const companyResearch = sqliteTable("company_research", {
   managementGovernanceNote: text("management_governance_note"),
   coverageStatus: text("coverage_status").notNull().default("not_started"),
   leadAnalystId: text("lead_analyst_id"),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const valuationModels = sqliteTable("valuation_models", {
+  id: text("id").primaryKey(),
+  companyId: text("company_id").notNull(),
+  userId: text("user_id").notNull(),
+  methodCode: text("method_code").notNull(),
+  modelName: text("model_name").notNull(),
+  basePeriodId: text("base_period_id"),
+  currencyCode: text("currency_code").notNull().default("IDR"),
+  sharesOutstanding: real("shares_outstanding").notNull(),
+  currentPriceIdr: real("current_price_idr"),
+  isActive: integer("is_active").notNull().default(1),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const valuationAssumptions = sqliteTable("valuation_assumptions", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  modelId: text("model_id").notNull(),
+  scenarioName: text("scenario_name").notNull(),
+  assumptionKey: text("assumption_key").notNull(),
+  assumptionValueJson: text("assumption_value_json").notNull(),
+  isAnalystOverride: integer("is_analyst_override").notNull().default(1),
+  note: text("note"),
+});
+
+export const valuationScenarios = sqliteTable("valuation_scenarios", {
+  id: text("id").primaryKey(),
+  modelId: text("model_id").notNull(),
+  scenarioName: text("scenario_name").notNull(),
+  enterpriseValue: real("enterprise_value"),
+  equityValue: real("equity_value"),
+  fairValuePerShare: real("fair_value_per_share").notNull(),
+  upsideDownsidePct: real("upside_downside_pct"),
+  probabilityWeight: real("probability_weight"),
+});
+
+export const valuationOutputs = sqliteTable("valuation_outputs", {
+  id: text("id").primaryKey(),
+  modelId: text("model_id").notNull(),
+  baseFairValuePerShare: real("base_fair_value_per_share"),
+  bearFairValuePerShare: real("bear_fair_value_per_share"),
+  bullFairValuePerShare: real("bull_fair_value_per_share"),
+  probabilityWeightedFv: real("probability_weighted_fv"),
+  sensitivityMatrixJson: text("sensitivity_matrix_json"),
+  formulaVersion: text("formula_version").notNull().default("v1.0.0"),
+  computedAt: text("computed_at").notNull(),
+});
+
+export const savedComparisons = sqliteTable("saved_comparisons", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  name: text("name").notNull(),
+  comparisonDimension: text("comparison_dimension").notNull(),
+  entityIdsJson: text("entity_ids_json").notNull(),
+  metricCodesJson: text("metric_codes_json"),
+  periodConfigJson: text("period_config_json"),
+  createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
