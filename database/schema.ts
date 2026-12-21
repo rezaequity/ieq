@@ -561,3 +561,56 @@ export const savedComparisons = sqliteTable("saved_comparisons", {
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
+
+export const screeningTemplates = sqliteTable("screening_templates", {
+  id: text("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  name: text("name").notNull(),
+  archetype: text("archetype").notNull().default("non_financial"),
+  description: text("description"),
+  defaultFiltersJson: text("default_filters_json"),
+  minCompletenessPct: real("min_completeness_pct").notNull().default(60),
+  isSystem: integer("is_system").notNull().default(1),
+  createdBy: text("created_by"),
+});
+
+export const scoringWeights = sqliteTable("scoring_weights", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  templateId: text("template_id").notNull(),
+  pillarCode: text("pillar_code").notNull(),
+  weightPct: real("weight_pct").notNull(),
+  metricsJson: text("metrics_json").notNull(),
+});
+
+export const rankingSnapshots = sqliteTable("ranking_snapshots", {
+  id: text("id").primaryKey(),
+  userId: text("user_id"),
+  templateId: text("template_id"),
+  universeScope: text("universe_scope").notNull(),
+  filtersJson: text("filters_json").notNull(),
+  weightsJson: text("weights_json").notNull(),
+  cohortCount: integer("cohort_count").notNull(),
+  eligibleCount: integer("eligible_count").notNull(),
+  ineligibleCount: integer("ineligible_count").notNull(),
+  formulaVersion: text("formula_version").notNull().default("v1.0.0"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const stockScores = sqliteTable("stock_scores", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  snapshotId: text("snapshot_id").notNull(),
+  companyId: text("company_id").notNull(),
+  isEligible: integer("is_eligible").notNull(),
+  eligibilityReason: text("eligibility_reason"),
+  dataCoveragePct: real("data_coverage_pct").notNull(),
+  overallScore: real("overall_score"),
+  growthScore: real("growth_score"),
+  valueScore: real("value_score"),
+  qualityScore: real("quality_score"),
+  riskAdjustedScore: real("risk_adjusted_score"),
+  overallRank: integer("overall_rank"),
+  pillarScoresJson: text("pillar_scores_json"),
+  metricContributionsJson: text("metric_contributions_json"),
+  strengthsJson: text("strengths_json"),
+  weaknessesJson: text("weaknesses_json"),
+});
