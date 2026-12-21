@@ -1,0 +1,1324 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Building2,
+  CalendarClock,
+  CheckCircle2,
+  Clock,
+  Database,
+  ExternalLink,
+  FileSpreadsheet,
+  ImageOff,
+  ImagePlus,
+  Layers,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  Trash2,
+  XCircle,
+} from "lucide-react";
+import { CompanyLogo } from "@/components/ui/CompanyLogo";
+import type { RoleCode } from "@/lib/rbac";
+import { formatByteSize } from "@/lib/logo-optimizer";
+import type {
+  GicsCompanyRecord,
+  GicsManagementSummary,
+  GicsSyncConfig,
+  GicsSyncSchedule,
+  GicsTaxonomyLookup,
+} from "@/services/gics-management-service";
+import { GicsBulkImportModal } from "./GicsBulkImportModal";
+import { GicsCompanyModal } from "./GicsCompanyModal";
+import { GicsLogoManagerModal } from "./GicsLogoManagerModal";
+
+export interface GicsUpdateRunRecord {
+  id: string;
+  runMode: string;
+  sourceName: string;
+  status: string;
+  recordsScanned: number;
+  recordsInserted: number;
+  recordsUpdated: number;
+  recordsDeleted: number;
+  recordsFailed: number;
+  errorMessage: string | null;
+  createdAt: string;
+}
+
+interface GicsDatabaseManagerClientProps {
+  userRole: RoleCode | null;
+  initialSummary: GicsManagementSummary;
+  initialCompanies: GicsCompanyRecord[];
+  initialTotal: number;
+  initialPageSize: number;
+  taxonomy: GicsTaxonomyLookup;
+  initialHistory: GicsUpdateRunRecord[];
+}
+
+type SortKey = "ticker" | "name" | "sector" | "industry" | "updatedAt" | "status";
+
+function formatTimestamp(iso: string | null | undefined): string {
+  if (!iso) return "Belum pernah";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function scheduleLabel(schedule: GicsSyncSchedule, enabled: boolean): string {
+  if (!enabled || schedule === "manual") return "Manual";
+  if (schedule === "daily") return "Harian (Aktif)";
+  if (schedule === "weekly") return "Mingguan (Aktif)";
+  return "Bulanan (Aktif)";
+}
+
+export function GicsDatabaseManagerClient({
+  userRole,
+  initialSummary,
+  initialCompanies,
+  initialTotal,
+  initialPageSize,
+  taxonomy,
+  initialHistory,
+}: GicsDatabaseManagerClientProps) {
+  const canEdit = userRole === "researcher" || userRole === "admin";
+  const isAdmin = userRole === "admin";
+
+  // Data state
+  const [summary, setSummary] = useState<GicsManagementSummary>(initialSummary);
+  const [companies, setCompanies] = useState<GicsCompanyRecord[]>(initialCompanies);
+  const [total, setTotal] = useState(initialTotal);
+  const [history, setHistory] = useState<GicsUpdateRunRecord[]>(initialHistory);
+
+  // Query state
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedQ, setDebouncedQ] = useState("");
+  const [sectorFilter, setSectorFilter] = useState("ALL");
+  const [industryFilter, setIndustryFilter] = useState("ALL");
+  const [countryFilter, setCountryFilter] = useState("ALL");
+  const [exchangeFilter, setExchangeFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  const [logoFilter, setLogoFilter] = useState<"all" | "missing" | "present">("all");
+  const [sortBy, setSortBy] = useState<SortKey>("ticker");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(initialPageSize);
+  const [loadingTable, setLoadingTable] = useState(false);
+
+  // Feedback banner
+  const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  // Modals
+  const [companyModal, setCompanyModal] = useState<{
+    open: boolean;
+    mode: "create" | "edit";
+    company: GicsCompanyRecord | null;
+  }>({ open: false, mode: "create", company: null });
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [logoModal, setLogoModal] = useState<{
+    open: boolean;
+    company: GicsCompanyRecord | null;
+  }>({ open: false, company: null });
+  const [deleteTarget, setDeleteTarget] = useState<GicsCompanyRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  // Sync schedule state
+  const [schedule, setSchedule] = useState<GicsSyncSchedule>(initialSummary.syncConfig.schedule);
+  const [syncEnabled, setSyncEnabled] = useState<boolean>(initialSummary.syncConfig.enabled);
+  const [syncSourceName, setSyncSourceName] = useState<string>(initialSummary.syncConfig.sourceName);
+  const [syncSourceUrl, setSyncSourceUrl] = useState<string>(initialSummary.syncConfig.sourceUrl);
+  const [savingSchedule, setSavingSchedule] = useState(false);
+  const [runningUpdateNow, setRunningUpdateNow] = useState(false);
+
+  // Debounce search input
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedQ(searchInput.trim());
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+
+  const fetchCompaniesAndSummary = useCallback(async () => {
+    setLoadingTable(true);
+    try {
+      const sp = new URLSearchParams();
+      if (debouncedQ) sp.set("q", debouncedQ);
+      if (sectorFilter !== "ALL") sp.set("sector", sectorFilter);
+      if (industryFilter !== "ALL") sp.set("industry", industryFilter);
+      if (countryFilter !== "ALL") sp.set("country", countryFilter);
+      if (exchangeFilter !== "ALL") sp.set("exchange", exchangeFilter);
+      if (statusFilter !== "all") sp.set("status", statusFilter);
+      if (logoFilter !== "all") sp.set("logo", logoFilter);
+      sp.set("sort", sortBy);
+      sp.set("dir", sortDir);
+      sp.set("page", String(page));
+      sp.set("pageSize", String(pageSize));
+
+      const res = await fetch(`/api/v1/admin/gics/companies?${sp.toString()}`);
+      if (!res.ok) return;
+      const json = (await res.json()) as {
+        data?: {
+          items: GicsCompanyRecord[];
+          total: number;
+          summary: GicsManagementSummary;
+        };
+      };
+      if (json.data) {
+        setCompanies(json.data.items);
+        setTotal(json.data.total);
+        setSummary(json.data.summary);
+      }
+    } finally {
+      setLoadingTable(false);
+    }
+  }, [
+    debouncedQ,
+    sectorFilter,
+    industryFilter,
+    countryFilter,
+    exchangeFilter,
+    statusFilter,
+    logoFilter,
+    sortBy,
+    sortDir,
+    page,
+    pageSize,
+  ]);
+
+  const refreshHistory = useCallback(async () => {
+    const res = await fetch("/api/v1/admin/gics/sync");
+    if (!res.ok) return;
+    const json = (await res.json()) as {
+      data?: { syncConfig: GicsSyncConfig; history: GicsUpdateRunRecord[] };
+    };
+    if (json.data) {
+      setHistory(json.data.history);
+      setSummary((prev) => ({ ...prev, syncConfig: json.data!.syncConfig }));
+    }
+  }, []);
+
+  // Trigger reload when filters/sorting/pagination change
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    if (!hydrated) {
+      setHydrated(true);
+      return;
+    }
+    void fetchCompaniesAndSummary();
+  }, [fetchCompaniesAndSummary, hydrated]);
+
+  const industryOptions = useMemo(() => {
+    if (sectorFilter === "ALL" || sectorFilter === "PENDING") return taxonomy.industries;
+    return taxonomy.industries.filter((i) => i.sectorCode === sectorFilter);
+  }, [taxonomy.industries, sectorFilter]);
+
+  function handleSort(column: SortKey) {
+    if (sortBy === column) {
+      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortBy(column);
+      setSortDir(column === "updatedAt" ? "desc" : "asc");
+    }
+    setPage(1);
+  }
+
+  function renderSortIcon(column: SortKey) {
+    if (sortBy !== column) return <ArrowUpDown className="h-3 w-3 text-[#94A3B8]" />;
+    return sortDir === "asc" ? (
+      <ArrowUp className="h-3 w-3 text-[#172B4D]" />
+    ) : (
+      <ArrowDown className="h-3 w-3 text-[#172B4D]" />
+    );
+  }
+
+  function resetAllFilters() {
+    setSearchInput("");
+    setDebouncedQ("");
+    setSectorFilter("ALL");
+    setIndustryFilter("ALL");
+    setCountryFilter("ALL");
+    setExchangeFilter("ALL");
+    setStatusFilter("all");
+    setLogoFilter("all");
+    setSortBy("ticker");
+    setSortDir("asc");
+    setPage(1);
+  }
+
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setBanner(null);
+    try {
+      const res = await fetch(
+        `/api/v1/admin/gics/companies/${encodeURIComponent(deleteTarget.companyId)}`,
+        { method: "DELETE" }
+      );
+      const json = (await res.json()) as { error?: { message?: string } };
+      if (!res.ok) {
+        setBanner({ type: "error", text: json.error?.message || "Gagal menghapus perusahaan." });
+        return;
+      }
+      setBanner({
+        type: "success",
+        text: `Perusahaan ${deleteTarget.primaryTicker} (${deleteTarget.officialName}) berhasil dihapus dari database GICS.`,
+      });
+      setDeleteTarget(null);
+      await Promise.all([fetchCompaniesAndSummary(), refreshHistory()]);
+    } catch {
+      setBanner({ type: "error", text: "Kesalahan jaringan saat menghapus perusahaan." });
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  async function handleSaveSchedule(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingSchedule(true);
+    setBanner(null);
+    try {
+      const res = await fetch("/api/v1/admin/gics/sync", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          schedule,
+          enabled: schedule === "manual" ? false : syncEnabled,
+          sourceName: syncSourceName.trim(),
+          sourceUrl: syncSourceUrl.trim(),
+        }),
+      });
+      const json = (await res.json()) as {
+        data?: { syncConfig: GicsSyncConfig };
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.data) {
+        setBanner({ type: "error", text: json.error?.message || "Gagal menyimpan konfigurasi jadwal." });
+        return;
+      }
+      setSummary((prev) => ({ ...prev, syncConfig: json.data!.syncConfig }));
+      setSyncEnabled(json.data.syncConfig.enabled);
+      setBanner({
+        type: "success",
+        text: `Jadwal pembaruan otomatis diperbarui: ${scheduleLabel(json.data.syncConfig.schedule, json.data.syncConfig.enabled)}.`,
+      });
+    } catch {
+      setBanner({ type: "error", text: "Terjadi kesalahan jaringan saat menyimpan jadwal." });
+    } finally {
+      setSavingSchedule(false);
+    }
+  }
+
+  async function handleUpdateNow() {
+    if (!isAdmin) {
+      setBanner({
+        type: "error",
+        text: "Hanya akun dengan hak akses Admin yang dapat menjalankan Update Now.",
+      });
+      return;
+    }
+    setRunningUpdateNow(true);
+    setBanner(null);
+    try {
+      const res = await fetch("/api/v1/admin/gics/sync", { method: "POST" });
+      const json = (await res.json()) as {
+        data?: {
+          status: string;
+          message: string;
+          syncConfig: GicsSyncConfig;
+          history: GicsUpdateRunRecord[];
+        };
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.data) {
+        setBanner({ type: "error", text: json.error?.message || "Gagal menjalankan pembaruan." });
+        return;
+      }
+      setHistory(json.data.history);
+      setSummary((prev) => ({ ...prev, syncConfig: json.data!.syncConfig }));
+      setBanner({
+        type: json.data.status === "failed" ? "error" : "success",
+        text: json.data.message,
+      });
+      await fetchCompaniesAndSummary();
+    } catch {
+      setBanner({ type: "error", text: "Terjadi kesalahan jaringan saat menjalankan Update Now." });
+    } finally {
+      setRunningUpdateNow(false);
+    }
+  }
+
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const hasActiveFilter =
+    Boolean(debouncedQ) ||
+    sectorFilter !== "ALL" ||
+    industryFilter !== "ALL" ||
+    countryFilter !== "ALL" ||
+    exchangeFilter !== "ALL" ||
+    statusFilter !== "all" ||
+    logoFilter !== "all";
+
+  return (
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+        <div>
+          <div className="flex items-center gap-2 text-[11px] font-medium text-[#64748B]">
+            <Link href="/" className="hover:text-[#172B4D]">
+              Home
+            </Link>
+            <span>/</span>
+            <Link href="/admin" className="hover:text-[#172B4D]">
+              Admin &amp; Governance
+            </Link>
+            <span>/</span>
+            <span className="text-[#172B4D]">GICS Database Management</span>
+          </div>
+          <h1 className="mt-1 text-[22px] font-semibold tracking-tight text-[#172B4D]">
+            GICS Database Management
+          </h1>
+          <p className="mt-1 max-w-3xl text-[12px] text-[#64748B]">
+            Pusat pengelolaan database perusahaan berbasis klasifikasi Global Industry Classification Standard (GICS), manajemen &amp; kompresi logo persisten (Cloudflare R2), import massal CSV/Excel, serta pembaruan berkala dengan riwayat audit lengkap.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {userRole ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#CBD5E1] bg-white px-3 py-1 text-[11px] font-medium text-[#172B4D]">
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  isAdmin ? "bg-[#23856D]" : canEdit ? "bg-[#3973B9]" : "bg-[#D69B32]"
+                }`}
+              />
+              Role: <strong className="uppercase">{userRole}</strong>
+            </span>
+          ) : (
+            <Link
+              href="/auth/sign-in"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#3973B9] bg-[#EBF2FA] px-3 py-1.5 text-[12px] font-semibold text-[#172B4D] hover:bg-[#DBEAFE]"
+            >
+              <ShieldAlert className="h-3.5 w-3.5 text-[#3973B9]" />
+              Sign In untuk Mengelola Database
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {/* RBAC Read-Only Notice */}
+      {!canEdit && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#D69B32]/40 bg-[#FFFBF0] px-4 py-2.5 text-[12px] text-[#7A540E]">
+          <div className="flex items-center gap-2">
+            <ShieldAlert className="h-4 w-4 shrink-0" />
+            <span>
+              <strong>Mode Hanya-Baca (Read-Only):</strong> Perubahan database GICS, import massal, upload logo, dan jadwal pembaruan dibatasi untuk pengguna dengan hak akses <strong>Researcher</strong> atau <strong>Admin</strong>.
+            </span>
+          </div>
+          {!userRole && (
+            <Link href="/auth/sign-in" className="font-semibold text-[#172B4D] underline">
+              Masuk sekarang
+            </Link>
+          )}
+        </div>
+      )}
+
+      {/* Feedback Banner */}
+      {banner && (
+        <div
+          className={`flex items-center justify-between gap-3 rounded-md border px-4 py-2.5 text-[12px] ${
+            banner.type === "success"
+              ? "border-[#23856D]/40 bg-[#ECFDF5] text-[#166534]"
+              : "border-[#C65353]/40 bg-[#FFF5F5] text-[#A83838]"
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {banner.type === "success" ? (
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+            ) : (
+              <XCircle className="h-4 w-4 shrink-0" />
+            )}
+            <span>{banner.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setBanner(null)}
+            className="text-[11px] font-semibold underline"
+          >
+            Tutup
+          </button>
+        </div>
+      )}
+
+      {/* Dashboard Summary KPI Cards (6 Cards) */}
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <div className="rounded-md border border-[#E2E8F0] bg-white p-3.5">
+          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
+            <span>Total Perusahaan</span>
+            <Building2 className="h-3.5 w-3.5 text-[#3973B9]" />
+          </div>
+          <div className="mt-1.5 text-[22px] font-bold text-[#172B4D] tabular-nums">
+            {summary.totalCompanies.toLocaleString("id-ID")}
+          </div>
+          <div className="mt-0.5 text-[11px] text-[#64748B] tabular-nums">
+            {summary.activeCompanies} aktif · {summary.inactiveCompanies} nonaktif
+          </div>
+        </div>
+
+        <div className="rounded-md border border-[#E2E8F0] bg-white p-3.5">
+          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
+            <span>Total Sektor</span>
+            <Layers className="h-3.5 w-3.5 text-[#23856D]" />
+          </div>
+          <div className="mt-1.5 text-[22px] font-bold text-[#172B4D] tabular-nums">
+            {summary.totalSectors}
+          </div>
+          <div className="mt-0.5 text-[11px] text-[#64748B] tabular-nums">
+            {summary.classifiedCompanies} terpetakan · {summary.pendingCompanies} pending
+          </div>
+        </div>
+
+        <div className="rounded-md border border-[#E2E8F0] bg-white p-3.5">
+          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
+            <span>Total Industri</span>
+            <Database className="h-3.5 w-3.5 text-[#294765]" />
+          </div>
+          <div className="mt-1.5 text-[22px] font-bold text-[#172B4D] tabular-nums">
+            {summary.totalIndustries}
+          </div>
+          <div className="mt-0.5 text-[11px] text-[#64748B] tabular-nums">
+            {summary.totalSubIndustries} sub-industri resmi GICS
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setLogoFilter((prev) => (prev === "missing" ? "all" : "missing"));
+            setPage(1);
+          }}
+          className={`rounded-md border p-3.5 text-left transition-colors ${
+            logoFilter === "missing"
+              ? "border-[#D69B32] bg-[#FFFBF0]"
+              : "border-[#E2E8F0] bg-white hover:border-[#D69B32]"
+          }`}
+        >
+          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
+            <span>Tanpa Logo</span>
+            <ImageOff className="h-3.5 w-3.5 text-[#D69B32]" />
+          </div>
+          <div className="mt-1.5 text-[22px] font-bold text-[#172B4D] tabular-nums">
+            {summary.missingLogoCount.toLocaleString("id-ID")}
+          </div>
+          <div className="mt-0.5 text-[11px] text-[#64748B] tabular-nums">
+            {summary.withLogoCount} berlogo · Klik untuk filter
+          </div>
+        </button>
+
+        <div className="rounded-md border border-[#E2E8F0] bg-white p-3.5">
+          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
+            <span>Update Terakhir</span>
+            <Clock className="h-3.5 w-3.5 text-[#3973B9]" />
+          </div>
+          <div className="mt-1.5 text-[13px] font-semibold text-[#172B4D] tabular-nums leading-snug">
+            {formatTimestamp(summary.syncConfig.lastRunAt ?? summary.lastUpdatedAt)}
+          </div>
+          <div className="mt-1 text-[11px] text-[#64748B]">
+            Status run: <span className="font-medium capitalize">{summary.syncConfig.lastRunStatus}</span>
+          </div>
+        </div>
+
+        <div className="rounded-md border border-[#E2E8F0] bg-white p-3.5">
+          <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
+            <span>Auto-Update</span>
+            <CalendarClock className="h-3.5 w-3.5 text-[#23856D]" />
+          </div>
+          <div className="mt-1.5 flex items-center gap-1.5">
+            <span
+              className={`inline-block h-2 w-2 rounded-full ${
+                summary.syncConfig.enabled ? "bg-[#23856D]" : "bg-[#94A3B8]"
+              }`}
+            />
+            <span className="text-[14px] font-bold text-[#172B4D]">
+              {scheduleLabel(summary.syncConfig.schedule, summary.syncConfig.enabled)}
+            </span>
+          </div>
+          <div className="mt-1 truncate text-[11px] text-[#64748B]" title={summary.syncConfig.nextRunAt ?? ""}>
+            {summary.syncConfig.nextRunAt
+              ? `Berikutnya: ${formatTimestamp(summary.syncConfig.nextRunAt)}`
+              : "Pembaruan manual / on-demand"}
+          </div>
+        </div>
+      </section>
+
+      {/* Main Database Toolbar & Table Card */}
+      <section className="rounded-md border border-[#E2E8F0] bg-white">
+        {/* Action Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] px-4 py-3">
+          <div>
+            <h2 className="text-[14px] font-semibold text-[#172B4D]">
+              Database Perusahaan &amp; Klasifikasi GICS
+            </h2>
+            <p className="text-[11px] text-[#64748B] tabular-nums">
+              Menampilkan {companies.length} dari {total.toLocaleString("id-ID")} perusahaan yang cocok.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={!canEdit}
+              onClick={() => setCompanyModal({ open: true, mode: "create", company: null })}
+              className="inline-flex items-center gap-1.5 rounded bg-[#172B4D] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#294765] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Company
+            </button>
+            <button
+              type="button"
+              disabled={!canEdit}
+              onClick={() => setImportModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#172B4D] hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5 text-[#23856D]" />
+              Import Data
+            </button>
+            <button
+              type="button"
+              disabled={!canEdit}
+              onClick={() => setLogoModal({ open: true, company: null })}
+              className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#172B4D] hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <ImagePlus className="h-3.5 w-3.5 text-[#3973B9]" />
+              Upload Logo
+            </button>
+            <button
+              type="button"
+              disabled={!isAdmin || runningUpdateNow}
+              onClick={handleUpdateNow}
+              className="inline-flex items-center gap-1.5 rounded border border-[#3973B9] bg-[#EBF2FA] px-3 py-1.5 text-[12px] font-semibold text-[#172B4D] hover:bg-[#DBEAFE] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 text-[#3973B9] ${runningUpdateNow ? "animate-spin" : ""}`} />
+              {runningUpdateNow ? "Updating..." : "Update Now"}
+            </button>
+          </div>
+        </div>
+
+        {/* Search & Filter Toolbar */}
+        <div className="grid grid-cols-1 gap-2.5 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 md:grid-cols-12">
+          <div className="relative md:col-span-3">
+            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#64748B]" />
+            <input
+              type="search"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Cari nama perusahaan atau ticker..."
+              className="w-full rounded border border-[#CBD5E1] bg-white py-1.5 pl-8 pr-2.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+            />
+          </div>
+
+          <div className="md:col-span-2">
+            <select
+              aria-label="Filter Sektor GICS"
+              value={sectorFilter}
+              onChange={(e) => {
+                setSectorFilter(e.target.value);
+                setIndustryFilter("ALL");
+                setPage(1);
+              }}
+              className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+            >
+              <option value="ALL">Semua Sektor ({taxonomy.sectors.length})</option>
+              <option value="PENDING">Pending / Belum Dipetakan</option>
+              {taxonomy.sectors.map((s) => (
+                <option key={s.code} value={s.code}>
+                  {s.code} · {s.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="md:col-span-2">
+            <select
+              aria-label="Filter Industri GICS"
+              value={industryFilter}
+              onChange={(e) => {
+                setIndustryFilter(e.target.value);
+                setPage(1);
+              }}
+              className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+            >
+              <option value="ALL">Semua Industri</option>
+              {industryOptions.map((i) => (
+                <option key={i.code} value={i.code}>
+                  {i.code} · {i.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="md:col-span-1">
+            <select
+              aria-label="Filter Negara"
+              value={countryFilter}
+              onChange={(e) => {
+                setCountryFilter(e.target.value);
+                setPage(1);
+              }}
+              className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+            >
+              <option value="ALL">Negara</option>
+              {summary.countries.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="md:col-span-1">
+            <select
+              aria-label="Filter Bursa"
+              value={exchangeFilter}
+              onChange={(e) => {
+                setExchangeFilter(e.target.value);
+                setPage(1);
+              }}
+              className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+            >
+              <option value="ALL">Bursa</option>
+              {summary.exchanges.map((ex) => (
+                <option key={ex} value={ex}>
+                  {ex}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="md:col-span-1">
+            <select
+              aria-label="Filter Status"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as "all" | "active" | "inactive");
+                setPage(1);
+              }}
+              className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+            >
+              <option value="all">Status</option>
+              <option value="active">Aktif</option>
+              <option value="inactive">Nonaktif</option>
+            </select>
+          </div>
+
+          <div className="md:col-span-2 flex items-center gap-1.5">
+            <select
+              aria-label="Filter Logo"
+              value={logoFilter}
+              onChange={(e) => {
+                setLogoFilter(e.target.value as "all" | "missing" | "present");
+                setPage(1);
+              }}
+              className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+            >
+              <option value="all">Semua Logo</option>
+              <option value="missing">Tanpa Logo</option>
+              <option value="present">Sudah Ada Logo</option>
+            </select>
+            {hasActiveFilter && (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="shrink-0 rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[11px] font-medium text-[#475569] hover:bg-[#E2E8F0]"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Company Table */}
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-left text-[12px]">
+            <thead>
+              <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+                <th className="px-3 py-2.5">Logo</th>
+                <th className="px-3 py-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("ticker")}
+                    className="inline-flex items-center gap-1 hover:text-[#172B4D]"
+                  >
+                    Ticker {renderSortIcon("ticker")}
+                  </button>
+                </th>
+                <th className="px-3 py-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("name")}
+                    className="inline-flex items-center gap-1 hover:text-[#172B4D]"
+                  >
+                    Perusahaan {renderSortIcon("name")}
+                  </button>
+                </th>
+                <th className="px-3 py-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("sector")}
+                    className="inline-flex items-center gap-1 hover:text-[#172B4D]"
+                  >
+                    GICS Sector {renderSortIcon("sector")}
+                  </button>
+                </th>
+                <th className="px-3 py-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("industry")}
+                    className="inline-flex items-center gap-1 hover:text-[#172B4D]"
+                  >
+                    Industry &amp; Sub-Industry {renderSortIcon("industry")}
+                  </button>
+                </th>
+                <th className="px-3 py-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("updatedAt")}
+                    className="inline-flex items-center gap-1 hover:text-[#172B4D]"
+                  >
+                    Sumber &amp; Update {renderSortIcon("updatedAt")}
+                  </button>
+                </th>
+                <th className="px-3 py-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleSort("status")}
+                    className="inline-flex items-center gap-1 hover:text-[#172B4D]"
+                  >
+                    Status {renderSortIcon("status")}
+                  </button>
+                </th>
+                <th className="px-3 py-2.5 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E2E8F0]">
+              {loadingTable && companies.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-4 py-8 text-center text-[#64748B]">
+                    Memuat data perusahaan...
+                  </td>
+                </tr>
+              ) : companies.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-4 py-8 text-center text-[#64748B]">
+                    Tidak ada perusahaan yang cocok dengan kriteria pencarian / filter.
+                  </td>
+                </tr>
+              ) : (
+                companies.map((comp) => (
+                  <tr key={comp.companyId} className="align-middle hover:bg-[#F5F7FA]">
+                    {/* Logo cell */}
+                    <td className="px-3 py-2">
+                      <button
+                        type="button"
+                        disabled={!canEdit}
+                        onClick={() => setLogoModal({ open: true, company: comp })}
+                        title={
+                          comp.logoUrl
+                            ? `Logo tersimpan (${formatByteSize(comp.logoCompressedBytes)}). Klik untuk ganti/hapus.`
+                            : "Belum ada logo. Klik untuk unggah logo."
+                        }
+                        className="group relative inline-flex items-center justify-center rounded-md disabled:cursor-default"
+                      >
+                        <CompanyLogo
+                          ticker={comp.primaryTicker}
+                          name={comp.officialName}
+                          sectorCode={comp.sectorCode}
+                          logoUrl={comp.logoUrl}
+                          size="md"
+                        />
+                        {comp.logoUrl && (
+                          <span className="absolute -bottom-1 -right-1 h-2.5 w-2.5 rounded-full border border-white bg-[#23856D]" />
+                        )}
+                      </button>
+                    </td>
+
+                    {/* Ticker & Exchange */}
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      <Link
+                        href={`/companies/${comp.primaryTicker}`}
+                        className="font-mono text-[12px] font-bold text-[#172B4D] hover:text-[#3973B9] hover:underline"
+                      >
+                        {comp.primaryTicker}
+                      </Link>
+                      <div className="text-[10px] text-[#64748B]">
+                        {comp.exchangeCode} · {comp.countryName}
+                      </div>
+                    </td>
+
+                    {/* Company Name & Website */}
+                    <td className="px-3 py-2 max-w-[260px]">
+                      <div className="truncate font-medium text-[#17202D]" title={comp.officialName}>
+                        {comp.officialName}
+                      </div>
+                      <div className="mt-0.5 flex items-center gap-2 text-[10px] text-[#64748B]">
+                        {comp.listingBoard && <span>{comp.listingBoard}</span>}
+                        {comp.officialWebsite && (
+                          <a
+                            href={comp.officialWebsite}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-0.5 text-[#3973B9] hover:underline truncate max-w-[160px]"
+                          >
+                            {comp.officialWebsite.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}
+                            <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                          </a>
+                        )}
+                      </div>
+                    </td>
+
+                    {/* GICS Sector */}
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      {comp.sectorCode ? (
+                        <div>
+                          <span className="rounded bg-[#EBF2FA] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#172B4D]">
+                            {comp.sectorCode}
+                          </span>
+                          <span className="ml-1.5 font-medium text-[#17202D]">{comp.sectorName}</span>
+                          {comp.industryGroupCode && (
+                            <div className="mt-0.5 text-[10px] text-[#64748B]">
+                              IG {comp.industryGroupCode} · {comp.industryGroupName ?? "—"}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="rounded border border-[#D69B32]/40 bg-[#FFFBF0] px-1.5 py-0.5 text-[10px] font-semibold text-[#8F6412]">
+                          Pending GICS
+                        </span>
+                      )}
+                    </td>
+
+                    {/* Industry & Sub-Industry */}
+                    <td className="px-3 py-2 max-w-[260px]">
+                      {comp.industryCode ? (
+                        <div>
+                          <div className="truncate text-[11px] font-medium text-[#17202D]" title={`${comp.industryCode} ${comp.industryName ?? ""}`}>
+                            <span className="font-mono text-[10px] text-[#64748B]">{comp.industryCode}</span>{" "}
+                            {comp.industryName ?? "—"}
+                          </div>
+                          <div className="truncate text-[10px] text-[#64748B]" title={`${comp.subIndustryCode} ${comp.subIndustryName ?? ""}`}>
+                            <span className="font-mono">{comp.subIndustryCode}</span>{" "}
+                            {comp.subIndustryName ?? "—"}
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-[#94A3B8]">Belum terpetakan</span>
+                      )}
+                    </td>
+
+                    {/* Source & Last Updated */}
+                    <td className="px-3 py-2 max-w-[190px]">
+                      <div className="truncate text-[11px] text-[#475569]" title={comp.dataSourceLabel ?? ""}>
+                        {comp.dataSourceLabel ?? "IDX Daftar Saham"}
+                      </div>
+                      <div className="text-[10px] tabular-nums text-[#64748B]">
+                        {formatTimestamp(comp.updatedAt)}
+                      </div>
+                    </td>
+
+                    {/* Status */}
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      {comp.isActive ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#166534]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#23856D]" />
+                          Aktif
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[10px] font-semibold text-[#64748B]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#94A3B8]" />
+                          Nonaktif
+                        </span>
+                      )}
+                    </td>
+
+                    {/* Row Actions */}
+                    <td className="px-3 py-2 whitespace-nowrap text-right">
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={!canEdit}
+                          onClick={() => setLogoModal({ open: true, company: comp })}
+                          title="Upload / Ganti Logo"
+                          className="rounded border border-[#E2E8F0] bg-white p-1.5 text-[#3973B9] hover:bg-[#EBF2FA] disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <ImagePlus className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!canEdit}
+                          onClick={() => setCompanyModal({ open: true, mode: "edit", company: comp })}
+                          title="Edit Perusahaan"
+                          className="rounded border border-[#E2E8F0] bg-white p-1.5 text-[#172B4D] hover:bg-[#F1F5F9] disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!isAdmin}
+                          onClick={() => setDeleteTarget(comp)}
+                          title={isAdmin ? "Hapus Perusahaan" : "Hanya Admin dapat menghapus"}
+                          className="rounded border border-[#E2E8F0] bg-white p-1.5 text-[#A83838] hover:bg-[#FFF5F5] disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Pagination Footer */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 text-[12px]">
+          <div className="flex items-center gap-2 text-[#64748B] tabular-nums">
+            <span>
+              Halaman <strong className="text-[#172B4D]">{page}</strong> dari{" "}
+              <strong className="text-[#172B4D]">{totalPages}</strong> ({total.toLocaleString("id-ID")} data)
+            </span>
+            <select
+              aria-label="Jumlah baris per halaman"
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setPage(1);
+              }}
+              className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] text-[#17202D]"
+            >
+              <option value={25}>25 / halaman</option>
+              <option value={50}>50 / halaman</option>
+              <option value={100}>100 / halaman</option>
+            </select>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={page <= 1 || loadingTable}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#172B4D] hover:bg-[#EBF2FA] disabled:opacity-45"
+            >
+              Sebelumnya
+            </button>
+            <button
+              type="button"
+              disabled={page >= totalPages || loadingTable}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#172B4D] hover:bg-[#EBF2FA] disabled:opacity-45"
+            >
+              Berikutnya
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Bottom 2-Column Operations Grid: Periodic Auto-Update Schedule + Update History */}
+      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {/* Periodic Update Schedule Settings */}
+        <div className="rounded-md border border-[#E2E8F0] bg-white lg:col-span-5">
+          <div className="border-b border-[#E2E8F0] px-4 py-3">
+            <h2 className="text-[14px] font-semibold text-[#172B4D]">
+              Pengaturan Pembaruan Berkala
+            </h2>
+            <p className="mt-0.5 text-[11px] text-[#64748B]">
+              Konfigurasi jadwal pembaruan otomatis dan sumber data GICS yang sah/berlisensi.
+            </p>
+          </div>
+
+          <form onSubmit={handleSaveSchedule} className="space-y-3.5 p-4">
+            <div>
+              <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-[#475569]">
+                Frekuensi Jadwal
+              </label>
+              <div className="grid grid-cols-4 gap-1.5">
+                {(
+                  [
+                    { value: "manual", label: "Manual" },
+                    { value: "daily", label: "Harian" },
+                    { value: "weekly", label: "Mingguan" },
+                    { value: "monthly", label: "Bulanan" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    disabled={!isAdmin}
+                    onClick={() => {
+                      setSchedule(opt.value);
+                      if (opt.value === "manual") setSyncEnabled(false);
+                      else setSyncEnabled(true);
+                    }}
+                    className={`rounded border px-2 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                      schedule === opt.value
+                        ? "border-[#172B4D] bg-[#172B4D] text-white"
+                        : "border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F8FAFC]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {schedule !== "manual" && (
+              <label className="flex items-center gap-2 text-[12px] text-[#17202D]">
+                <input
+                  type="checkbox"
+                  disabled={!isAdmin}
+                  checked={syncEnabled}
+                  onChange={(e) => setSyncEnabled(e.target.checked)}
+                  className="h-4 w-4 rounded border-[#CBD5E1]"
+                />
+                <span>Aktifkan pembaruan otomatis sesuai jadwal ({schedule})</span>
+              </label>
+            )}
+
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#475569]">
+                Nama Sumber Data Resmi / Terkonfigurasi
+              </label>
+              <input
+                type="text"
+                disabled={!isAdmin}
+                value={syncSourceName}
+                onChange={(e) => setSyncSourceName(e.target.value)}
+                className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#17202D] disabled:bg-[#F8FAFC]"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#475569]">
+                URL Feed HTTPS Berlisensi (Opsional — JSON / CSV)
+              </label>
+              <input
+                type="url"
+                disabled={!isAdmin}
+                value={syncSourceUrl}
+                onChange={(e) => setSyncSourceUrl(e.target.value)}
+                placeholder="https://provider-berlisensi.contoh/gics-idx-feed.json"
+                className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#17202D] disabled:bg-[#F8FAFC]"
+              />
+              <p className="mt-1 text-[10px] text-[#64748B]">
+                Kepatuhan Lisensi: Standar GICS adalah merek dagang MSCI &amp; S&amp;P Dow Jones Indices. Jika feed API berlisensi belum diisi, <strong>Update Now</strong> menjalankan verifikasi &amp; sinkronisasi internal non-destruktif tanpa memalsukan data eksternal.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-3">
+              <button
+                type="submit"
+                disabled={!isAdmin || savingSchedule}
+                className="rounded bg-[#172B4D] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#294765] disabled:opacity-45"
+              >
+                {savingSchedule ? "Menyimpan..." : "Simpan Jadwal"}
+              </button>
+              <button
+                type="button"
+                disabled={!isAdmin || runningUpdateNow}
+                onClick={handleUpdateNow}
+                className="inline-flex items-center gap-1.5 rounded border border-[#3973B9] bg-[#EBF2FA] px-3.5 py-1.5 text-[12px] font-semibold text-[#172B4D] hover:bg-[#DBEAFE] disabled:opacity-45"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${runningUpdateNow ? "animate-spin" : ""}`} />
+                {runningUpdateNow ? "Menjalankan..." : "Update Now"}
+              </button>
+            </div>
+          </form>
+        </div>
+
+        {/* Update History Table */}
+        <div className="rounded-md border border-[#E2E8F0] bg-white lg:col-span-7">
+          <div className="flex items-center justify-between border-b border-[#E2E8F0] px-4 py-3">
+            <div>
+              <h2 className="text-[14px] font-semibold text-[#172B4D]">
+                Riwayat Pembaruan &amp; Log Perubahan ({history.length})
+              </h2>
+              <p className="mt-0.5 text-[11px] text-[#64748B]">
+                Mencatat setiap tambah/edit/hapus manual, import massal, upload logo, dan sinkronisasi berkala.
+              </p>
+            </div>
+          </div>
+
+          <div className="max-h-[340px] overflow-auto">
+            <table className="w-full border-collapse text-left text-[11px]">
+              <thead className="sticky top-0 bg-[#F8FAFC] text-[10px] font-semibold uppercase text-[#64748B]">
+                <tr className="border-b border-[#E2E8F0]">
+                  <th className="px-3 py-2">Waktu</th>
+                  <th className="px-3 py-2">Mode &amp; Sumber</th>
+                  <th className="px-3 py-2">Status</th>
+                  <th className="px-3 py-2 text-right">Perubahan</th>
+                  <th className="px-3 py-2">Pesan / Error</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E2E8F0]">
+                {history.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-8 text-center text-[#64748B]">
+                      Belum ada riwayat pembaruan yang tercatat. Jalankan &ldquo;Update Now&rdquo;, import CSV/Excel, atau edit perusahaan.
+                    </td>
+                  </tr>
+                ) : (
+                  history.map((run) => (
+                    <tr key={run.id} className="align-top hover:bg-[#F8FAFC]">
+                      <td className="px-3 py-2 whitespace-nowrap tabular-nums text-[#64748B]">
+                        {formatTimestamp(run.createdAt)}
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="font-semibold text-[#172B4D]">{run.sourceName}</div>
+                        <div className="font-mono text-[10px] uppercase text-[#64748B]">
+                          {run.runMode.replace("_", " ")}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap">
+                        {run.status === "succeeded" && (
+                          <span className="rounded bg-[#ECFDF5] px-1.5 py-0.5 font-semibold text-[#166534]">
+                            Berhasil
+                          </span>
+                        )}
+                        {run.status === "partial" && (
+                          <span className="rounded bg-[#FFFBF0] px-1.5 py-0.5 font-semibold text-[#8F6412]">
+                            Parsial
+                          </span>
+                        )}
+                        {run.status === "failed" && (
+                          <span className="rounded bg-[#FFF5F5] px-1.5 py-0.5 font-semibold text-[#A83838]">
+                            Gagal
+                          </span>
+                        )}
+                        {run.status === "skipped" && (
+                          <span className="rounded bg-[#F1F5F9] px-1.5 py-0.5 font-semibold text-[#64748B]">
+                            Dilewati
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap text-right font-mono tabular-nums text-[#17202D]">
+                        <span className="text-[#23856D]">+{run.recordsInserted}</span>{" "}
+                        <span className="text-[#3973B9]">~{run.recordsUpdated}</span>{" "}
+                        {run.recordsDeleted > 0 && (
+                          <span className="text-[#A83838]">-{run.recordsDeleted}</span>
+                        )}{" "}
+                        {run.recordsFailed > 0 && (
+                          <span className="text-[#D69B32]">!{run.recordsFailed}</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-[#64748B] max-w-[200px]">
+                        {run.errorMessage ? (
+                          <span className="text-[#A83838]">{run.errorMessage}</span>
+                        ) : (
+                          <span>{run.recordsScanned} dipindai</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      {/* Modals */}
+      {companyModal.open && (
+        <GicsCompanyModal
+          mode={companyModal.mode}
+          initialCompany={companyModal.company}
+          taxonomy={taxonomy}
+          onClose={() => setCompanyModal({ open: false, mode: "create", company: null })}
+          onSaved={(msg) => {
+            setCompanyModal({ open: false, mode: "create", company: null });
+            setBanner({ type: "success", text: msg });
+            void Promise.all([fetchCompaniesAndSummary(), refreshHistory()]);
+          }}
+          onOpenLogoUpload={(company) => {
+            setCompanyModal({ open: false, mode: "create", company: null });
+            setLogoModal({ open: true, company });
+          }}
+        />
+      )}
+
+      {importModalOpen && (
+        <GicsBulkImportModal
+          onClose={() => setImportModalOpen(false)}
+          onCommitted={(msg) => {
+            setImportModalOpen(false);
+            setBanner({ type: "success", text: msg });
+            void Promise.all([fetchCompaniesAndSummary(), refreshHistory()]);
+          }}
+        />
+      )}
+
+      {logoModal.open && (
+        <GicsLogoManagerModal
+          targetCompany={logoModal.company}
+          onClose={() => setLogoModal({ open: false, company: null })}
+          onCompleted={(msg) => {
+            setLogoModal({ open: false, company: null });
+            setBanner({ type: "success", text: msg });
+            void Promise.all([fetchCompaniesAndSummary(), refreshHistory()]);
+          }}
+        />
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/60 p-4 backdrop-blur-[1px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-confirm-title"
+        >
+          <div className="w-full max-w-md rounded-lg border border-[#CBD5E1] bg-white p-5 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <div className="rounded-full bg-[#FFF5F5] p-2 text-[#A83838]">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 id="delete-confirm-title" className="text-[15px] font-semibold text-[#172B4D]">
+                  Konfirmasi Penghapusan Perusahaan
+                </h3>
+                <p className="mt-1 text-[12px] text-[#475569]">
+                  Anda akan menghapus <strong>{deleteTarget.primaryTicker}</strong> ({deleteTarget.officialName}) beserta klasifikasi GICS dan logo terkait dari database. Tindakan ini dicatat di audit log dan tidak dapat dibatalkan.
+                </p>
+              </div>
+            </div>
+            <div className="mt-4 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="rounded border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#475569] hover:bg-[#F8FAFC]"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={handleConfirmDelete}
+                className="rounded bg-[#C65353] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#A83838] disabled:opacity-50"
+              >
+                {deleting ? "Menghapus..." : `Ya, Hapus ${deleteTarget.primaryTicker}`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

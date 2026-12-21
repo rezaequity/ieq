@@ -18,6 +18,7 @@ export interface HomeTickerRow {
   listingBoard: string | null;
   marketCapIdrBn: number | null;
   specialCaseFlag: number;
+  logoUrl?: string | null;
 }
 
 export interface HomeCohortPreset {
@@ -240,6 +241,7 @@ export function QuickTickerHubClient({
                         ticker={c.primaryTicker}
                         name={c.officialName}
                         sectorCode={c.sectorCode}
+                        logoUrl={c.logoUrl}
                         size="sm"
                       />
                       <span className="hover:underline">{c.primaryTicker}</span>

@@ -1,0 +1,408 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Upload, X } from "lucide-react";
+import {
+  buildGicsCsvTemplate,
+  parseGicsImportFile,
+  type NormalizedGicsImportRow,
+} from "@/lib/gics-import-parser";
+import type { GicsBulkPreviewRow } from "@/services/gics-management-service";
+
+interface GicsBulkImportModalProps {
+  onClose: () => void;
+  onCommitted: (message: string) => void;
+}
+
+interface PreviewResponseData {
+  mode: "preview" | "commit";
+  runId: string | null;
+  summary: {
+    totalRows: number;
+    newCount: number;
+    updateCount: number;
+    duplicateInFileCount: number;
+    errorCount: number;
+    inserted: number;
+    updated: number;
+    failed: number;
+  };
+  previewRows: GicsBulkPreviewRow[];
+  truncated: boolean;
+  commitErrors: string[];
+}
+
+export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModalProps) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [sourceName, setSourceName] = useState("Bulk CSV/Excel Import");
+  const [parsedRows, setParsedRows] = useState<NormalizedGicsImportRow[]>([]);
+  const [preview, setPreview] = useState<PreviewResponseData | null>(null);
+  const [loadingPreview, setLoadingPreview] = useState(false);
+  const [committing, setCommitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function handleDownloadTemplate() {
+    const csv = buildGicsCsvTemplate();
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "gics_database_import_template.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function processFile(file: File) {
+    setError(null);
+    setPreview(null);
+    setLoadingPreview(true);
+    setFileName(file.name);
+    setSourceName(`Import File: ${file.name}`);
+
+    try {
+      const buffer = await file.arrayBuffer();
+      const parsed = await parseGicsImportFile(file.name, buffer);
+      if (parsed.rows.length === 0) {
+        setError("File tidak berisi baris data perusahaan yang dapat dibaca.");
+        setParsedRows([]);
+        return;
+      }
+      setParsedRows(parsed.rows);
+
+      const res = await fetch("/api/v1/admin/gics/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "preview",
+          sourceName: `Import File: ${file.name}`,
+          rows: parsed.rows.map((r) => ({
+            rowNumber: r.rowNumber,
+            ticker: r.ticker,
+            officialName: r.officialName,
+            exchangeCode: r.exchangeCode,
+            countryName: r.countryName,
+            subIndustryCode: r.subIndustryCode,
+            officialWebsite: r.officialWebsite,
+            listingBoard: r.listingBoard,
+            dataSourceLabel: r.dataSourceLabel,
+            isActive: r.isActive,
+          })),
+        }),
+      });
+      const json = (await res.json()) as {
+        data?: PreviewResponseData;
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.data) {
+        setError(json.error?.message || "Gagal memvalidasi preview import di server.");
+        return;
+      }
+      setPreview(json.data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal membaca file CSV/Excel.");
+    } finally {
+      setLoadingPreview(false);
+    }
+  }
+
+  async function handleCommitImport() {
+    if (parsedRows.length === 0 || !preview) return;
+    setCommitting(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/v1/admin/gics/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "commit",
+          sourceName: sourceName.trim() || `Import File: ${fileName ?? "Spreadsheet"}`,
+          rows: parsedRows.map((r) => ({
+            rowNumber: r.rowNumber,
+            ticker: r.ticker,
+            officialName: r.officialName,
+            exchangeCode: r.exchangeCode,
+            countryName: r.countryName,
+            subIndustryCode: r.subIndustryCode,
+            officialWebsite: r.officialWebsite,
+            listingBoard: r.listingBoard,
+            dataSourceLabel: r.dataSourceLabel,
+            isActive: r.isActive,
+          })),
+        }),
+      });
+      const json = (await res.json()) as {
+        data?: PreviewResponseData;
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.data) {
+        setError(json.error?.message || "Gagal menerapkan import data.");
+        return;
+      }
+      const s = json.data.summary;
+      onCommitted(
+        `Import massal selesai: ${s.inserted} perusahaan baru ditambahkan, ${s.updated} diperbarui secara non-destruktif, ${s.failed} dilewati/error.`
+      );
+    } catch {
+      setError("Terjadi kesalahan jaringan saat menyimpan import.");
+    } finally {
+      setCommitting(false);
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/60 p-4 backdrop-blur-[1px]"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="gics-import-modal-title"
+    >
+      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-[#CBD5E1] bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-[#F8FAFC] px-5 py-3.5">
+          <div className="flex items-center gap-2.5">
+            <FileSpreadsheet className="h-5 w-5 text-[#23856D]" />
+            <div>
+              <h2 id="gics-import-modal-title" className="text-[15px] font-semibold text-[#172B4D]">
+                Import Massal Database GICS (CSV &amp; Excel .xlsx)
+              </h2>
+              <p className="text-[11px] text-[#64748B]">
+                Validasi taksonomi otomatis, deteksi duplikasi berdasarkan Ticker &amp; Bursa, dan preview perubahan sebelum disimpan.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup modal"
+            className="rounded p-1 text-[#64748B] hover:bg-[#E2E8F0] hover:text-[#172B4D]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+          {error && (
+            <div className="flex items-start gap-2 rounded border border-[#C65353]/40 bg-[#FFF5F5] px-3 py-2 text-[12px] text-[#A83838]">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {/* Upload Dropzone */}
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragging(false);
+                const file = e.dataTransfer.files?.[0];
+                if (file) void processFile(file);
+              }}
+              onClick={() => inputRef.current?.click()}
+              className={`md:col-span-2 flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors ${
+                dragging
+                  ? "border-[#3973B9] bg-[#EBF2FA]"
+                  : "border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#3973B9]"
+              }`}
+            >
+              <Upload className="h-6 w-6 text-[#3973B9]" />
+              <div className="mt-2 text-[12px] font-semibold text-[#172B4D]">
+                {fileName ? `File dipilih: ${fileName}` : "Drag & drop file CSV atau Excel (.xlsx) di sini"}
+              </div>
+              <div className="mt-0.5 text-[11px] text-[#64748B]">
+                Atau klik untuk memilih file dari komputer Anda (mendukung header Bahasa Indonesia &amp; Inggris).
+              </div>
+              <input
+                ref={inputRef}
+                type="file"
+                accept=".csv,.xlsx"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void processFile(file);
+                }}
+              />
+            </div>
+
+            <div className="flex flex-col justify-between rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-[#475569]">
+                  Label Sumber Import
+                </div>
+                <input
+                  type="text"
+                  value={sourceName}
+                  onChange={(e) => setSourceName(e.target.value)}
+                  className="mt-1.5 w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+                />
+                <p className="mt-2 text-[11px] text-[#64748B]">
+                  Import bersifat <strong>non-destruktif</strong>: logo &amp; data finansial yang sudah ada tetap aman.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleDownloadTemplate}
+                className="mt-3 inline-flex items-center justify-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[11px] font-medium text-[#172B4D] hover:bg-[#EBF2FA]"
+              >
+                <Download className="h-3.5 w-3.5 text-[#3973B9]" />
+                Unduh Template CSV
+              </button>
+            </div>
+          </div>
+
+          {loadingPreview && (
+            <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-center text-[12px] text-[#475569]">
+              Memvalidasi baris data &amp; mendeteksi duplikasi terhadap database GICS...
+            </div>
+          )}
+
+          {/* Server Preview Summary & Diff Table */}
+          {preview && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+                <div className="rounded border border-[#E2E8F0] bg-white p-2.5">
+                  <div className="text-[10px] font-semibold uppercase text-[#64748B]">Total Baris</div>
+                  <div className="text-[18px] font-bold text-[#172B4D] tabular-nums">
+                    {preview.summary.totalRows}
+                  </div>
+                </div>
+                <div className="rounded border border-[#23856D]/30 bg-[#ECFDF5] p-2.5">
+                  <div className="text-[10px] font-semibold uppercase text-[#166534]">Perusahaan Baru</div>
+                  <div className="text-[18px] font-bold text-[#166534] tabular-nums">
+                    +{preview.summary.newCount}
+                  </div>
+                </div>
+                <div className="rounded border border-[#3973B9]/30 bg-[#EBF2FA] p-2.5">
+                  <div className="text-[10px] font-semibold uppercase text-[#1D4ED8]">Update (Duplikat DB)</div>
+                  <div className="text-[18px] font-bold text-[#1D4ED8] tabular-nums">
+                    {preview.summary.updateCount}
+                  </div>
+                </div>
+                <div className="rounded border border-[#D69B32]/30 bg-[#FFFBF0] p-2.5">
+                  <div className="text-[10px] font-semibold uppercase text-[#8F6412]">Duplikat File</div>
+                  <div className="text-[18px] font-bold text-[#8F6412] tabular-nums">
+                    {preview.summary.duplicateInFileCount}
+                  </div>
+                </div>
+                <div className="rounded border border-[#C65353]/30 bg-[#FFF5F5] p-2.5">
+                  <div className="text-[10px] font-semibold uppercase text-[#A83838]">Error Validasi</div>
+                  <div className="text-[18px] font-bold text-[#A83838] tabular-nums">
+                    {preview.summary.errorCount}
+                  </div>
+                </div>
+              </div>
+
+              <div className="overflow-hidden rounded-md border border-[#E2E8F0]">
+                <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-[11px] font-semibold text-[#172B4D]">
+                  <span>Preview Perubahan Sebelum Disimpan</span>
+                  {preview.truncated && (
+                    <span className="font-normal text-[#64748B]">
+                      Menampilkan 200 baris pertama dari {preview.summary.totalRows} baris
+                    </span>
+                  )}
+                </div>
+                <div className="max-h-64 overflow-auto">
+                  <table className="w-full border-collapse text-left text-[11px]">
+                    <thead className="sticky top-0 bg-[#F8FAFC] text-[10px] font-semibold uppercase text-[#64748B]">
+                      <tr className="border-b border-[#E2E8F0]">
+                        <th className="px-2.5 py-2">#</th>
+                        <th className="px-2.5 py-2">Aksi</th>
+                        <th className="px-2.5 py-2">Ticker / Bursa</th>
+                        <th className="px-2.5 py-2">Nama Perusahaan</th>
+                        <th className="px-2.5 py-2">GICS Sub-Industry</th>
+                        <th className="px-2.5 py-2">Detail / Validasi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E8F0]">
+                      {preview.previewRows.map((row) => (
+                        <tr key={`${row.rowNumber}-${row.ticker}`} className="align-top hover:bg-[#F8FAFC]">
+                          <td className="px-2.5 py-1.5 font-mono text-[#64748B]">{row.rowNumber}</td>
+                          <td className="px-2.5 py-1.5 whitespace-nowrap">
+                            {row.action === "create" && (
+                              <span className="rounded bg-[#ECFDF5] px-1.5 py-0.5 font-semibold text-[#166534]">
+                                Baru
+                              </span>
+                            )}
+                            {row.action === "update" && (
+                              <span className="rounded bg-[#EBF2FA] px-1.5 py-0.5 font-semibold text-[#1D4ED8]">
+                                Update
+                              </span>
+                            )}
+                            {row.action === "duplicate_in_file" && (
+                              <span className="rounded bg-[#FFFBF0] px-1.5 py-0.5 font-semibold text-[#8F6412]">
+                                Duplikat
+                              </span>
+                            )}
+                            {row.action === "error" && (
+                              <span className="rounded bg-[#FFF5F5] px-1.5 py-0.5 font-semibold text-[#A83838]">
+                                Error
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-2.5 py-1.5 font-mono font-semibold text-[#172B4D]">
+                            {row.ticker || "—"} <span className="font-normal text-[#64748B]">({row.exchangeCode})</span>
+                          </td>
+                          <td className="px-2.5 py-1.5 text-[#17202D]">{row.officialName || "—"}</td>
+                          <td className="px-2.5 py-1.5 font-mono text-[#475569]">
+                            {row.subIndustryCode ?? "Pending"}
+                            {row.sectorLabel && (
+                              <div className="font-sans text-[10px] text-[#64748B]">{row.sectorLabel}</div>
+                            )}
+                          </td>
+                          <td className="px-2.5 py-1.5">
+                            {row.errors.length > 0 ? (
+                              <div className="text-[#A83838]">{row.errors.join("; ")}</div>
+                            ) : (
+                              <div className="text-[#475569]">{row.changes.join(" · ")}</div>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 py-3">
+          <div className="flex items-center gap-1.5 text-[11px] text-[#64748B]">
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#23856D]" />
+            <span>Baris dengan error atau duplikat file otomatis dilewati agar integritas database terjaga.</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#475569] hover:bg-[#F8FAFC]"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              disabled={
+                committing ||
+                !preview ||
+                preview.summary.newCount + preview.summary.updateCount === 0
+              }
+              onClick={handleCommitImport}
+              className="rounded bg-[#23856D] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1B6B57] disabled:opacity-50"
+            >
+              {committing
+                ? "Menyimpan ke Database..."
+                : preview
+                  ? `Simpan & Terapkan (${preview.summary.newCount + preview.summary.updateCount} Data)`
+                  : "Simpan & Terapkan Import"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -12,10 +12,10 @@
 
 | Readiness Gate | Status | Summary |
 |---|---|---|
-| **Functional Completeness (Phases 0–8)** | **PASS** | All 8 platform modules, 52 compiled routes (16 UI pages + 36 API/Auth routes), bilingual ID/EN Golden Ratio UX, Brand & Company Logo system, and analytical engines implemented end-to-end. |
+| **Functional Completeness (Phases 0–8 + GICS DB Management)** | **PASS** | All platform modules, 60 compiled routes (17 UI pages including `/gics-management` + 43 API/Auth routes), bilingual ID/EN Golden Ratio UX, persistent Cloudflare R2 Logo Management & Compression system, Homepage Macro Transmission Showcase (Options A–F, default E), and analytical engines implemented end-to-end. |
 | **Zero-Fabrication & Data Integrity** | **PASS** | All **945** official IDX listed issuers (`255` Papan Utama / Main Board, `602` Development, `43` Acceleration, `43` Watchlist, `2` blank-board epoch anomalies `BWPT`/`INKP` cleanly nullified & logged as `QA-017`) reconciled (`QA-001`..`QA-004` resolved); `343` Core GICS provisional mapped across all 11 sectors (`163` Sub-Industries enriched with MSCI April 2026 definitions) + `602` peer-ready pending, `35` 5-layer drivers, `20` transmission edges, `8` Stock Picker templates (`72` pillar rows). **0** fabricated financial statements, **0** fabricated driver observations, **0** synthetic rows in live D1. |
 | **Security & Access Control** | **PASS** | `proxy.ts` enforces 5 HTTP security headers (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `X-DNS-Prefetch-Control`) and CSRF `Origin` validation (`403`), `lib/auth.ts` enforces production `BETTER_AUTH_SECRET` (>= 32 chars), RBAC (`admin`/`researcher`/`viewer`) and owner-isolation verified live. |
-| **Automated Test & Build Suites** | **PASS** | `tsc --noEmit`: `0` errors · Vitest: `19/19` PASS · Python Analytics & Pipeline: `24/24` PASS · `vite build`: `5/5` stages, `52` routes, `0` deprecation warnings. |
+| **Automated Test & Build Suites** | **PASS** | `tsc --noEmit`: `0` errors · Vitest: `26/26` PASS · Python Analytics & Pipeline: `26/26` PASS · `vite build`: `5/5` stages, `60` routes, `0` deprecation warnings. |
 | **Live Runtime & Browser Visual QA** | **PASS** | Live `39/39` route/header/CSRF/R2-upload/audit checks PASS · Phase 7 `19/19` E2E Auth/RBAC/Isolation PASS · Desktop `1440×900` & Mobile `390×844` Browser Visual QA PASS (**0** console errors, **0** failed network requests, all 7 UI defects fixed & re-verified). |
 | **Remote Publishing (GitHub + Cloudflare)** | **PENDING USER AUTH** | Requires interactive user authentication (`gh auth login` and `wrangler login` / Cloudflare MCP Workers+D1+R2 scopes) before pushing private repo and provisioning remote Cloudflare resources. |
 
@@ -110,7 +110,7 @@ npx wrangler r2 bucket create ieq-prod-raw
 # 3. Update database_id & names in cloudflare.config.ts and wrangler.jsonc
 #    (Replace 00000000-0000-0000-0000-000000000000 with your real ieq-prod-db UUID)
 
-# 4. Apply forward-only SQL migrations to remote D1
+# 4. Apply forward-only SQL migrations to remote D1 (0001..0004 including platform_settings & gics_management)
 npx wrangler d1 migrations apply ieq-prod-db --remote
 
 # 5. Seed initial authoritative reference & taxonomy datasets to remote D1

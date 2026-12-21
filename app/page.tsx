@@ -173,6 +173,7 @@ export default async function HomePage() {
             subIndustryName: c.subIndustryName,
             accountingArchetype: c.accountingArchetype,
             classificationStatus: c.classificationStatus,
+            logoUrl: c.logoUrl,
             confidenceLevel: c.confidenceLevel,
             listingBoard: c.listingBoard,
             marketCapIdrBn: c.marketCapIdrBn,

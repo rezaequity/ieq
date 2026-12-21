@@ -31,6 +31,7 @@ export interface CompanySnapshotRow {
   revGrowthPct: number | null;
   hasFinancials: number;
   dataCompletenessPct: number;
+  logoUrl?: string | null;
 }
 
 interface DirectoryMeta {
@@ -418,6 +419,7 @@ export function IssuerDirectoryClient({
                       ticker={r.primaryTicker}
                       name={r.officialName}
                       sectorCode={r.sectorCode}
+                      logoUrl={r.logoUrl}
                       size="sm"
                     />
                     <span className="font-mono hover:underline">{r.primaryTicker}</span>

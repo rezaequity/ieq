@@ -47,6 +47,7 @@ export interface CompanyWorkstationProps {
     officialWebsite: string | null;
     mainBusinessLocation: string | null;
     reportingCurrency: string;
+    logoUrl?: string | null;
   };
   profile: {
     principalBusinessActivity: string | null;
@@ -67,6 +68,7 @@ export interface CompanyWorkstationProps {
     hasFinancials: number;
     hasSegments: number;
     dataCompletenessPct: number;
+    logoUrl?: string | null;
   } | null;
   classification: {
     classificationStatus: string;
@@ -188,6 +190,7 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
                 ticker={company.primaryTicker}
                 name={company.officialName}
                 sectorCode={snapshot?.sectorCode}
+                logoUrl={company.logoUrl ?? snapshot?.logoUrl}
                 size="lg"
               />
               <div>

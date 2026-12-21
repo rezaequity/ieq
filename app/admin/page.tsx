@@ -29,13 +29,21 @@ export default async function AdminDataQualityPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-[20px] font-semibold tracking-tight text-[#172B4D]">
-          Pusat Kualitas Data &amp; Tata Kelola Riset (QA &amp; Governance)
-        </h1>
-        <p className="mt-1 text-[12px] text-[#64748B]">
-          Status rekonsiliasi penuh 945 emiten BEI ({m.classifiedIssuers} Core GICS · {m.pendingIssuers} peer-ready pending), pengaturan tampilan homepage, log QA (<span className="font-mono">QA-001..QA-017</span>), dan sumber riset Tier 1–2.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-[20px] font-semibold tracking-tight text-[#172B4D]">
+            Pusat Kualitas Data &amp; Tata Kelola Riset (QA &amp; Governance)
+          </h1>
+          <p className="mt-1 text-[12px] text-[#64748B]">
+            Status rekonsiliasi penuh 945 emiten BEI ({m.classifiedIssuers} Core GICS · {m.pendingIssuers} peer-ready pending), pengaturan tampilan homepage, log QA (<span className="font-mono">QA-001..QA-017</span>), dan sumber riset Tier 1–2.
+          </p>
+        </div>
+        <Link
+          href="/gics-management"
+          className="inline-flex items-center gap-1.5 rounded bg-[#172B4D] px-3.5 py-2 text-[12px] font-semibold text-white hover:bg-[#294765] whitespace-nowrap"
+        >
+          Kelola GICS Database Management →
+        </Link>
       </div>
 
       {/* Reconciliation Control Strip */}

@@ -148,6 +148,19 @@ export const companies = sqliteTable("companies", {
   reportingCurrency: text("reporting_currency").notNull().default("IDR"),
   isOperatingEquity: integer("is_operating_equity").notNull().default(1),
   isSynthetic: integer("is_synthetic").notNull().default(0),
+  exchangeCode: text("exchange_code").notNull().default("IDX"),
+  countryName: text("country_name").notNull().default("Indonesia"),
+  logoR2Key: text("logo_r2_key"),
+  logoUrl: text("logo_url"),
+  logoMimeType: text("logo_mime_type"),
+  logoOriginalBytes: integer("logo_original_bytes"),
+  logoCompressedBytes: integer("logo_compressed_bytes"),
+  logoWidth: integer("logo_width"),
+  logoHeight: integer("logo_height"),
+  dataSourceLabel: text("data_source_label").default("IDX Daftar Saham (2026-12-22)"),
+  isActive: integer("is_active").notNull().default(1),
+  createdAt: text("created_at"),
+  updatedAt: text("updated_at"),
 });
 
 export const companyProfiles = sqliteTable("company_profiles", {
@@ -228,6 +241,13 @@ export const companyLatestSnapshots = sqliteTable("company_latest_snapshots", {
   hasOperatingKpis: integer("has_operating_kpis").notNull().default(0),
   dataCompletenessPct: real("data_completeness_pct").notNull().default(0),
   refreshedAt: text("refreshed_at").notNull(),
+  exchangeCode: text("exchange_code").notNull().default("IDX"),
+  countryName: text("country_name").notNull().default("Indonesia"),
+  officialWebsite: text("official_website"),
+  logoUrl: text("logo_url"),
+  dataSourceLabel: text("data_source_label").default("IDX Daftar Saham (2026-12-22)"),
+  isActive: integer("is_active").notNull().default(1),
+  updatedAt: text("updated_at"),
 });
 
 export const industryProfiles = sqliteTable("industry_profiles", {
@@ -752,4 +772,20 @@ export const platformSettings = sqliteTable("platform_settings", {
   valueJson: text("value_json").notNull(),
   updatedBy: text("updated_by"),
   updatedAt: text("updated_at").notNull(),
+});
+
+export const gicsUpdateRuns = sqliteTable("gics_update_runs", {
+  id: text("id").primaryKey(),
+  runMode: text("run_mode").notNull(),
+  sourceName: text("source_name").notNull(),
+  status: text("status").notNull(),
+  recordsScanned: integer("records_scanned").notNull().default(0),
+  recordsInserted: integer("records_inserted").notNull().default(0),
+  recordsUpdated: integer("records_updated").notNull().default(0),
+  recordsDeleted: integer("records_deleted").notNull().default(0),
+  recordsFailed: integer("records_failed").notNull().default(0),
+  errorMessage: text("error_message"),
+  detailsJson: text("details_json"),
+  actorUserId: text("actor_user_id"),
+  createdAt: text("created_at").notNull(),
 });

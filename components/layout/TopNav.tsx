@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Briefcase, LogOut } from "lucide-react";
+import { Briefcase, Database, LogOut } from "lucide-react";
 import { GlobalSearch } from "@/components/search/GlobalSearch";
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import { cn } from "@/lib/utils";
@@ -109,6 +109,20 @@ export function TopNav() {
           </Link>
 
           <Link
+            href="/gics-management"
+            title="GICS Database Management — Kelola database perusahaan, import CSV/Excel, kompresi logo & jadwal pembaruan"
+            className={cn(
+              "hidden sm:inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap",
+              pathname?.startsWith("/gics-management")
+                ? "border-[#3973B9] bg-[#3973B9] text-white"
+                : "border-white/15 text-slate-200 hover:bg-[#294765]/60 hover:text-white"
+            )}
+          >
+            <Database className="h-3.5 w-3.5" />
+            <span className="hidden xl:inline">GICS DB</span>
+          </Link>
+
+          <Link
             href="/workspace"
             title="Workspace & Watchlist"
             className={cn(
@@ -170,6 +184,15 @@ export function TopNav() {
             </Link>
           );
         })}
+        <Link
+          href="/gics-management"
+          className={cn(
+            "rounded px-2 py-1 text-[11px] font-medium whitespace-nowrap",
+            pathname?.startsWith("/gics-management") ? "bg-[#294765] text-white" : "text-slate-200"
+          )}
+        >
+          GICS DB
+        </Link>
       </div>
     </header>
   );
