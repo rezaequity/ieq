@@ -41,7 +41,16 @@ VALUES
      '{"archetypes":["retail_consumer"],"excludePending":true,"minCompletenessPct":60}', 60.0, 1),
     ('tpl_telecom', 'telecom', 'Telecommunications & Towers (EBITDA Margin & FCF)', 'telecom',
      'Capital-intensive telecom template emphasizing EBITDA Margin, FCF Yield, lease-adjusted leverage, and EV/EBITDA.',
-     '{"archetypes":["telecom"],"excludePending":true,"minCompletenessPct":60}', 60.0, 1)
+     '{"archetypes":["telecom"],"excludePending":true,"minCompletenessPct":60}', 60.0, 1),
+    ('tpl_property_reit', 'property_reit', 'Property & Real Estate (PBV, RNAV & Solvency)', 'property_reit',
+     'Indonesian property & township template emphasizing P/B, Valuation Upside (RNAV discount), ROE, revenue growth, and balance-sheet leverage.',
+     '{"archetypes":["property_reit"],"excludePending":true,"minCompletenessPct":60}', 60.0, 1),
+    ('tpl_healthcare', 'healthcare', 'Healthcare & Hospitals (ROIC, Margin & EV/EBITDA)', 'healthcare',
+     'Hospital & pharma template emphasizing ROIC, Gross & EBITDA Margins, cash flow conversion, and disciplined EV/EBITDA valuation.',
+     '{"archetypes":["healthcare"],"excludePending":true,"minCompletenessPct":60}', 60.0, 1),
+    ('tpl_dividend_value', 'dividend_value', 'IDX Dividend Income & Value Compounders', 'non_financial',
+     'Cash-return & value template tailored for IDX high-dividend payers, emphasizing Dividend Yield, FCF Yield, low P/E & P/B, and conservative leverage.',
+     '{"excludePending":false,"minCompletenessPct":60}', 60.0, 1)
 ON CONFLICT(id) DO UPDATE SET
     name = excluded.name,
     description = excluded.description,
@@ -120,6 +129,51 @@ INSERT INTO scoring_weights (template_id, pillar_code, weight_pct, metrics_json)
     ('tpl_telecom', 'industry_positioning', 6, '["PEER_REL_MARGIN_SPREAD","SEGMENT_SCALE_RANK"]'),
     ('tpl_telecom', 'catalysts', 6, '["CATALYST_SCORE","EARNINGS_MOMENTUM"]'),
     ('tpl_telecom', 'risk_assessment', 6, '["DATA_QUALITY_SCORE","CLASSIFICATION_CONFIDENCE_SCORE"]')
+ON CONFLICT(template_id, pillar_code) DO UPDATE SET
+    weight_pct = excluded.weight_pct,
+    metrics_json = excluded.metrics_json;
+
+-- Template 6: property_reit (10+14+12+16+10+18+6+6+8 = 100)
+INSERT INTO scoring_weights (template_id, pillar_code, weight_pct, metrics_json) VALUES
+    ('tpl_property_reit', 'business_quality', 10, '["ROIC","GROSS_MARGIN"]'),
+    ('tpl_property_reit', 'growth', 14, '["REV_GROWTH","EBITDA_GROWTH","NI_GROWTH"]'),
+    ('tpl_property_reit', 'profitability', 12, '["ROE","EBITDA_MARGIN","NET_MARGIN"]'),
+    ('tpl_property_reit', 'financial_strength', 16, '["DER","NET_DEBT_EBITDA"]'),
+    ('tpl_property_reit', 'cash_flow_quality', 10, '["FCF_CONVERSION","FCF_YIELD"]'),
+    ('tpl_property_reit', 'valuation', 18, '["PB","VALUATION_UPSIDE_PCT","PE"]'),
+    ('tpl_property_reit', 'industry_positioning', 6, '["PEER_REL_MARGIN_SPREAD","SEGMENT_SCALE_RANK"]'),
+    ('tpl_property_reit', 'catalysts', 6, '["CATALYST_SCORE","EARNINGS_MOMENTUM"]'),
+    ('tpl_property_reit', 'risk_assessment', 8, '["DATA_QUALITY_SCORE","CLASSIFICATION_CONFIDENCE_SCORE"]')
+ON CONFLICT(template_id, pillar_code) DO UPDATE SET
+    weight_pct = excluded.weight_pct,
+    metrics_json = excluded.metrics_json;
+
+-- Template 7: healthcare (16+14+16+10+12+14+6+6+6 = 100)
+INSERT INTO scoring_weights (template_id, pillar_code, weight_pct, metrics_json) VALUES
+    ('tpl_healthcare', 'business_quality', 16, '["ROIC","GROSS_MARGIN"]'),
+    ('tpl_healthcare', 'growth', 14, '["REV_GROWTH","EBITDA_GROWTH","NI_GROWTH"]'),
+    ('tpl_healthcare', 'profitability', 16, '["EBITDA_MARGIN","ROE","NET_MARGIN"]'),
+    ('tpl_healthcare', 'financial_strength', 10, '["DER","NET_DEBT_EBITDA"]'),
+    ('tpl_healthcare', 'cash_flow_quality', 12, '["FCF_CONVERSION","FCF_YIELD"]'),
+    ('tpl_healthcare', 'valuation', 14, '["EV_EBITDA","PE","PB"]'),
+    ('tpl_healthcare', 'industry_positioning', 6, '["PEER_REL_MARGIN_SPREAD","SEGMENT_SCALE_RANK"]'),
+    ('tpl_healthcare', 'catalysts', 6, '["CATALYST_SCORE","EARNINGS_MOMENTUM"]'),
+    ('tpl_healthcare', 'risk_assessment', 6, '["DATA_QUALITY_SCORE","CLASSIFICATION_CONFIDENCE_SCORE"]')
+ON CONFLICT(template_id, pillar_code) DO UPDATE SET
+    weight_pct = excluded.weight_pct,
+    metrics_json = excluded.metrics_json;
+
+-- Template 8: dividend_value (10+8+12+16+18+18+6+4+8 = 100)
+INSERT INTO scoring_weights (template_id, pillar_code, weight_pct, metrics_json) VALUES
+    ('tpl_dividend_value', 'business_quality', 10, '["ROIC","GROSS_MARGIN"]'),
+    ('tpl_dividend_value', 'growth', 8, '["REV_GROWTH","NI_GROWTH"]'),
+    ('tpl_dividend_value', 'profitability', 12, '["ROE","NET_MARGIN","EBITDA_MARGIN"]'),
+    ('tpl_dividend_value', 'financial_strength', 16, '["DER","NET_DEBT_EBITDA"]'),
+    ('tpl_dividend_value', 'cash_flow_quality', 18, '["DIV_YIELD","FCF_YIELD","FCF_CONVERSION"]'),
+    ('tpl_dividend_value', 'valuation', 18, '["PE","PB","EV_EBITDA"]'),
+    ('tpl_dividend_value', 'industry_positioning', 6, '["PEER_REL_MARGIN_SPREAD","SEGMENT_SCALE_RANK"]'),
+    ('tpl_dividend_value', 'catalysts', 4, '["CATALYST_SCORE","EARNINGS_MOMENTUM"]'),
+    ('tpl_dividend_value', 'risk_assessment', 8, '["DATA_QUALITY_SCORE","CLASSIFICATION_CONFIDENCE_SCORE"]')
 ON CONFLICT(template_id, pillar_code) DO UPDATE SET
     weight_pct = excluded.weight_pct,
     metrics_json = excluded.metrics_json;

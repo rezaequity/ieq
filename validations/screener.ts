@@ -35,7 +35,16 @@ export const screenerFiltersSchema = z
 
 export const screenerPreviewRequestSchema = z.object({
   templateCode: z
-    .enum(["non_financial", "bank", "mining_energy", "retail_consumer", "telecom"])
+    .enum([
+      "non_financial",
+      "bank",
+      "mining_energy",
+      "retail_consumer",
+      "telecom",
+      "property_reit",
+      "healthcare",
+      "dividend_value",
+    ])
     .default("non_financial"),
   lens: rankingLensSchema.default("best_overall"),
   minCompletenessPct: z.number().min(20).max(100).default(60),

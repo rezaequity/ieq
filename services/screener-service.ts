@@ -137,6 +137,8 @@ function buildSyntheticSimulationCandidates(archetype: string): ScoringCandidate
     mining_energy: { code: "10", name: "Energy (Simulasi)" },
     retail_consumer: { code: "30", name: "Consumer Staples (Simulasi)" },
     telecom: { code: "50", name: "Communication Services (Simulasi)" },
+    property_reit: { code: "60", name: "Real Estate (Simulasi)" },
+    healthcare: { code: "35", name: "Health Care (Simulasi)" },
     non_financial: { code: "20", name: "Industrials (Simulasi)" },
   };
   const sec = sectorMap[archetype] ?? sectorMap.non_financial;
@@ -184,6 +186,8 @@ function buildSyntheticSimulationCandidates(archetype: string): ScoringCandidate
         NET_DEBT_EBITDA: -0.4 + ((11 - idx) % 6) * 0.65,
         FCF_CONVERSION: 0.55 + (idx % 5) * 0.12,
         FCF_YIELD: 0.035 + (idx % 6) * 0.02,
+        DIV_YIELD: 0.025 + (idx % 6) * 0.015,
+        VALUATION_UPSIDE_PCT: -0.05 + (idx % 6) * 0.08,
         EV_EBITDA: 4.5 + ((12 - idx) % 6) * 1.9,
         PE: 7.0 + ((12 - idx) % 6) * 2.8,
         PB: 1.1 + ((12 - idx) % 5) * 0.75,

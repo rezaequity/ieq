@@ -83,7 +83,7 @@ class TestPhase6ScoringEngine(unittest.TestCase):
             conn.executescript(f.read())
 
         tpls = conn.execute("SELECT id, code FROM screening_templates").fetchall()
-        self.assertEqual(len(tpls), 5)
+        self.assertEqual(len(tpls), 8)
 
         for tid, _code in tpls:
             rows = conn.execute(
