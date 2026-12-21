@@ -1,0 +1,6 @@
+ticker,reporting_frequency,fiscal_year,fiscal_quarter,period_start,period_end,currency_code,unit_scale,is_audited,is_restated,metric_code,value,unit,data_type,version_no,verification_status,publication_date,source_id
+# Official template for IDX financial statements, banking KPIs, and operating KPIs.
+# Zero fabricated rows included. Populate strictly from Tier 1 audited annual/interim filings.
+# Example (commented out):
+# PTBA,annual,2025,,2025-01-01,2025-12-31,IDR,IDR_MN,1,0,REVENUE,42000000,IDR_MN,reported,1,verified,2026-03-15,S008
+# ADRO,annual,2025,,2025-01-01,2025-12-31,USD,USD_MN,1,0,REVENUE,2100,USD_MN,reported,1,verified,2026-03-15,S008

@@ -1,0 +1,6 @@
+base_currency,quote_currency,rate_date,rate_type,rate_value,source_id
+# Official template for Bank Indonesia (JISDOR) / spot FX rates required for USD-reporting IDX issuers.
+# Allowed rate_type: spot_close | period_avg_annual | period_avg_quarterly
+# Example (commented out):
+# USD,IDR,2025-12-31,spot_close,16100,S001
+# USD,IDR,2025-12-31,period_avg_annual,15900,S001

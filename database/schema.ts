@@ -359,3 +359,144 @@ export const peerGroupMembers = sqliteTable("peer_group_members", {
   companyId: text("company_id").notNull(),
   sortOrder: integer("sort_order").notNull().default(0),
 });
+
+export const metricDictionary = sqliteTable("metric_dictionary", {
+  metricCode: text("metric_code").primaryKey(),
+  metricName: text("metric_name").notNull(),
+  category: text("category").notNull(),
+  defaultUnit: text("default_unit").notNull(),
+  valueFormat: text("value_format").notNull(),
+  isHigherBetter: integer("is_higher_better"),
+  applicableArchetypesJson: text("applicable_archetypes_json"),
+  formulaDefinition: text("formula_definition"),
+  description: text("description"),
+});
+
+export const fxRates = sqliteTable("fx_rates", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  baseCurrency: text("base_currency").notNull().default("USD"),
+  quoteCurrency: text("quote_currency").notNull().default("IDR"),
+  rateDate: text("rate_date").notNull(),
+  rateType: text("rate_type").notNull(),
+  rateValue: real("rate_value").notNull(),
+  sourceId: text("source_id"),
+});
+
+export const financialPeriods = sqliteTable("financial_periods", {
+  id: text("id").primaryKey(),
+  companyId: text("company_id").notNull(),
+  reportingFrequency: text("reporting_frequency").notNull(),
+  fiscalYear: integer("fiscal_year").notNull(),
+  fiscalQuarter: integer("fiscal_quarter"),
+  periodStart: text("period_start"),
+  periodEnd: text("period_end").notNull(),
+  currencyCode: text("currency_code").notNull().default("IDR"),
+  unitScale: text("unit_scale").notNull().default("IDR_MN"),
+  isAudited: integer("is_audited").notNull().default(0),
+  isRestated: integer("is_restated").notNull().default(0),
+  publicationDate: text("publication_date"),
+  sourceId: text("source_id"),
+});
+
+export const financialMetrics = sqliteTable("financial_metrics", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  companyId: text("company_id").notNull(),
+  periodId: text("period_id").notNull(),
+  statementId: text("statement_id"),
+  metricCode: text("metric_code").notNull(),
+  value: real("value"),
+  unit: text("unit").notNull(),
+  currencyCode: text("currency_code"),
+  dataType: text("data_type").notNull(),
+  versionNo: integer("version_no").notNull().default(1),
+  sourceId: text("source_id"),
+  verificationStatus: text("verification_status").notNull().default("pending_verification"),
+  publicationDate: text("publication_date"),
+  collectedAt: text("collected_at").notNull(),
+});
+
+export const operatingSegments = sqliteTable("operating_segments", {
+  id: text("id").primaryKey(),
+  companyId: text("company_id").notNull(),
+  segmentCode: text("segment_code").notNull(),
+  segmentName: text("segment_name").notNull(),
+  mappedSubIndustryCode: text("mapped_sub_industry_code"),
+  description: text("description"),
+  isActive: integer("is_active").notNull().default(1),
+});
+
+export const segmentFinancials = sqliteTable("segment_financials", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  companyId: text("company_id").notNull(),
+  periodId: text("period_id").notNull(),
+  segmentId: text("segment_id").notNull(),
+  revenue: real("revenue"),
+  revenueSharePct: real("revenue_share_pct"),
+  operatingProfit: real("operating_profit"),
+  profitSharePct: real("profit_share_pct"),
+  assets: real("assets"),
+  currencyCode: text("currency_code").notNull().default("IDR"),
+  unit: text("unit").notNull().default("IDR_MN"),
+  dataType: text("data_type").notNull().default("reported"),
+  sourceId: text("source_id"),
+  verificationStatus: text("verification_status").notNull().default("pending_verification"),
+});
+
+export const financialRatios = sqliteTable("financial_ratios", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  companyId: text("company_id").notNull(),
+  periodId: text("period_id").notNull(),
+  metricCode: text("metric_code").notNull(),
+  value: real("value"),
+  normalizationCurrency: text("normalization_currency").notNull().default("IDR"),
+  fxRateUsed: real("fx_rate_used"),
+  balanceBasis: text("balance_basis").notNull().default("na"),
+  formulaVersion: text("formula_version").notNull().default("v1.0.0"),
+  calcNote: text("calc_note"),
+  computedAt: text("computed_at").notNull(),
+});
+
+export const subsidiaries = sqliteTable("subsidiaries", {
+  id: text("id").primaryKey(),
+  companyId: text("company_id").notNull(),
+  subsidiaryName: text("subsidiary_name").notNull(),
+  linkedCompanyId: text("linked_company_id"),
+  ownershipPct: real("ownership_pct"),
+  principalActivity: text("principal_activity"),
+  country: text("country"),
+  isConsolidated: integer("is_consolidated").notNull().default(1),
+  asOfDate: text("as_of_date"),
+  sourceId: text("source_id"),
+});
+
+export const geographicExposures = sqliteTable("geographic_exposures", {
+  id: text("id").primaryKey(),
+  companyId: text("company_id").notNull(),
+  fiscalYear: integer("fiscal_year").notNull(),
+  regionName: text("region_name").notNull(),
+  countryCode: text("country_code"),
+  revenueSharePct: real("revenue_share_pct"),
+  assetSharePct: real("asset_share_pct"),
+  sourceId: text("source_id"),
+});
+
+export const marketCapitalization = sqliteTable("market_capitalization", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  companyId: text("company_id").notNull(),
+  asOfDate: text("as_of_date").notNull(),
+  closePriceIdr: real("close_price_idr"),
+  sharesOutstanding: real("shares_outstanding"),
+  marketCapIdrBn: real("market_cap_idr_bn").notNull(),
+  avgDailyTurnover30dIdrBn: real("avg_daily_turnover_30d_idr_bn"),
+  sourceId: text("source_id"),
+});
+
+export const companyResearch = sqliteTable("company_research", {
+  companyId: text("company_id").primaryKey(),
+  executiveSummary: text("executive_summary"),
+  moatAssessment: text("moat_assessment"),
+  managementGovernanceNote: text("management_governance_note"),
+  coverageStatus: text("coverage_status").notNull().default("not_started"),
+  leadAnalystId: text("lead_analyst_id"),
+  updatedAt: text("updated_at").notNull(),
+});

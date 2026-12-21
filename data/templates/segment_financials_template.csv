@@ -1,0 +1,5 @@
+ticker,reporting_frequency,fiscal_year,fiscal_quarter,period_end,segment_code,segment_name,mapped_sub_industry_code,revenue,operating_profit,assets,currency_code,unit,data_type,verification_status,source_id
+# Official template for audited IDX operating segment disclosures.
+# Zero fabricated rows included.
+# Example (commented out):
+# PTBA,annual,2025,,2025-12-31,COAL,Coal Mining,10102050,40500000,7200000,32000000,IDR,IDR_MN,reported,verified,S008
