@@ -1,260 +1,277 @@
 import Link from "next/link";
+import { ArrowRight, ChevronDown, Scale, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { GicsExplorer } from "@/features/universe/GicsExplorer";
+import {
+  QuickTickerHubClient,
+  type HomeCohortPreset,
+} from "@/features/home/QuickTickerHubClient";
+import {
+  listAllTransmissionEdges,
+  listSystemPeerGroups,
+} from "@/services/driver-service";
 import {
   getGicsExplorerTree,
   getMarketOverview,
   listCompanies,
   listSectorsWithStats,
 } from "@/services/universe-service";
-import { GicsExplorer } from "@/features/universe/GicsExplorer";
-import { IssuerDirectoryClient } from "@/features/universe/IssuerDirectoryClient";
 
 export const dynamic = "force-dynamic";
 
+function shortenCohortLabel(name: string): string {
+  const lower = name.toLowerCase();
+  if (lower.includes("bank")) return "Big 4 Banks";
+  if (lower.includes("coal")) return "Batubara & Energi";
+  if (lower.includes("nickel") || lower.includes("metal")) return "Metals & Mining";
+  if (lower.includes("telecom")) return "Telco & Menara";
+  if (lower.includes("consumer")) return "Konsumer & FMCG";
+  return name.length > 22 ? `${name.slice(0, 20)}…` : name;
+}
+
 export default async function HomePage() {
-  const [overview, sectors, tree, directory] = await Promise.all([
+  const [overview, sectors, allCompanies, peerGroups, transmissions, tree] = await Promise.all([
     getMarketOverview(),
     listSectorsWithStats(),
-    getGicsExplorerTree(),
     listCompanies({
       sort: "ticker",
       order: "asc",
       page: 1,
-      limit: 25,
+      limit: 100,
     }),
+    listSystemPeerGroups(),
+    listAllTransmissionEdges(),
+    getGicsExplorerTree(),
   ]);
 
   const m = overview.metrics;
-  const control = overview.control;
 
-  const kpis = [
-    {
-      label: "Identified Issuers (Build)",
-      value: String(m.identifiedIssuers),
-      sub: `IDX ref: ${control?.idxDirectoryRowCount ?? 944} directory / ${control?.idxStockSummaryRowCount ?? 945} summary`,
-    },
-    {
-      label: "Provisional Classified",
-      value: String(m.provisionalIssuers),
-      sub: `${m.verifiedIssuers} verified · ${m.officialGicsIssuers} official MSCI/S&P`,
-    },
-    {
-      label: "Pending Classification",
-      value: String(m.pendingIssuers),
-      sub: "Diversified conglomerates held back",
-    },
-    {
-      label: "GICS Taxonomy",
-      value: `${m.totalSectors} / ${m.totalIndustries} / ${m.totalSubIndustries}`,
-      sub: `Represented: ${m.representedSectors}S · ${m.representedIndustries}I · ${m.representedSubIndustries}SI`,
-    },
-    {
-      label: "Industry Profiles",
-      value: String(m.industryProfilesCount),
-      sub: "100% of represented Sub-Industries",
-    },
-    {
-      label: "Financial Statements",
-      value: `${m.issuersWithFinancials} / ${m.identifiedIssuers}`,
-      sub: `Avg metadata coverage ${m.avgCompletenessPct}% · ${m.openCriticalQa} critical QA`,
-    },
-  ];
+  // Sort all 11 GICS sectors by issuer count descending for intuitive scanning
+  const sortedSectors = [...sectors].sort((a, b) => {
+    if (b.issuerCount !== a.issuerCount) return b.issuerCount - a.issuerCount;
+    return a.code.localeCompare(b.code);
+  });
+  const maxSectorCount = Math.max(1, ...sortedSectors.map((s) => s.issuerCount));
+
+  // Build concise bilingual cohort chips from real D1 system peer groups
+  const cohorts: HomeCohortPreset[] = peerGroups.slice(0, 4).map((pg) => ({
+    id: pg.id,
+    label: shortenCohortLabel(pg.name),
+    tickers: pg.tickers,
+  }));
+
+  // Pick 4 diverse macro-to-metric transmissions for quick macro insight
+  const seenSources = new Set<string>();
+  const featuredTransmissions: Array<{
+    id: string;
+    sourceDriverCode: string;
+    sourceDriverName: string;
+    targetLabel: string;
+    sectorName: string | null;
+    direction: string;
+  }> = [];
+
+  for (const row of transmissions as Array<Record<string, unknown>>) {
+    const srcCode = String(row.sourceDriverCode ?? "");
+    if (!srcCode || seenSources.has(srcCode)) continue;
+    seenSources.add(srcCode);
+    featuredTransmissions.push({
+      id: String(row.id ?? srcCode),
+      sourceDriverCode: srcCode,
+      sourceDriverName: String(row.sourceDriverName ?? srcCode),
+      targetLabel: String(
+        row.targetMetricName ?? row.targetDriverName ?? row.targetMetricCode ?? "Financial Metric"
+      ),
+      sectorName: row.sectorName ? String(row.sectorName) : null,
+      direction: String(row.direction ?? "mixed"),
+    });
+    if (featuredTransmissions.length >= 4) break;
+  }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#3973B9]">
-            Module 01 · Indonesian Capital Market Research Universe
-          </div>
-          <h1 className="mt-0.5 text-[22px] font-semibold tracking-tight text-[#172B4D]">
-            Indonesia Equity Intelligence
+    <div className="space-y-5">
+      {/* Compact Bilingual Welcome & Quick-Action Strip */}
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#E2E8F0] bg-white px-5 py-3.5">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-[20px] font-semibold tracking-tight text-[#172B4D]">
+            Mulai Riset Saham IDX
           </h1>
-          <p className="mt-1 max-w-3xl text-[13px] text-[#64748B]">
-            Structured GICS hierarchy, IDX issuer discovery, industry economics, and traceable
-            classification governance. Every analytical node connects downward to company drivers,
-            normalized financials, and explainable valuation.
-          </p>
+          <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F5F7FA] px-3 py-1 text-[11px] font-medium text-[#475569] tabular-nums">
+            <span>{m.identifiedIssuers} Emiten</span>
+            <span className="text-[#CBD5E1]">·</span>
+            <span>{m.totalSectors} Sektor</span>
+            <span className="text-[#CBD5E1]">·</span>
+            <span>{m.industryProfilesCount} Profil Industri</span>
+            <span className="text-[#CBD5E1]">·</span>
+            <span>35 Drivers</span>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
+
+        <div className="flex flex-wrap items-center gap-2 text-[12px]">
           <Link
-            href="/companies?status=pending"
-            className="rounded border border-[#D69B32]/40 bg-[#D69B32]/10 px-3 py-1.5 text-[12px] font-medium text-[#8F6412] hover:bg-[#D69B32]/15"
+            href="/compare"
+            className="inline-flex items-center gap-1.5 rounded bg-[#3973B9] px-3.5 py-1.5 font-medium text-white transition-colors hover:bg-[#294765]"
           >
-            Review 11 Pending Conglomerates
+            <Scale className="h-3.5 w-3.5" />
+            <span>+ Bandingkan Peer</span>
           </Link>
           <Link
-            href="/industries?representedOnly=true"
-            className="rounded bg-[#172B4D] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#294765]"
+            href="/drivers"
+            className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 font-medium text-[#172B4D] transition-colors hover:bg-[#F5F7FA]"
           >
-            Explore 35 Industry Profiles
+            <SlidersHorizontal className="h-3.5 w-3.5 text-[#3973B9]" />
+            <span>Driver Makro</span>
           </Link>
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 font-medium text-[#172B4D] transition-colors hover:bg-[#F5F7FA]"
+          >
+            <ShieldCheck className="h-3.5 w-3.5 text-[#D69B32]" />
+            <span>QA &amp; Data</span>
+          </Link>
+        </div>
+      </section>
+
+      {/* Golden Ratio Dual-Lane Split (61.8% Left : 38.2% Right) */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.618fr)_minmax(0,1fr)] lg:items-start">
+        {/* LEFT LANE (61.8%): Quick Ticker Hub */}
+        <QuickTickerHubClient
+          companies={allCompanies.data.map((c) => ({
+            primaryTicker: c.primaryTicker,
+            officialName: c.officialName,
+            sectorCode: c.sectorCode,
+            sectorName: c.sectorName,
+            subIndustryName: c.subIndustryName,
+            accountingArchetype: c.accountingArchetype,
+            classificationStatus: c.classificationStatus,
+            confidenceLevel: c.confidenceLevel,
+          }))}
+          cohorts={cohorts}
+          pendingCount={m.pendingIssuers}
+        />
+
+        {/* RIGHT LANE (38.2%): 11 GICS Sectors (~61.8% height) + Macro Drivers (~38.2% height) */}
+        <div className="space-y-5">
+          {/* Top Right Card: Peta 11 Sektor GICS IDX */}
+          <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-[15px] font-semibold text-[#172B4D]">
+                  Peta 11 Sektor GICS IDX
+                </h2>
+                <p className="text-[11px] text-[#64748B]">
+                  Klik sektor untuk melihat struktur industri, driver, &amp; daftar emiten.
+                </p>
+              </div>
+              <Link
+                href="/sectors"
+                className="shrink-0 text-[11px] font-medium text-[#3973B9] hover:underline"
+              >
+                Tabel Sektor →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {sortedSectors.map((sec) => {
+                const barPct = Math.max(8, Math.round((sec.issuerCount / maxSectorCount) * 100));
+                return (
+                  <Link
+                    key={sec.code}
+                    href={`/sectors/${sec.code}`}
+                    className="group rounded border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-2.5 transition-colors hover:border-[#3973B9] hover:bg-[#F8FAFC]"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-[12px] font-semibold text-[#172B4D] group-hover:text-[#3973B9]">
+                        {sec.name}
+                      </span>
+                      <span className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#475569] tabular-nums">
+                        <span>{sec.issuerCount}</span>
+                        <ArrowRight className="h-3 w-3 text-[#94A3B8] transition-transform group-hover:translate-x-0.5 group-hover:text-[#3973B9]" />
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#EEF2F6]">
+                      <div
+                        className="h-full rounded-full bg-[#3973B9] transition-all group-hover:bg-[#172B4D]"
+                        style={{ width: `${barPct}%` }}
+                      />
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+
+            <div className="mt-3 flex items-center justify-between border-t border-[#F1F5F9] pt-2.5 text-[11px]">
+              <span className="text-[#64748B]">
+                Represented: {m.representedSubIndustries} / {m.totalSubIndustries} Sub-Industries
+              </span>
+              <Link
+                href="/industries?representedOnly=true"
+                className="font-medium text-[#3973B9] hover:underline"
+              >
+                35 Profil Industri →
+              </Link>
+            </div>
+          </section>
+
+          {/* Bottom Right Card: Driver Makro Utama & Transmisi */}
+          <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
+            <div className="mb-2.5 flex items-center justify-between">
+              <h2 className="text-[14px] font-semibold text-[#172B4D]">
+                Driver Makro Utama &amp; Transmisi
+              </h2>
+              <span className="text-[10px] font-medium uppercase tracking-wide text-[#64748B]">
+                5-Layer Engine
+              </span>
+            </div>
+
+            <div className="divide-y divide-[#F1F5F9]">
+              {featuredTransmissions.map((tr) => (
+                <Link
+                  key={tr.id}
+                  href={`/drivers/${tr.sourceDriverCode}`}
+                  className="group flex items-center justify-between gap-2 py-2.5 text-[12px] transition-colors hover:text-[#3973B9]"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate font-medium text-[#17202D] group-hover:text-[#3973B9]">
+                      <span>{tr.sourceDriverName}</span>
+                      <span className="mx-1.5 text-[#94A3B8]">→</span>
+                      <span className="text-[#294765]">{tr.targetLabel}</span>
+                    </div>
+                    {tr.sectorName && (
+                      <div className="text-[10px] text-[#64748B]">
+                        Sektor {tr.sectorName} · dampak {tr.direction}
+                      </div>
+                    )}
+                  </div>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#94A3B8] transition-transform group-hover:translate-x-0.5 group-hover:text-[#3973B9]" />
+                </Link>
+              ))}
+            </div>
+
+            <div className="mt-2 border-t border-[#F1F5F9] pt-2.5">
+              <Link
+                href="/drivers"
+                className="inline-flex items-center gap-1 text-[12px] font-medium text-[#3973B9] hover:underline"
+              >
+                <span>Lihat Semua 35 Drivers</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </section>
         </div>
       </div>
 
-      {/* Market Overview KPI Strip */}
-      <section aria-label="Market overview metrics" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {kpis.map((kpi) => (
-          <div
-            key={kpi.label}
-            className="rounded-md border border-[#E2E8F0] bg-white px-3.5 py-3"
-          >
-            <div className="text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
-              {kpi.label}
-            </div>
-            <div className="mt-1 text-[20px] font-semibold tracking-tight text-[#172B4D] tabular-nums">
-              {kpi.value}
-            </div>
-            <div className="mt-1 text-[11px] text-[#64748B] leading-snug">{kpi.sub}</div>
-          </div>
-        ))}
-      </section>
-
-      {/* 11-Sector Interactive Discovery Grid */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-[15px] font-semibold text-[#172B4D]">
-              GICS Sector Discovery ({sectors.length} Official Sectors)
-            </h2>
-            <p className="text-[11px] text-[#64748B]">
-              Click any sector to inspect Indonesian market structure, represented sub-industries, and mapped issuers.
-            </p>
-          </div>
-          <Link href="/sectors" className="text-[12px] font-medium text-[#3973B9] hover:underline">
-            View Sector Comparison Table →
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {sectors.map((sec) => (
-            <Link
-              key={sec.code}
-              href={`/sectors/${sec.code}`}
-              className="group rounded-md border border-[#E2E8F0] bg-white p-3.5 transition-colors hover:border-[#3973B9]"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <span className="font-mono text-[11px] font-semibold text-[#3973B9]">
-                    GICS {sec.code}
-                  </span>
-                  <h3 className="mt-0.5 text-[14px] font-semibold text-[#172B4D] group-hover:text-[#3973B9]">
-                    {sec.name}
-                  </h3>
-                </div>
-                <span className="rounded bg-[#F5F7FA] px-2 py-0.5 text-[12px] font-semibold text-[#172B4D] tabular-nums">
-                  {sec.issuerCount}
-                </span>
-              </div>
-
-              <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[#F1F5F9] pt-2.5 text-[11px]">
-                <div>
-                  <div className="text-[#64748B]">Industries</div>
-                  <div className="font-semibold text-[#17202D] tabular-nums">
-                    {sec.representedIndustries}/{sec.totalIndustries}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[#64748B]">Sub-Ind.</div>
-                  <div className="font-semibold text-[#17202D] tabular-nums">
-                    {sec.representedSubIndustries}/{sec.totalSubIndustries}
-                  </div>
-                </div>
-                <div className="text-right">
-                  <div className="text-[#64748B]">Financials</div>
-                  <div className="font-semibold text-[#64748B] tabular-nums">
-                    {sec.withFinancialsCount > 0 ? sec.withFinancialsCount : "—"}
-                  </div>
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* GICS Explorer + Research Discovery Sidebar */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <div className="xl:col-span-2">
+      {/* Optional On-Demand 4-Level GICS Explorer (Keeps Initial Viewport Ultra-Clean) */}
+      <details className="group rounded-md border border-[#E2E8F0] bg-white">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-[13px] font-medium text-[#294765] hover:bg-[#F8FAFC]">
+          <span>
+            Eksplorasi Pohon GICS 4-Level Lengkap (11 Sektor → 25 Group → 74 Industri → 163 Sub-Industri)
+          </span>
+          <ChevronDown className="h-4 w-4 text-[#64748B] transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="border-t border-[#E2E8F0] p-3">
           <GicsExplorer tree={tree} />
         </div>
-
-        <aside className="space-y-4">
-          <div className="rounded-md border border-[#E2E8F0] bg-white p-4">
-            <h2 className="text-[14px] font-semibold text-[#172B4D]">Research Discovery</h2>
-            <p className="mt-0.5 text-[11px] text-[#64748B]">
-              Jump directly to curated analytical cohorts &amp; governance queues.
-            </p>
-            <div className="mt-3 space-y-2 text-[12px]">
-              <Link
-                href="/companies?status=pending"
-                className="flex items-center justify-between rounded border border-[#E2E8F0] px-3 py-2 hover:border-[#3973B9] hover:bg-[#F5F7FA]"
-              >
-                <span className="font-medium text-[#17202D]">Pending Conglomerates (Special Cases)</span>
-                <span className="tabular-nums font-semibold text-[#8F6412]">{m.pendingIssuers}</span>
-              </Link>
-              <Link
-                href="/companies?confidence=low"
-                className="flex items-center justify-between rounded border border-[#E2E8F0] px-3 py-2 hover:border-[#3973B9] hover:bg-[#F5F7FA]"
-              >
-                <span className="font-medium text-[#17202D]">Low Confidence — Segment Check Needed</span>
-                <span className="tabular-nums font-semibold text-[#8F6412]">{m.lowConfidenceIssuers}</span>
-              </Link>
-              <Link
-                href="/industries/10102050"
-                className="flex items-center justify-between rounded border border-[#E2E8F0] px-3 py-2 hover:border-[#3973B9] hover:bg-[#F5F7FA]"
-              >
-                <span className="font-medium text-[#17202D]">Coal &amp; Consumable Fuels Peers</span>
-                <span className="tabular-nums font-semibold text-[#172B4D]">12</span>
-              </Link>
-              <Link
-                href="/industries/40101010"
-                className="flex items-center justify-between rounded border border-[#E2E8F0] px-3 py-2 hover:border-[#3973B9] hover:bg-[#F5F7FA]"
-              >
-                <span className="font-medium text-[#17202D]">Diversified Banks Peers (IDX)</span>
-                <span className="tabular-nums font-semibold text-[#172B4D]">5</span>
-              </Link>
-              <Link
-                href="/industries/15104020"
-                className="flex items-center justify-between rounded border border-[#E2E8F0] px-3 py-2 hover:border-[#3973B9] hover:bg-[#F5F7FA]"
-              >
-                <span className="font-medium text-[#17202D]">Diversified Metals &amp; Mining Peers</span>
-                <span className="tabular-nums font-semibold text-[#172B4D]">5</span>
-              </Link>
-            </div>
-          </div>
-
-          <div className="rounded-md border border-[#E2E8F0] bg-white p-4">
-            <h2 className="text-[14px] font-semibold text-[#172B4D]">Data Coverage &amp; Governance</h2>
-            <p className="mt-1 text-[12px] leading-relaxed text-[#64748B]">
-              {control?.notes ??
-                "Initial research subset of 85 IDX issuers. Full legal-issuer reconciliation against IDX Daftar Saham (944) and Stock Summary (945) remains open."}
-            </p>
-            <div className="mt-3 space-y-1.5 border-t border-[#F1F5F9] pt-2.5 text-[11px]">
-              <div className="flex justify-between">
-                <span className="text-[#64748B]">Taxonomy Version</span>
-                <span className="font-medium text-[#17202D]">GICS Apr-2026 / Oct-2026</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#64748B]">2028 GICS Revisions</span>
-                <span className="font-medium text-[#64748B]">Proposed (Not Pre-Applied)</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#64748B]">Open QA Exceptions</span>
-                <Link href="/admin" className="font-semibold text-[#C65353] hover:underline tabular-nums">
-                  {m.totalQaExceptions} logged ({m.openCriticalQa} Critical)
-                </Link>
-              </div>
-            </div>
-          </div>
-        </aside>
-      </div>
-
-      {/* Live Server-Paginated Issuer Directory */}
-      <IssuerDirectoryClient
-        initialRows={directory.data}
-        initialMeta={directory.meta}
-        sectors={sectors.map((s) => ({ code: s.code, name: s.name }))}
-      />
+      </details>
     </div>
   );
 }
