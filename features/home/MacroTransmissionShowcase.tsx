@@ -125,10 +125,12 @@ export function MacroTransmissionShowcase({
 }: MacroTransmissionShowcaseProps) {
   const [activeLayout, setActiveLayout] = useState<HomepageMacroLayout>(initialLayout);
   const [savedLayout, setSavedLayout] = useState<HomepageMacroLayout>(initialLayout);
+  const [showPreviewBar, setShowPreviewBar] = useState<boolean>(false);
   const [sectorFilter, setSectorFilter] = useState<string>("all");
+  const [directionFilter, setDirectionFilter] = useState<"all" | "positive" | "negative">("all");
   const [showAllRows, setShowAllRows] = useState(false);
   const [showAllSectors, setShowAllSectors] = useState(false);
-  const [selectedEdgeId, setSelectedEdgeId] = useState<string>(transmissions[0]?.id ?? "");
+  const [selectedEdgeId, setSelectedEdgeId] = useState<string>("");
   const [selectedFlowNode, setSelectedFlowNode] = useState<{
     chainId: string;
     node: CausalChainNode;
@@ -153,20 +155,47 @@ export function MacroTransmissionShowcase({
       .sort((a, b) => a.code.localeCompare(b.code));
   }, [transmissions]);
 
-  // Filtered transmissions
+  // Filtered transmissions (sector + optional KPI direction filter)
   const filteredTransmissions = useMemo(() => {
-    if (sectorFilter === "all") return transmissions;
-    return transmissions.filter((t) => t.sectorCode === sectorFilter);
-  }, [transmissions, sectorFilter]);
+    return transmissions.filter((t) => {
+      if (sectorFilter !== "all" && t.sectorCode !== sectorFilter) return false;
+      if (directionFilter !== "all" && t.direction !== directionFilter) return false;
+      return true;
+    });
+  }, [transmissions, sectorFilter, directionFilter]);
 
-  // Prioritized transmissions (L1/L2 macro drivers first, diverse sectors)
+  // Prioritized transmissions: L1 macro drivers first, ensuring diverse sectors AND both positive & negative impacts appear in top rows
   const prioritizedTransmissions = useMemo(() => {
-    const sorted = [...filteredTransmissions].sort((a, b) => {
+    const baseSorted = [...filteredTransmissions].sort((a, b) => {
       if (a.sourceLayer !== b.sourceLayer) return a.sourceLayer - b.sourceLayer;
       return a.id.localeCompare(b.id);
     });
-    return sorted;
-  }, [filteredTransmissions]);
+    if (sectorFilter !== "all" || directionFilter !== "all") return baseSorted;
+
+    // Pick diverse lead rows: first one per sector among Layer 1 drivers (guaranteeing CPO negative & BI-Rate & Coal & Nickel appear upfront)
+    const featured: MacroTransmissionEdge[] = [];
+    const usedIds = new Set<string>();
+    const preferredOrder = [
+      "tr_bank_1",
+      "tr_coal_1",
+      "tr_stap_1",
+      "tr_met_1",
+      "tr_prop_1",
+      "tr_coal_5",
+      "tr_bank_2",
+    ];
+    for (const pid of preferredOrder) {
+      const hit = baseSorted.find((t) => t.id === pid);
+      if (hit) {
+        featured.push(hit);
+        usedIds.add(hit.id);
+      }
+    }
+    for (const t of baseSorted) {
+      if (!usedIds.has(t.id)) featured.push(t);
+    }
+    return featured;
+  }, [filteredTransmissions, sectorFilter, directionFilter]);
 
   // Build real multi-hop 5-Layer causal chains from D1 edges
   const causalChains = useMemo(
@@ -352,6 +381,19 @@ export function MacroTransmissionShowcase({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowPreviewBar((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                showPreviewBar
+                  ? "border-[#3973B9] bg-[#EFF6FF] text-[#172B4D]"
+                  : "border-[#CBD5E1] bg-white text-[#294765] hover:border-[#3973B9] hover:text-[#172B4D]"
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 text-[#3973B9]" />
+              <span>Preview Desain ({activeLayout})</span>
+            </button>
+
             <Link
               href="/drivers"
               className="inline-flex items-center gap-1.5 rounded bg-[#172B4D] px-3 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[#294765]"
@@ -368,68 +410,75 @@ export function MacroTransmissionShowcase({
           </div>
         </div>
 
-        {/* Interactive Preview Switcher (Opsi A – Opsi F) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#294765]">
-              <SlidersHorizontal className="h-3.5 w-3.5 text-[#3973B9]" />
-              <span>Preview Desain:</span>
-            </span>
-            {(["A", "B", "C", "D", "E", "F"] as const).map((id) => {
-              const opt = MACRO_LAYOUT_OPTIONS.find((o) => o.id === id)!;
-              const isSelected = activeLayout === id;
-              const isSaved = savedLayout === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => {
-                    setActiveLayout(id);
-                    setSaveMsg(null);
-                  }}
-                  title={opt.subtitle}
-                  className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                    isSelected
-                      ? "bg-[#3973B9] text-white shadow-xs"
-                      : "border border-[#CBD5E1] bg-white text-[#172B4D] hover:border-[#3973B9] hover:text-[#3973B9]"
-                  }`}
-                >
-                  <span>{opt.shortLabel}</span>
-                  {isSaved && (
-                    <span
-                      className={`ml-0.5 rounded px-1 text-[9px] font-semibold uppercase ${
-                        isSelected ? "bg-white/20 text-white" : "bg-[#ECFDF5] text-[#166534]"
+        {/* Collapsible Interactive Preview Switcher (Opsi A – Opsi F) */}
+        {showPreviewBar && (
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#294765]">
+                  <span>Pilih Tampilan:</span>
+                </span>
+                {(["A", "B", "C", "D", "E", "F"] as const).map((id) => {
+                  const opt = MACRO_LAYOUT_OPTIONS.find((o) => o.id === id)!;
+                  const isSelected = activeLayout === id;
+                  const isSaved = savedLayout === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => {
+                        setActiveLayout(id);
+                        setSaveMsg(null);
+                      }}
+                      title={opt.subtitle}
+                      className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        isSelected
+                          ? "bg-[#3973B9] text-white shadow-xs"
+                          : "border border-[#CBD5E1] bg-white text-[#172B4D] hover:border-[#3973B9] hover:text-[#3973B9]"
                       }`}
                     >
-                      Default
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+                      <span>{opt.shortLabel}</span>
+                      {isSaved && (
+                        <span
+                          className={`ml-0.5 rounded px-1 text-[9px] font-semibold uppercase ${
+                            isSelected ? "bg-white/20 text-white" : "bg-[#ECFDF5] text-[#166534]"
+                          }`}
+                        >
+                          Default
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
 
-          <div className="flex items-center gap-2 text-[11px]">
-            {isAdmin && activeLayout !== savedLayout ? (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={handleSaveDefaultLayout}
-                className="inline-flex items-center gap-1 rounded bg-[#23856D] px-2.5 py-1 font-semibold text-white transition-colors hover:bg-[#1B6B56] disabled:opacity-60"
-              >
-                <Save className="h-3 w-3" />
-                <span>{saving ? "Menyimpan..." : `Simpan Opsi ${activeLayout} sebagai Default`}</span>
-              </button>
-            ) : (
-              <Link
-                href="/admin"
-                className="text-[#64748B] hover:text-[#3973B9] hover:underline"
-              >
-                Default tersimpan: <strong className="text-[#172B4D]">Opsi {savedLayout}</strong> · Pengaturan Admin
-              </Link>
-            )}
+              <div className="flex items-center gap-2 text-[11px]">
+                {isAdmin && activeLayout !== savedLayout ? (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={handleSaveDefaultLayout}
+                    className="inline-flex items-center gap-1 rounded bg-[#23856D] px-2.5 py-1 font-semibold text-white transition-colors hover:bg-[#1B6B56] disabled:opacity-60"
+                  >
+                    <Save className="h-3 w-3" />
+                    <span>{saving ? "Menyimpan..." : `Simpan Opsi ${activeLayout} sebagai Default`}</span>
+                  </button>
+                ) : (
+                  <Link
+                    href="/admin"
+                    className="text-[#64748B] hover:text-[#3973B9] hover:underline"
+                  >
+                    Default tersimpan: <strong className="text-[#172B4D]">Opsi {savedLayout}</strong> · Pengaturan Admin
+                  </Link>
+                )}
+              </div>
+            </div>
+
+            <div className="text-[11px] text-[#64748B]">
+              <strong className="text-[#172B4D]">{activeMeta.title}</strong> — {activeMeta.subtitle}
+            </div>
           </div>
-        </div>
+        )}
 
         {saveMsg && (
           <div className="flex items-center gap-1.5 rounded border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1.5 text-[11px] font-medium text-[#166534]">
@@ -437,12 +486,6 @@ export function MacroTransmissionShowcase({
             <span>{saveMsg}</span>
           </div>
         )}
-
-        <div className="flex items-center justify-between gap-2 text-[11px] text-[#64748B]">
-          <span>
-            <strong className="text-[#172B4D]">{activeMeta.title}</strong> — {activeMeta.subtitle}
-          </span>
-        </div>
       </div>
 
       {/* ===================================================================== */}
@@ -887,9 +930,20 @@ export function MacroTransmissionShowcase({
       {/* ===================================================================== */}
       {activeLayout === "E" && (
         <div className="p-4 sm:p-5 space-y-4">
-          {/* Top: 4 Real Summary KPI Cards */}
+          {/* Top: 4 Real Interactive Summary KPI Cards */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+            <button
+              type="button"
+              onClick={() => {
+                setDirectionFilter("all");
+                setSectorFilter("all");
+              }}
+              className={`rounded-md border p-3.5 text-left transition-all ${
+                directionFilter === "all" && sectorFilter === "all"
+                  ? "border-[#3973B9] bg-[#F8FAFC] ring-1 ring-[#3973B9]/25"
+                  : "border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#3973B9]"
+              }`}
+            >
               <div className="flex items-center justify-between text-[11px] font-medium text-[#64748B]">
                 <span>Total Driver Aktif</span>
                 <Layers className="h-3.5 w-3.5 text-[#3973B9]" />
@@ -898,11 +952,14 @@ export function MacroTransmissionShowcase({
                 {summaryStats.totalDrivers}
               </div>
               <div className="text-[11px] text-[#64748B] tabular-nums">
-                {summaryStats.totalTransmissions} jalur transmisi terstruktur
+                {summaryStats.totalTransmissions} jalur transmisi · klik reset
               </div>
-            </div>
+            </button>
 
-            <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+            <Link
+              href="/sectors"
+              className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 transition-colors hover:border-[#3973B9]"
+            >
               <div className="flex items-center justify-between text-[11px] font-medium text-[#64748B]">
                 <span>Sektor Terdampak</span>
                 <LayoutGrid className="h-3.5 w-3.5 text-[#294765]" />
@@ -913,9 +970,19 @@ export function MacroTransmissionShowcase({
               <div className="text-[11px] text-[#64748B]">
                 Terhubung ke taksonomi 11 Sektor GICS
               </div>
-            </div>
+            </Link>
 
-            <div className="rounded-md border border-[#A7F3D0] bg-[#ECFDF5]/60 p-3.5">
+            <button
+              type="button"
+              onClick={() =>
+                setDirectionFilter((prev) => (prev === "positive" ? "all" : "positive"))
+              }
+              className={`rounded-md border p-3.5 text-left transition-all ${
+                directionFilter === "positive"
+                  ? "border-[#23856D] bg-[#ECFDF5] ring-2 ring-[#23856D]/25"
+                  : "border-[#A7F3D0] bg-[#ECFDF5]/60 hover:border-[#23856D]"
+              }`}
+            >
               <div className="flex items-center justify-between text-[11px] font-medium text-[#166534]">
                 <span>Dampak Positif</span>
                 <TrendingUp className="h-3.5 w-3.5 text-[#23856D]" />
@@ -924,11 +991,21 @@ export function MacroTransmissionShowcase({
                 {summaryStats.positiveCount}
               </div>
               <div className="text-[11px] text-[#166534]/80">
-                Jalur transmisi searah (positif)
+                {directionFilter === "positive" ? "Filter aktif · klik reset" : "Klik untuk filter jalur positif"}
               </div>
-            </div>
+            </button>
 
-            <div className="rounded-md border border-[#FECACA] bg-[#FEF2F2]/60 p-3.5">
+            <button
+              type="button"
+              onClick={() =>
+                setDirectionFilter((prev) => (prev === "negative" ? "all" : "negative"))
+              }
+              className={`rounded-md border p-3.5 text-left transition-all ${
+                directionFilter === "negative"
+                  ? "border-[#C65353] bg-[#FEF2F2] ring-2 ring-[#C65353]/25"
+                  : "border-[#FECACA] bg-[#FEF2F2]/60 hover:border-[#C65353]"
+              }`}
+            >
               <div className="flex items-center justify-between text-[11px] font-medium text-[#B91C1C]">
                 <span>Dampak Negatif</span>
                 <TrendingDown className="h-3.5 w-3.5 text-[#C65353]" />
@@ -937,15 +1014,28 @@ export function MacroTransmissionShowcase({
                 {summaryStats.negativeCount}
               </div>
               <div className="text-[11px] text-[#B91C1C]/80 tabular-nums">
-                {summaryStats.mixedCount > 0
-                  ? `+ ${summaryStats.mixedCount} jalur dampak campuran`
-                  : "Jalur transmisi berlawanan arah"}
+                {directionFilter === "negative"
+                  ? "Filter aktif · klik reset"
+                  : summaryStats.mixedCount > 0
+                    ? `Klik filter · +${summaryStats.mixedCount} campuran`
+                    : "Klik untuk filter jalur negatif"}
               </div>
-            </div>
+            </button>
           </div>
 
-          {/* Middle: Sector Filter Pills */}
-          {renderSectorPills()}
+          {/* Middle: Sector Filter Pills + Active Direction Indicator */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {renderSectorPills()}
+            {directionFilter !== "all" && (
+              <button
+                type="button"
+                onClick={() => setDirectionFilter("all")}
+                className="rounded-full border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1 text-[11px] font-medium text-[#172B4D] hover:border-[#3973B9]"
+              >
+                Filter arah: {directionFilter === "positive" ? "Positif" : "Negatif"} ×
+              </button>
+            )}
+          </div>
 
           {/* Bottom: Main Transmission Table + Interactive 5-Layer Side Detail Panel */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-start">
@@ -962,53 +1052,63 @@ export function MacroTransmissionShowcase({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F1F5F9]">
-                  {(showAllRows
-                    ? prioritizedTransmissions
-                    : prioritizedTransmissions.slice(0, 6)
-                  ).map((t) => {
-                    const dm = directionMeta(t.direction);
-                    const isSelected = selectedEdge?.id === t.id;
-                    return (
-                      <tr
-                        key={t.id}
-                        onClick={() => setSelectedEdgeId(t.id)}
-                        className={`cursor-pointer transition-colors ${
-                          isSelected ? "bg-[#EFF6FF]" : "hover:bg-[#F8FAFC]"
-                        }`}
-                      >
-                        <td className="px-3.5 py-2.5">
-                          <div className="flex items-center gap-1.5">
-                            <span className="rounded bg-[#172B4D] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-white">
-                              L{t.sourceLayer}
+                  {prioritizedTransmissions.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-8 text-center text-[12px] text-[#64748B]">
+                        Tidak ada jalur transmisi yang cocok dengan kombinasi filter sektor &amp; arah ini.
+                      </td>
+                    </tr>
+                  ) : (
+                    (showAllRows
+                      ? prioritizedTransmissions
+                      : prioritizedTransmissions.slice(0, 7)
+                    ).map((t) => {
+                      const dm = directionMeta(t.direction);
+                      const isSelected = selectedEdge?.id === t.id;
+                      return (
+                        <tr
+                          key={t.id}
+                          onClick={() => setSelectedEdgeId(t.id)}
+                          className={`cursor-pointer transition-colors ${
+                            isSelected
+                              ? "bg-[#EFF6FF] shadow-[inset_3px_0_0_#3973B9]"
+                              : "hover:bg-[#F8FAFC]"
+                          }`}
+                        >
+                          <td className="px-3.5 py-2.5">
+                            <div className="flex items-center gap-1.5">
+                              <span className="rounded bg-[#172B4D] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-white">
+                                L{t.sourceLayer}
+                              </span>
+                              <span className="font-semibold text-[#172B4D]">
+                                {t.sourceDriverName}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-2.5 py-2.5 whitespace-nowrap">
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${dm.badgeClass}`}
+                            >
+                              {dm.symbol} {dm.label}
                             </span>
-                            <span className="font-semibold text-[#172B4D]">
-                              {t.sourceDriverName}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-2.5 py-2.5 whitespace-nowrap">
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${dm.badgeClass}`}
-                          >
-                            {dm.symbol} {dm.label}
-                          </span>
-                        </td>
-                        <td className="px-2.5 py-2.5 font-mono text-[11px] text-[#475569] tabular-nums whitespace-nowrap">
-                          {formatLag(t.typicalLagQuarters)}
-                        </td>
-                        <td className="px-3 py-2.5 text-[#17202D]">
-                          {t.targetDriverName ?? t.targetMetricName ?? t.targetMetricCode ?? "—"}
-                        </td>
-                        <td className="px-3 py-2.5 whitespace-nowrap text-[11px] text-[#294765]">
-                          {t.sectorName ?? "—"}
-                        </td>
-                      </tr>
-                    );
-                  })}
+                          </td>
+                          <td className="px-2.5 py-2.5 font-mono text-[11px] text-[#475569] tabular-nums whitespace-nowrap">
+                            {formatLag(t.typicalLagQuarters)}
+                          </td>
+                          <td className="px-3 py-2.5 text-[#17202D]">
+                            {t.targetDriverName ?? t.targetMetricName ?? t.targetMetricCode ?? "—"}
+                          </td>
+                          <td className="px-3 py-2.5 whitespace-nowrap text-[11px] text-[#294765]">
+                            {t.sectorName ?? "—"}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
 
-              {prioritizedTransmissions.length > 6 && (
+              {prioritizedTransmissions.length > 7 && (
                 <div className="flex items-center justify-between border-t border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-[11px]">
                   <span className="text-[#64748B]">
                     Klik baris untuk inspeksi 5-Layer di panel kanan.
@@ -1019,7 +1119,7 @@ export function MacroTransmissionShowcase({
                     className="font-medium text-[#3973B9] hover:underline"
                   >
                     {showAllRows
-                      ? "Ringkas (6 baris)"
+                      ? "Ringkas (7 baris)"
                       : `Tampilkan semua ${prioritizedTransmissions.length}`}
                   </button>
                 </div>
