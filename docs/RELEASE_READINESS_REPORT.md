@@ -13,7 +13,7 @@
 | Readiness Gate | Status | Summary |
 |---|---|---|
 | **Functional Completeness (Phases 0–8)** | **PASS** | All 8 platform modules, 52 compiled routes (16 UI pages + 36 API/Auth routes), bilingual ID/EN Golden Ratio UX, Brand & Company Logo system, and analytical engines implemented end-to-end. |
-| **Zero-Fabrication & Data Integrity** | **PASS** | 85 authoritative workbook issuers (`74` provisional + `11` pending conglomerates), `163` GICS Sub-Industries, `35` 5-layer drivers, `20` transmission edges, `8` Stock Picker templates (`72` pillar rows). **0** fabricated financial statements, **0** fabricated driver observations, **0** synthetic rows in live D1. |
+| **Zero-Fabrication & Data Integrity** | **PASS** | All **945** official IDX listed issuers (`255` Papan Utama / Main Board, `602` Development, `43` Acceleration, `43` Watchlist, `2` blank-board epoch anomalies `BWPT`/`INKP` cleanly nullified & logged as `QA-017`) reconciled (`QA-001`..`QA-004` resolved); `343` Core GICS provisional mapped across all 11 sectors (`163` Sub-Industries enriched with MSCI April 2026 definitions) + `602` peer-ready pending, `35` 5-layer drivers, `20` transmission edges, `8` Stock Picker templates (`72` pillar rows). **0** fabricated financial statements, **0** fabricated driver observations, **0** synthetic rows in live D1. |
 | **Security & Access Control** | **PASS** | `proxy.ts` enforces 5 HTTP security headers (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `X-DNS-Prefetch-Control`) and CSRF `Origin` validation (`403`), `lib/auth.ts` enforces production `BETTER_AUTH_SECRET` (>= 32 chars), RBAC (`admin`/`researcher`/`viewer`) and owner-isolation verified live. |
 | **Automated Test & Build Suites** | **PASS** | `tsc --noEmit`: `0` errors · Vitest: `19/19` PASS · Python Analytics & Pipeline: `24/24` PASS · `vite build`: `5/5` stages, `52` routes, `0` deprecation warnings. |
 | **Live Runtime & Browser Visual QA** | **PASS** | Live `39/39` route/header/CSRF/R2-upload/audit checks PASS · Phase 7 `19/19` E2E Auth/RBAC/Isolation PASS · Desktop `1440×900` & Mobile `390×844` Browser Visual QA PASS (**0** console errors, **0** failed network requests, all 7 UI defects fixed & re-verified). |
@@ -117,6 +117,7 @@ npx wrangler d1 migrations apply ieq-prod-db --remote
 npx wrangler d1 execute ieq-prod-db --remote --file=database/seeds/0001_initial_workbook_seed.sql
 npx wrangler d1 execute ieq-prod-db --remote --file=database/seeds/0002_phase3_drivers_and_sectors.sql
 npx wrangler d1 execute ieq-prod-db --remote --file=database/seeds/0003_phase6_screening_templates.sql
+npx wrangler d1 execute ieq-prod-db --remote --file=database/seeds/0004_idx_full_universe_945.sql
 
 # 6. Set production Better Auth secrets (generate >= 32-byte random hex)
 npx wrangler secret put BETTER_AUTH_SECRET

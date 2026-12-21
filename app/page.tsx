@@ -33,10 +33,10 @@ export default async function HomePage() {
     getMarketOverview(),
     listSectorsWithStats(),
     listCompanies({
-      sort: "ticker",
-      order: "asc",
+      sort: "completeness",
+      order: "desc",
       page: 1,
-      limit: 100,
+      limit: 360,
     }),
     listSystemPeerGroups(),
     listAllTransmissionEdges(),
@@ -96,11 +96,11 @@ export default async function HomePage() {
             Mulai Riset Saham IDX
           </h1>
           <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F5F7FA] px-3 py-1 text-[11px] font-medium text-[#475569] tabular-nums">
-            <span>{m.identifiedIssuers} Emiten</span>
+            <span>{m.identifiedIssuers} Emiten IDX</span>
+            <span className="text-[#CBD5E1]">·</span>
+            <span>{m.classifiedIssuers} Core GICS</span>
             <span className="text-[#CBD5E1]">·</span>
             <span>{m.totalSectors} Sektor</span>
-            <span className="text-[#CBD5E1]">·</span>
-            <span>{m.industryProfilesCount} Profil Industri</span>
             <span className="text-[#CBD5E1]">·</span>
             <span>35 Drivers</span>
           </div>

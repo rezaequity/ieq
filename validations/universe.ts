@@ -6,6 +6,8 @@ export const companyQuerySchema = z.object({
   industryGroup: z.string().trim().regex(/^\d{4}$/).optional(),
   industry: z.string().trim().regex(/^\d{6}$/).optional(),
   subIndustry: z.string().trim().regex(/^\d{8}$/).optional(),
+  board: z.enum(["Main", "Development", "Acceleration", "New Economy", "Watchlist"]).optional(),
+  mappedOnly: z.enum(["true", "false"]).optional(),
   status: z.enum(["verified", "provisional", "pending", "under_review", "historical", "excluded"]).optional(),
   confidence: z.enum(["high", "medium", "low", "pending"]).optional(),
   specialCase: z.enum(["true", "false"]).optional(),
@@ -15,7 +17,7 @@ export const companyQuerySchema = z.object({
     .default("ticker"),
   order: z.enum(["asc", "desc"]).default("asc"),
   page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(25),
+  limit: z.coerce.number().int().min(1).max(400).default(25),
 });
 
 export const searchQuerySchema = z.object({

@@ -17,10 +17,16 @@ export default async function CompaniesPage({
   const parsed = companyQuerySchema.safeParse(flat);
   const query = parsed.success
     ? parsed.data
-    : { sort: "ticker" as const, order: "asc" as const, page: 1, limit: 25 };
+    : { sort: "completeness" as const, order: "desc" as const, page: 1, limit: 25 };
+
+  // Default to Emiten Utama / Core Mapped first when user opens /companies with no explicit filters
+  const hasExplicitQuery = Object.keys(flat).length > 0;
+  const effectiveQuery = hasExplicitQuery
+    ? query
+    : { ...query, sort: "completeness" as const, order: "desc" as const };
 
   const [directory, sectors] = await Promise.all([
-    listCompanies(query),
+    listCompanies(effectiveQuery),
     listSectorsWithStats(),
   ]);
 
@@ -41,6 +47,8 @@ export default async function CompaniesPage({
         sectors={sectors.map((s) => ({ code: s.code, name: s.name }))}
         initialFilters={{
           sector: query.sector,
+          board: query.board,
+          mappedOnly: query.mappedOnly,
           status: query.status,
           confidence: query.confidence,
           specialCase: query.specialCase,

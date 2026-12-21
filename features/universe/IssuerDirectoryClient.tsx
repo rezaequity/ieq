@@ -49,17 +49,26 @@ export function IssuerDirectoryClient({
   initialRows: CompanySnapshotRow[];
   initialMeta: DirectoryMeta;
   sectors: Array<{ code: string; name: string }>;
-  initialFilters?: { sector?: string; status?: string; confidence?: string; specialCase?: string };
+  initialFilters?: {
+    sector?: string;
+    board?: string;
+    mappedOnly?: string;
+    status?: string;
+    confidence?: string;
+    specialCase?: string;
+  };
 }) {
   const [rows, setRows] = useState<CompanySnapshotRow[]>(initialRows);
   const [meta, setMeta] = useState<DirectoryMeta>(initialMeta);
   const [q, setQ] = useState("");
   const [sector, setSector] = useState(initialFilters.sector ?? "");
+  const [board, setBoard] = useState(initialFilters.board ?? "");
+  const [mappedOnly, setMappedOnly] = useState(initialFilters.mappedOnly ?? "");
   const [status, setStatus] = useState(initialFilters.status ?? "");
   const [confidence, setConfidence] = useState(initialFilters.confidence ?? "");
   const [specialCase, setSpecialCase] = useState(initialFilters.specialCase ?? "");
-  const [sort, setSort] = useState<"ticker" | "name" | "sector" | "status" | "completeness">("ticker");
-  const [order, setOrder] = useState<"asc" | "desc">("asc");
+  const [sort, setSort] = useState<"ticker" | "name" | "sector" | "status" | "completeness">("completeness");
+  const [order, setOrder] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(initialMeta.page);
   const [loading, setLoading] = useState(false);
 
@@ -71,6 +80,8 @@ export function IssuerDirectoryClient({
         const params = new URLSearchParams();
         if (q.trim()) params.set("q", q.trim());
         if (sector) params.set("sector", sector);
+        if (board) params.set("board", board);
+        if (mappedOnly) params.set("mappedOnly", mappedOnly);
         if (status) params.set("status", status);
         if (confidence) params.set("confidence", confidence);
         if (specialCase) params.set("specialCase", specialCase);
@@ -101,7 +112,7 @@ export function IssuerDirectoryClient({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [q, sector, status, confidence, specialCase, sort, order, page]);
+  }, [q, sector, board, mappedOnly, status, confidence, specialCase, sort, order, page]);
 
   const handleSort = (col: typeof sort) => {
     if (sort === col) {
@@ -179,8 +190,91 @@ export function IssuerDirectoryClient({
         </button>
       </div>
 
+      {/* Focus Scope Quick Presets */}
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-[#E2E8F0] bg-white px-4 py-2.5 text-[11px]">
+        <span className="mr-1 font-semibold uppercase tracking-wide text-[#64748B]">Fokus:</span>
+        <button
+          type="button"
+          onClick={() => {
+            setBoard("");
+            setMappedOnly("true");
+            setStatus("");
+            setSpecialCase("");
+            setSort("ticker");
+            setOrder("asc");
+            setPage(1);
+          }}
+          className={`rounded-full px-3 py-1 font-medium transition-colors ${
+            mappedOnly === "true" && !board && !specialCase
+              ? "bg-[#172B4D] text-white"
+              : "border border-[#E2E8F0] bg-[#F8FAFC] text-[#294765] hover:border-[#3973B9]"
+          }`}
+        >
+          Core GICS Terpetakan (343)
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setBoard("Main");
+            setMappedOnly("");
+            setStatus("");
+            setSpecialCase("");
+            setSort("ticker");
+            setOrder("asc");
+            setPage(1);
+          }}
+          className={`rounded-full px-3 py-1 font-medium transition-colors ${
+            board === "Main" && !mappedOnly
+              ? "bg-[#172B4D] text-white"
+              : "border border-[#E2E8F0] bg-[#F8FAFC] text-[#294765] hover:border-[#3973B9]"
+          }`}
+        >
+          Papan Utama / Main (255)
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setBoard("");
+            setMappedOnly("");
+            setStatus("");
+            setSpecialCase("true");
+            setSort("ticker");
+            setOrder("asc");
+            setPage(1);
+          }}
+          className={`rounded-full px-3 py-1 font-medium transition-colors ${
+            specialCase === "true"
+              ? "bg-[#172B4D] text-white"
+              : "border border-[#E2E8F0] bg-[#F8FAFC] text-[#294765] hover:border-[#3973B9]"
+          }`}
+        >
+          Konglomerasi Pending
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setBoard("");
+            setMappedOnly("");
+            setStatus("");
+            setConfidence("");
+            setSpecialCase("");
+            setSector("");
+            setSort("completeness");
+            setOrder("desc");
+            setPage(1);
+          }}
+          className={`rounded-full px-3 py-1 font-medium transition-colors ${
+            !board && !mappedOnly && !specialCase && !status && !sector
+              ? "bg-[#172B4D] text-white"
+              : "border border-[#E2E8F0] bg-[#F8FAFC] text-[#294765] hover:border-[#3973B9]"
+          }`}
+        >
+          Semua 945 IDX (Peer-Ready)
+        </button>
+      </div>
+
       {/* Filters */}
-      <div className="grid grid-cols-1 gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:grid-cols-2 lg:grid-cols-6">
+      <div className="grid grid-cols-1 gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:grid-cols-2 lg:grid-cols-7">
         <div className="relative lg:col-span-2">
           <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#64748B]" />
           <input
@@ -190,10 +284,26 @@ export function IssuerDirectoryClient({
               setQ(e.target.value);
               setPage(1);
             }}
-            placeholder="Filter by ticker, company, or sub-industry..."
+            placeholder="Filter ticker, nama emiten, atau sub-industri (945 IDX)..."
             className="h-8 w-full rounded border border-[#CBD5E1] bg-white pl-8 pr-3 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
           />
         </div>
+
+        <select
+          aria-label="Filter by Listing Board"
+          value={board}
+          onChange={(e) => {
+            setBoard(e.target.value);
+            setPage(1);
+          }}
+          className="h-8 rounded border border-[#CBD5E1] bg-white px-2 text-[12px] text-[#17202D]"
+        >
+          <option value="">All Boards (IDX)</option>
+          <option value="Main">Main (Utama)</option>
+          <option value="Development">Development (Pengembangan)</option>
+          <option value="Acceleration">Acceleration (Akselerasi)</option>
+          <option value="Watchlist">Watchlist (Pemantauan Khusus)</option>
+        </select>
 
         <select
           aria-label="Filter by GICS Sector"
@@ -313,10 +423,31 @@ export function IssuerDirectoryClient({
                     <span className="font-mono hover:underline">{r.primaryTicker}</span>
                   </Link>
                 </td>
-                <td className="px-3 py-2 max-w-[230px] truncate">
-                  <Link href={`/companies/${r.primaryTicker}`} className="text-[#17202D] hover:text-[#3973B9]">
+                <td className="px-3 py-2 max-w-[230px]">
+                  <Link href={`/companies/${r.primaryTicker}`} className="block truncate text-[#17202D] hover:text-[#3973B9]">
                     {r.officialName}
                   </Link>
+                  {r.listingBoard && (
+                    <span
+                      className={`mt-0.5 inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                        r.listingBoard === "Main"
+                          ? "bg-[#172B4D]/10 text-[#172B4D]"
+                          : r.listingBoard === "Watchlist"
+                            ? "bg-[#C65353]/10 text-[#A83838]"
+                            : "bg-[#F1F5F9] text-[#64748B]"
+                      }`}
+                    >
+                      {r.listingBoard === "Main"
+                        ? "Utama"
+                        : r.listingBoard === "Development"
+                          ? "Pengembangan"
+                          : r.listingBoard === "Acceleration"
+                            ? "Akselerasi"
+                            : r.listingBoard === "Watchlist"
+                              ? "Pemantauan Khusus"
+                              : r.listingBoard}
+                    </span>
+                  )}
                 </td>
                 <td className="px-3 py-2">
                   {r.subIndustryCode ? (
@@ -331,9 +462,13 @@ export function IssuerDirectoryClient({
                         {r.sectorCode} {r.sectorName} · <span className="font-mono">{r.subIndustryCode}</span>
                       </div>
                     </div>
+                  ) : r.specialCaseFlag ? (
+                    <span className="text-[11px] italic text-[#8F6412]">
+                      Konglomerasi / Special Case — menunggu audit segmen
+                    </span>
                   ) : (
                     <span className="text-[11px] italic text-[#64748B]">
-                      Withheld — diversification review pending
+                      Peer-ready IDX — klasifikasi GICS on-demand via Admin
                     </span>
                   )}
                 </td>

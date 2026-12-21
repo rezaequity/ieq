@@ -96,7 +96,7 @@ export function TopNav() {
 
           <Link
             href="/admin"
-            title="Research Build v0.1 (13-Dec-2026): 85 emiten IDX terpetakan (74 provisional, 11 konglomerasi pending) dari 944/945 emiten BEI. Klik untuk Data Quality & QA Log."
+            title="Full IDX Universe v0.2 (22-Dec-2026): 945 emiten aktif BEI (255 Papan Utama, 343 Core GICS terpetakan, 602 peer-ready pending). Klik untuk Data Quality & QA Log."
             className={cn(
               "hidden md:inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap tabular-nums",
               pathname?.startsWith("/admin")
@@ -104,8 +104,8 @@ export function TopNav() {
                 : "border-white/15 bg-[#294765]/70 text-slate-100 hover:border-white/30 hover:bg-[#294765]"
             )}
           >
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#D69B32]" />
-            <span>Build v0.1 · 85 IDX</span>
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#23856D]" />
+            <span>v0.2 · 945 IDX</span>
           </Link>
 
           <Link

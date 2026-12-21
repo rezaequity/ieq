@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { and, asc, desc, eq, like, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, like, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/database";
 import {
   companies,
@@ -258,6 +258,9 @@ export async function listCompanies(input: CompanyQueryInput) {
   if (input.industryGroup) conditions.push(eq(companyLatestSnapshots.industryGroupCode, input.industryGroup));
   if (input.industry) conditions.push(eq(companyLatestSnapshots.industryCode, input.industry));
   if (input.subIndustry) conditions.push(eq(companyLatestSnapshots.subIndustryCode, input.subIndustry));
+  if (input.board) conditions.push(eq(companyLatestSnapshots.listingBoard, input.board));
+  if (input.mappedOnly === "true") conditions.push(isNotNull(companyLatestSnapshots.subIndustryCode));
+  if (input.mappedOnly === "false") conditions.push(isNull(companyLatestSnapshots.subIndustryCode));
   if (input.status) conditions.push(eq(companyLatestSnapshots.classificationStatus, input.status));
   if (input.confidence) conditions.push(eq(companyLatestSnapshots.confidenceLevel, input.confidence));
   if (input.specialCase) {
@@ -303,8 +306,8 @@ export async function listCompanies(input: CompanyQueryInput) {
       limit: input.limit,
       total,
       totalPages: Math.max(1, Math.ceil(total / input.limit)),
-      coverageStatus: "PARTIAL / PROVISIONAL",
-      asOfDate: "2026-12-13",
+      coverageStatus: "FULL IDX 945 · UTAMA FOCUSED",
+      asOfDate: "2026-12-22",
     },
   };
 }
