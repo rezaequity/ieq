@@ -59,7 +59,7 @@ export function TopNav() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2.5">
-          <div className="hidden xl:block w-60">
+          <div className="w-9 md:w-52 xl:w-60">
             <GlobalSearch />
           </div>
 

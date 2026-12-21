@@ -7,6 +7,7 @@ import {
   companyLatestSnapshots,
   companyProfiles,
   dataQualityLogs,
+  driverDefinitions,
   gicsIndustries,
   gicsIndustryGroups,
   gicsSectors,
@@ -526,44 +527,63 @@ export async function globalSearch(q: string, limit = 8) {
   const db = getDb();
   const pattern = `%${q}%`;
 
-  const [matchedCompanies, matchedSectors, matchedIndustries, matchedSubIndustries] = await Promise.all([
-    db
-      .select({
-        ticker: companyLatestSnapshots.primaryTicker,
-        name: companyLatestSnapshots.officialName,
-        sectorName: companyLatestSnapshots.sectorName,
-        subIndustryName: companyLatestSnapshots.subIndustryName,
-        status: companyLatestSnapshots.classificationStatus,
-      })
-      .from(companyLatestSnapshots)
-      .where(
-        or(
-          like(companyLatestSnapshots.primaryTicker, pattern),
-          like(companyLatestSnapshots.officialName, pattern)
+  const [matchedCompanies, matchedSectors, matchedIndustries, matchedSubIndustries, matchedDrivers] =
+    await Promise.all([
+      db
+        .select({
+          ticker: companyLatestSnapshots.primaryTicker,
+          name: companyLatestSnapshots.officialName,
+          sectorCode: companyLatestSnapshots.sectorCode,
+          sectorName: companyLatestSnapshots.sectorName,
+          subIndustryName: companyLatestSnapshots.subIndustryName,
+          status: companyLatestSnapshots.classificationStatus,
+        })
+        .from(companyLatestSnapshots)
+        .where(
+          or(
+            like(companyLatestSnapshots.primaryTicker, pattern),
+            like(companyLatestSnapshots.officialName, pattern)
+          )
         )
-      )
-      .orderBy(asc(companyLatestSnapshots.primaryTicker))
-      .limit(limit),
-    db
-      .select({ code: gicsSectors.code, name: gicsSectors.name })
-      .from(gicsSectors)
-      .where(or(like(gicsSectors.code, pattern), like(gicsSectors.name, pattern)))
-      .limit(4),
-    db
-      .select({ code: gicsIndustries.code, name: gicsIndustries.name, sectorCode: gicsIndustries.sectorCode })
-      .from(gicsIndustries)
-      .where(or(like(gicsIndustries.code, pattern), like(gicsIndustries.name, pattern)))
-      .limit(5),
-    db
-      .select({
-        code: gicsSubIndustries.code,
-        name: gicsSubIndustries.name,
-        sectorCode: gicsSubIndustries.sectorCode,
-      })
-      .from(gicsSubIndustries)
-      .where(or(like(gicsSubIndustries.code, pattern), like(gicsSubIndustries.name, pattern)))
-      .limit(limit),
-  ]);
+        .orderBy(asc(companyLatestSnapshots.primaryTicker))
+        .limit(limit),
+      db
+        .select({ code: gicsSectors.code, name: gicsSectors.name })
+        .from(gicsSectors)
+        .where(or(like(gicsSectors.code, pattern), like(gicsSectors.name, pattern)))
+        .limit(4),
+      db
+        .select({ code: gicsIndustries.code, name: gicsIndustries.name, sectorCode: gicsIndustries.sectorCode })
+        .from(gicsIndustries)
+        .where(or(like(gicsIndustries.code, pattern), like(gicsIndustries.name, pattern)))
+        .limit(4),
+      db
+        .select({
+          code: gicsSubIndustries.code,
+          name: gicsSubIndustries.name,
+          sectorCode: gicsSubIndustries.sectorCode,
+        })
+        .from(gicsSubIndustries)
+        .where(or(like(gicsSubIndustries.code, pattern), like(gicsSubIndustries.name, pattern)))
+        .limit(5),
+      db
+        .select({
+          code: driverDefinitions.driverCode,
+          name: driverDefinitions.driverName,
+          layer: driverDefinitions.layer,
+          category: driverDefinitions.category,
+        })
+        .from(driverDefinitions)
+        .where(
+          or(
+            like(driverDefinitions.driverCode, pattern),
+            like(driverDefinitions.driverName, pattern),
+            like(driverDefinitions.category, pattern)
+          )
+        )
+        .orderBy(asc(driverDefinitions.layer), asc(driverDefinitions.driverCode))
+        .limit(6),
+    ]);
 
   return {
     query: q,
@@ -571,6 +591,7 @@ export async function globalSearch(q: string, limit = 8) {
     sectors: matchedSectors,
     industries: matchedIndustries,
     subIndustries: matchedSubIndustries,
+    drivers: matchedDrivers,
   };
 }
 

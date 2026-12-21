@@ -5,11 +5,11 @@ import { formatNullableNumber } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-const LAYER_LABELS: Record<number, { title: string; subtitle: string }> = {
-  1: { title: "Layer 1 · Macroeconomic & Global Benchmarks", subtitle: "Rates, FX, Inflation, GDP, Commodity Prices" },
-  2: { title: "Layer 2 · Sector Dynamics & Regulation", subtitle: "DMO/RKAB, Downstreaming, Credit Cycle, Fiscal Capex" },
-  3: { title: "Layer 3 · Industry Economics", subtitle: "Utilization, Cost Curves, Pricing Discipline, Presales" },
-  4: { title: "Layer 4 · Company Operating Drivers", subtitle: "Realized ASP, Cash Cost, AISC, NIM, CASA, ARPU, SSSG" },
+const LAYER_LABELS: Record<number, { short: string; title: string; subtitle: string }> = {
+  1: { short: "L1 · Makro & Global", title: "Macroeconomic & Global Benchmarks", subtitle: "BI Rate, USD/IDR, Inflasi, Harga Batubara, Nikel, CPO" },
+  2: { short: "L2 · Sektor & Regulasi", title: "Sector Dynamics & Regulation", subtitle: "DMO/RKAB, Hilirisasi, Siklus Kredit, Belanja Fiskal" },
+  3: { short: "L3 · Ekonomi Industri", title: "Industry Economics", subtitle: "Utilisasi, Kurva Biaya, Pricing Discipline, Presales" },
+  4: { short: "L4 · KPI Operasional", title: "Company Operating Drivers", subtitle: "Realized ASP, Cash Cost, NIM, CASA, ARPU, SSSG" },
 };
 
 export default async function DriversPage({
@@ -22,54 +22,81 @@ export default async function DriversPage({
   const layer = layerParam && layerParam >= 1 && layerParam <= 4 ? layerParam : undefined;
   const sector = typeof sp.sector === "string" && /^\d{2}$/.test(sp.sector) ? sp.sector : undefined;
 
-  const [drivers, transmissions, peerGroups] = await Promise.all([
+  const [drivers, allDriversForCounts, transmissions, peerGroups] = await Promise.all([
     listDrivers({ layer, sector }),
+    listDrivers({ sector }),
     listAllTransmissionEdges(),
     listSystemPeerGroups(),
   ]);
 
+  const countByLayer = (l: number) => allDriversForCounts.filter((d) => d.layer === l).length;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#3973B9]">
-            Five-Layer Driver Intelligence Engine
-          </div>
-          <h1 className="mt-0.5 text-[20px] font-semibold text-[#172B4D]">
-            Macro, Sector, Industry &amp; Operating Driver Repository
+          <h1 className="text-[20px] font-semibold tracking-tight text-[#172B4D]">
+            Repositori Driver Ekonomi 5-Layer &amp; Rantai Transmisi
           </h1>
           <p className="mt-1 max-w-3xl text-[12px] text-[#64748B]">
-            Structured analytical transmission from macroeconomic benchmarks to IDX sector dynamics,
-            industry economics, company operating KPIs, and financial/valuation outcomes.
+            Pemetaan terstruktur bagaimana variabel makroekonomi &amp; regulasi mengalir ke ekonomi industri, KPI operasional emiten, hingga laporan keuangan &amp; valuasi.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5 text-[12px]">
-          <Link
-            href="/drivers"
-            className={`rounded border px-2.5 py-1 font-medium ${
-              !layer
-                ? "border-[#172B4D] bg-[#172B4D] text-white"
-                : "border-[#CBD5E1] bg-white text-[#172B4D] hover:bg-[#F5F7FA]"
-            }`}
-          >
-            All Layers ({drivers.length})
-          </Link>
-          {[1, 2, 3, 4].map((l) => (
+        <Link
+          href="/drivers"
+          className={`rounded border px-3 py-1.5 text-[12px] font-medium ${
+            !layer
+              ? "border-[#172B4D] bg-[#172B4D] text-white"
+              : "border-[#CBD5E1] bg-white text-[#172B4D] hover:bg-[#F5F7FA]"
+          }`}
+        >
+          Semua Layer ({allDriversForCounts.length})
+        </Link>
+      </div>
+
+      {/* 4 Interactive Layer Filter Cards */}
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {[1, 2, 3, 4].map((l) => {
+          const info = LAYER_LABELS[l];
+          const active = layer === l;
+          const cnt = countByLayer(l);
+          return (
             <Link
               key={l}
-              href={`/drivers?layer=${l}`}
-              className={`rounded border px-2.5 py-1 font-medium ${
-                layer === l
+              href={active ? "/drivers" : `/drivers?layer=${l}`}
+              className={`rounded-md border p-3.5 transition-colors ${
+                active
                   ? "border-[#172B4D] bg-[#172B4D] text-white"
-                  : "border-[#CBD5E1] bg-white text-[#172B4D] hover:bg-[#F5F7FA]"
+                  : "border-[#E2E8F0] bg-white hover:border-[#3973B9] hover:bg-[#F8FAFC]"
               }`}
             >
-              Layer {l}
+              <div className="flex items-center justify-between">
+                <span
+                  className={`font-mono text-[11px] font-semibold ${
+                    active ? "text-[#93C5FD]" : "text-[#3973B9]"
+                  }`}
+                >
+                  {info.short}
+                </span>
+                <span
+                  className={`rounded px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+                    active ? "bg-white/15 text-white" : "bg-[#F5F7FA] text-[#172B4D]"
+                  }`}
+                >
+                  {cnt}
+                </span>
+              </div>
+              <div className={`mt-1 text-[13px] font-semibold ${active ? "text-white" : "text-[#172B4D]"}`}>
+                {info.title}
+              </div>
+              <div className={`mt-1 text-[11px] leading-snug ${active ? "text-slate-200" : "text-[#64748B]"}`}>
+                {info.subtitle}
+              </div>
             </Link>
-          ))}
-        </div>
-      </div>
+          );
+        })}
+      </section>
 
       {/* Driver Catalog Table */}
       <section className="overflow-x-auto rounded-md border border-[#E2E8F0] bg-white">

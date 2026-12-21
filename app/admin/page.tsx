@@ -12,14 +12,11 @@ export default async function AdminDataQualityPage() {
   return (
     <div className="space-y-6">
       <div>
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#3973B9]">
-          Module 08 · Data Quality, Universe Reconciliation &amp; Source Governance
-        </div>
-        <h1 className="mt-0.5 text-[20px] font-semibold text-[#172B4D]">
-          Research Data Quality &amp; Governance Center
+        <h1 className="text-[20px] font-semibold tracking-tight text-[#172B4D]">
+          Pusat Kualitas Data &amp; Tata Kelola Riset (QA &amp; Governance)
         </h1>
         <p className="mt-1 text-[12px] text-[#64748B]">
-          Live reconciliation status from `universe_control_snapshots`, `data_quality_logs` (`Exceptions_QA`), and Tier 1–2 `research_sources` (`Sources_Log`).
+          Status rekonsiliasi universe IDX (85 subset vs 944/945 referensi BEI), antrean konglomerasi pending, log QA (`QA-001`..`QA-016`), dan sumber riset Tier 1–2.
         </p>
       </div>
 

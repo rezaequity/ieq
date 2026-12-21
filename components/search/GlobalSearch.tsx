@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { Search, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, Layers, Search, SlidersHorizontal, X } from "lucide-react";
 import { ClassificationStatusBadge } from "@/components/ui/Badges";
+import { CompanyLogo } from "@/components/ui/CompanyLogo";
 
 interface SearchResultPayload {
   query: string;
   companies: Array<{
     ticker: string;
     name: string;
+    sectorCode: string | null;
     sectorName: string | null;
     subIndustryName: string | null;
     status: string;
@@ -17,43 +19,71 @@ interface SearchResultPayload {
   sectors: Array<{ code: string; name: string }>;
   industries: Array<{ code: string; name: string; sectorCode: string }>;
   subIndustries: Array<{ code: string; name: string; sectorCode: string }>;
+  drivers: Array<{ code: string; name: string; layer: number; category: string }>;
 }
 
+interface PaletteItem {
+  id: string;
+  group: string;
+  href: string;
+  title: string;
+  subtitle?: string;
+  badge?: string;
+  ticker?: string;
+  sectorCode?: string | null;
+  status?: string;
+  kind: "company" | "sector" | "industry" | "driver";
+}
+
+const DEFAULT_SHORTCUTS: PaletteItem[] = [
+  { id: "q-bbca", group: "Emiten Populer IDX", href: "/companies/BBCA", title: "BBCA — Bank Central Asia Tbk.", subtitle: "Financials · Diversified Banks", ticker: "BBCA", sectorCode: "40", kind: "company" },
+  { id: "q-bbri", group: "Emiten Populer IDX", href: "/companies/BBRI", title: "BBRI — Bank Rakyat Indonesia (Persero) Tbk.", subtitle: "Financials · Diversified Banks", ticker: "BBRI", sectorCode: "40", kind: "company" },
+  { id: "q-ptba", group: "Emiten Populer IDX", href: "/companies/PTBA", title: "PTBA — Bukit Asam Tbk.", subtitle: "Energy · Coal & Consumable Fuels", ticker: "PTBA", sectorCode: "10", kind: "company" },
+  { id: "q-asii", group: "Emiten Populer IDX", href: "/companies/ASII", title: "ASII — Astra International Tbk.", subtitle: "Pending Conglomerate · SOTP", ticker: "ASII", sectorCode: null, kind: "company" },
+  { id: "q-tlkm", group: "Emiten Populer IDX", href: "/companies/TLKM", title: "TLKM — Telkom Indonesia (Persero) Tbk.", subtitle: "Communication Services · Telecom", ticker: "TLKM", sectorCode: "50", kind: "company" },
+  { id: "q-sec-40", group: "Sektor & Driver Utama", href: "/sectors/40", title: "Sektor Financials (GICS 40)", subtitle: "Big 4 Banks & Multifinance", badge: "Sektor", kind: "sector" },
+  { id: "q-sec-10", group: "Sektor & Driver Utama", href: "/sectors/10", title: "Sektor Energy (GICS 10)", subtitle: "Coal, Oil & Gas", badge: "Sektor", kind: "sector" },
+  { id: "q-drv-bi", group: "Sektor & Driver Utama", href: "/drivers/BI_RATE", title: "BI-Rate (Bank Indonesia Policy Rate)", subtitle: "Layer 1 · Macro Benchmark", badge: "L1 Driver", kind: "driver" },
+  { id: "q-drv-coal", group: "Sektor & Driver Utama", href: "/drivers/NEWCASTLE_COAL", title: "Newcastle Thermal Coal Benchmark", subtitle: "Layer 1 · Commodity Price", badge: "L1 Driver", kind: "driver" },
+];
+
 export function GlobalSearch() {
-  const [query, setQuery] = useState("");
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<SearchResultPayload | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        inputRef.current?.focus();
-        setOpen(true);
+        setOpen((prev) => !prev);
       } else if (e.key === "Escape") {
         setOpen(false);
       }
     };
-    const onClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
     window.addEventListener("keydown", onKeyDown);
-    document.addEventListener("mousedown", onClickOutside);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("mousedown", onClickOutside);
-    };
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  useEffect(() => {
+    if (open) {
+      setTimeout(() => inputRef.current?.focus(), 20);
+    } else {
+      setQuery("");
+      setResults(null);
+      setActiveIndex(0);
+    }
+  }, [open]);
 
   useEffect(() => {
     const trimmed = query.trim();
     if (!trimmed) {
       setResults(null);
+      setActiveIndex(0);
       return;
     }
     const controller = new AbortController();
@@ -66,13 +96,14 @@ export function GlobalSearch() {
         if (res.ok) {
           const json = (await res.json()) as { data: SearchResultPayload };
           setResults(json.data);
+          setActiveIndex(0);
         }
       } catch {
         // Ignore aborted requests
       } finally {
         setLoading(false);
       }
-    }, 160);
+    }, 150);
 
     return () => {
       clearTimeout(timer);
@@ -80,123 +111,261 @@ export function GlobalSearch() {
     };
   }, [query]);
 
-  const hasResults =
-    results &&
-    (results.companies.length > 0 ||
-      results.sectors.length > 0 ||
-      results.industries.length > 0 ||
-      results.subIndustries.length > 0);
+  const flatItems: PaletteItem[] = useMemo(() => {
+    if (!query.trim()) return DEFAULT_SHORTCUTS;
+    if (!results) return [];
+    const items: PaletteItem[] = [];
+    for (const c of results.companies) {
+      items.push({
+        id: `c-${c.ticker}`,
+        group: "Emiten IDX",
+        href: `/companies/${c.ticker}`,
+        title: `${c.ticker} — ${c.name}`,
+        subtitle: c.subIndustryName ?? c.sectorName ?? "Pending Classification",
+        ticker: c.ticker,
+        sectorCode: c.sectorCode,
+        status: c.status,
+        kind: "company",
+      });
+    }
+    for (const s of results.sectors) {
+      items.push({
+        id: `s-${s.code}`,
+        group: "Sektor GICS",
+        href: `/sectors/${s.code}`,
+        title: `${s.code} · ${s.name}`,
+        subtitle: "GICS Sector",
+        badge: "Sektor",
+        kind: "sector",
+      });
+    }
+    for (const ind of results.industries) {
+      items.push({
+        id: `i-${ind.code}`,
+        group: "Industri & Sub-Industri",
+        href: `/industries/${ind.code}`,
+        title: `${ind.code} · ${ind.name}`,
+        subtitle: "GICS Industry",
+        badge: "Industry",
+        kind: "industry",
+      });
+    }
+    for (const sub of results.subIndustries) {
+      items.push({
+        id: `sub-${sub.code}`,
+        group: "Industri & Sub-Industri",
+        href: `/industries/${sub.code}`,
+        title: `${sub.code} · ${sub.name}`,
+        subtitle: "GICS Sub-Industry",
+        badge: "Sub-Ind",
+        kind: "industry",
+      });
+    }
+    for (const drv of results.drivers ?? []) {
+      items.push({
+        id: `d-${drv.code}`,
+        group: "5-Layer Drivers",
+        href: `/drivers/${drv.code}`,
+        title: drv.name,
+        subtitle: `${drv.code} · ${drv.category}`,
+        badge: `L${drv.layer}`,
+        kind: "driver",
+      });
+    }
+    return items;
+  }, [query, results]);
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, Array<{ item: PaletteItem; index: number }>>();
+    flatItems.forEach((item, index) => {
+      const list = map.get(item.group) ?? [];
+      list.push({ item, index });
+      map.set(item.group, list);
+    });
+    return Array.from(map.entries());
+  }, [flatItems]);
+
+  function navigateTo(href: string) {
+    setOpen(false);
+    router.push(href);
+  }
+
+  function handleInputKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (flatItems.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev + 1) % flatItems.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev - 1 + flatItems.length) % flatItems.length);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const target = flatItems[activeIndex];
+      if (target) navigateTo(target.href);
+    }
+  }
 
   return (
-    <div ref={containerRef} className="relative w-full max-w-sm">
-      <div className="relative flex items-center">
-        <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-300" />
-        <input
-          ref={inputRef}
-          type="text"
-          value={query}
-          onFocus={() => setOpen(true)}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setOpen(true);
-          }}
-          placeholder="Search ticker, issuer, or GICS (Ctrl+K)..."
-          aria-label="Global research search"
-          className="h-8 w-full rounded border border-white/20 bg-[#294765]/70 pl-8 pr-7 text-[12px] text-white placeholder:text-slate-300 focus:border-[#3973B9] focus:bg-[#294765] focus:outline-none"
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => {
-              setQuery("");
-              setResults(null);
-            }}
-            aria-label="Clear search"
-            className="absolute right-2 text-slate-300 hover:text-white"
+    <>
+      {/* Trigger Button in TopNav */}
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Buka pencarian global (Ctrl+K)"
+        className="flex h-8 w-full items-center justify-between gap-2 rounded border border-white/20 bg-[#294765]/70 px-2.5 text-[12px] text-slate-200 transition-colors hover:border-white/35 hover:bg-[#294765]"
+      >
+        <span className="flex items-center gap-2 truncate">
+          <Search className="h-3.5 w-3.5 shrink-0 text-slate-300" />
+          <span className="hidden md:inline truncate text-slate-300">
+            Cari ticker, sektor, driver...
+          </span>
+        </span>
+        <kbd className="hidden md:inline-block rounded border border-white/20 bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-slate-200">
+          Ctrl K
+        </kbd>
+      </button>
+
+      {/* Command Palette Modal */}
+      {open && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pencarian Global Indonesia Equity Intelligence"
+          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-50 flex items-start justify-center bg-[#0F172A]/55 px-4 pt-[10vh] backdrop-blur-[2px]"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xl overflow-hidden rounded-lg border border-[#CBD5E1] bg-white text-[#17202D] shadow-2xl"
           >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        )}
-      </div>
-
-      {open && query.trim().length > 0 && (
-        <div className="absolute left-0 right-0 top-10 z-50 max-h-[420px] overflow-y-auto rounded-md border border-[#E2E8F0] bg-white shadow-lg text-[#17202D]">
-          {loading && (
-            <div className="px-3 py-2.5 text-[12px] text-[#64748B]">Searching universe & GICS...</div>
-          )}
-          {!loading && !hasResults && (
-            <div className="px-3 py-3 text-[12px] text-[#64748B]">
-              No matching issuers or GICS classifications for &ldquo;{query.trim()}&rdquo;.
+            {/* Input Row */}
+            <div className="flex items-center gap-2.5 border-b border-[#E2E8F0] px-4 py-3">
+              <Search className="h-4 w-4 shrink-0 text-[#3973B9]" />
+              <input
+                ref={inputRef}
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={handleInputKeyDown}
+                placeholder="Cari ticker (BBCA, PTBA), sektor (Financials), atau driver (BI Rate, Coal)..."
+                className="w-full bg-transparent text-[13px] text-[#17202D] placeholder:text-[#94A3B8] focus:outline-none"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery("")}
+                  aria-label="Hapus pencarian"
+                  className="rounded p-1 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#172B4D]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="rounded border border-[#E2E8F0] px-1.5 py-0.5 font-mono text-[10px] text-[#64748B] hover:bg-[#F8FAFC]"
+              >
+                ESC
+              </button>
             </div>
-          )}
-          {!loading && results && hasResults && (
-            <div className="divide-y divide-[#E2E8F0]">
-              {results.companies.length > 0 && (
-                <div className="p-2">
-                  <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
-                    Issuers
-                  </div>
-                  {results.companies.map((c) => (
-                    <Link
-                      key={c.ticker}
-                      href={`/companies/${c.ticker}`}
-                      onClick={() => setOpen(false)}
-                      className="flex items-center justify-between gap-2 rounded px-2 py-1.5 text-[12px] hover:bg-[#F5F7FA]"
-                    >
-                      <div className="min-w-0">
-                        <span className="font-semibold text-[#172B4D]">{c.ticker}</span>
-                        <span className="ml-2 truncate text-[#17202D]">{c.name}</span>
-                        <div className="truncate text-[11px] text-[#64748B]">
-                          {c.subIndustryName ?? "Pending classification"}
-                        </div>
-                      </div>
-                      <ClassificationStatusBadge status={c.status} />
-                    </Link>
-                  ))}
+
+            {/* Results List */}
+            <div className="max-h-[60vh] overflow-y-auto p-2">
+              {loading && (
+                <div className="px-3 py-4 text-center text-[12px] text-[#64748B]">
+                  Mencari di database IDX &amp; GICS...
                 </div>
               )}
 
-              {results.sectors.length > 0 && (
-                <div className="p-2">
-                  <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
-                    GICS Sectors
-                  </div>
-                  {results.sectors.map((s) => (
-                    <Link
-                      key={s.code}
-                      href={`/sectors/${s.code}`}
-                      onClick={() => setOpen(false)}
-                      className="flex items-center gap-2 rounded px-2 py-1.5 text-[12px] hover:bg-[#F5F7FA]"
-                    >
-                      <span className="font-mono text-[11px] font-semibold text-[#3973B9]">{s.code}</span>
-                      <span>{s.name}</span>
-                    </Link>
-                  ))}
+              {!loading && query.trim() && flatItems.length === 0 && (
+                <div className="px-3 py-8 text-center text-[12px] text-[#64748B]">
+                  Tidak ada hasil untuk &ldquo;<strong className="text-[#172B4D]">{query}</strong>&rdquo;.
                 </div>
               )}
 
-              {results.subIndustries.length > 0 && (
-                <div className="p-2">
-                  <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
-                    GICS Sub-Industries
+              {!loading &&
+                grouped.map(([groupName, entries]) => (
+                  <div key={groupName} className="mb-2 last:mb-0">
+                    <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      {groupName}
+                    </div>
+                    <div className="space-y-0.5">
+                      {entries.map(({ item, index }) => {
+                        const isActive = index === activeIndex;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onMouseEnter={() => setActiveIndex(index)}
+                            onClick={() => navigateTo(item.href)}
+                            className={`flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-2 text-left transition-colors ${
+                              isActive ? "bg-[#F0F6FC] text-[#172B4D]" : "hover:bg-[#F8FAFC]"
+                            }`}
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              {item.kind === "company" && item.ticker ? (
+                                <CompanyLogo
+                                  ticker={item.ticker}
+                                  sectorCode={item.sectorCode}
+                                  size="xs"
+                                />
+                              ) : item.kind === "driver" ? (
+                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-[#3973B9]/25 bg-[#EBF2FA] text-[#3973B9]">
+                                  <SlidersHorizontal className="h-3 w-3" />
+                                </span>
+                              ) : (
+                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-[#E2E8F0] bg-[#F8FAFC] text-[#294765]">
+                                  <Layers className="h-3 w-3" />
+                                </span>
+                              )}
+
+                              <div className="min-w-0">
+                                <div className="truncate text-[12px] font-semibold text-[#172B4D]">
+                                  {item.title}
+                                </div>
+                                {item.subtitle && (
+                                  <div className="truncate text-[11px] text-[#64748B]">
+                                    {item.subtitle}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-2">
+                              {item.status && <ClassificationStatusBadge status={item.status} />}
+                              {item.badge && (
+                                <span className="rounded border border-[#E2E8F0] bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#294765]">
+                                  {item.badge}
+                                </span>
+                              )}
+                              {isActive && <ArrowRight className="h-3.5 w-3.5 text-[#3973B9]" />}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                  {results.subIndustries.map((sub) => (
-                    <Link
-                      key={sub.code}
-                      href={`/industries/${sub.code}`}
-                      onClick={() => setOpen(false)}
-                      className="flex items-center gap-2 rounded px-2 py-1.5 text-[12px] hover:bg-[#F5F7FA]"
-                    >
-                      <span className="font-mono text-[11px] font-semibold text-[#294765]">{sub.code}</span>
-                      <span className="truncate">{sub.name}</span>
-                    </Link>
-                  ))}
-                </div>
-              )}
+                ))}
             </div>
-          )}
+
+            {/* Keyboard Footer Hint */}
+            <div className="flex items-center justify-between border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-[11px] text-[#64748B]">
+              <div className="flex items-center gap-3">
+                <span>
+                  <kbd className="rounded border border-[#CBD5E1] bg-white px-1 font-mono text-[10px]">↑</kbd>{" "}
+                  <kbd className="rounded border border-[#CBD5E1] bg-white px-1 font-mono text-[10px]">↓</kbd>{" "}
+                  navigasi
+                </span>
+                <span>
+                  <kbd className="rounded border border-[#CBD5E1] bg-white px-1 font-mono text-[10px]">Enter</kbd>{" "}
+                  buka
+                </span>
+              </div>
+              <span>85 Emiten IDX · 11 Sektor · 35 Drivers</span>
+            </div>
+          </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

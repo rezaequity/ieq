@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { DriverTrendChart } from "@/components/charts/DriverTrendChart";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { getDriverDetail } from "@/services/driver-service";
 
 export const dynamic = "force-dynamic";
@@ -26,13 +27,13 @@ export default async function DriverDetailPage({
 
   return (
     <div className="space-y-5">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[12px] text-[#64748B]">
-        <Link href="/" className="hover:text-[#172B4D]">Home</Link>
-        <span>/</span>
-        <Link href="/drivers" className="hover:text-[#172B4D]">Drivers</Link>
-        <span>/</span>
-        <span className="font-semibold text-[#172B4D]">{driver.driverCode}</span>
-      </nav>
+      <Breadcrumbs
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Drivers", href: "/drivers" },
+          { label: driver.driverName },
+        ]}
+      />
 
       <section className="rounded-md border border-[#E2E8F0] bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">

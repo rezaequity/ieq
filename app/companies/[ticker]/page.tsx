@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { CompanyWorkstationTabs } from "@/features/company/CompanyWorkstationTabs";
 import {
   getCompanyDriversAndBusiness,
@@ -27,29 +27,24 @@ export default async function CompanyDetailPage({
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[12px] text-[#64748B]">
-        <Link href="/" className="hover:text-[#172B4D]">Home</Link>
-        <span>/</span>
-        <Link href="/companies" className="hover:text-[#172B4D]">Companies</Link>
-        {snapshot?.sectorCode && (
-          <>
-            <span>/</span>
-            <Link href={`/sectors/${snapshot.sectorCode}`} className="hover:text-[#172B4D]">
-              {snapshot.sectorCode} {snapshot.sectorName}
-            </Link>
-          </>
-        )}
-        {snapshot?.subIndustryCode && (
-          <>
-            <span>/</span>
-            <Link href={`/industries/${snapshot.subIndustryCode}`} className="hover:text-[#172B4D]">
-              {snapshot.subIndustryCode} {snapshot.subIndustryName}
-            </Link>
-          </>
-        )}
-        <span>/</span>
-        <span className="font-semibold text-[#172B4D]">{company.primaryTicker}</span>
-      </nav>
+      <Breadcrumbs
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Companies", href: "/companies" },
+          ...(snapshot?.sectorCode
+            ? [{ label: `${snapshot.sectorCode} · ${snapshot.sectorName}`, href: `/sectors/${snapshot.sectorCode}` }]
+            : []),
+          ...(snapshot?.subIndustryCode
+            ? [
+                {
+                  label: `${snapshot.subIndustryName ?? snapshot.subIndustryCode}`,
+                  href: `/industries/${snapshot.subIndustryCode}`,
+                },
+              ]
+            : []),
+          { label: company.primaryTicker },
+        ]}
+      />
 
       <CompanyWorkstationTabs
         company={company}

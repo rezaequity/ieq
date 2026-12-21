@@ -243,40 +243,51 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
           </div>
 
           <div className="mt-4 rounded border border-[#D69B32]/40 bg-[#FFFBF0] px-3.5 py-2 text-[12px] text-[#7A540E]">
-            <strong className="font-semibold">Classification Governance:</strong>{" "}
+            <strong className="font-semibold">Tata Kelola Klasifikasi:</strong>{" "}
             {classification?.officialGicsNote ??
-              "No official issuer-level MSCI/S&P GICS confirmation captured."}{" "}
+              "Belum ada konfirmasi resmi MSCI/S&P GICS tingkat emiten."}{" "}
             {classification?.analystNotes}
           </div>
         </div>
-
-        {/* Tab Strip */}
-        <div
-          role="tablist"
-          aria-label="Company Intelligence sections"
-          className="flex overflow-x-auto border-t border-[#E2E8F0] bg-[#F8FAFC] px-3"
-        >
-          {TABS.map((t) => {
-            const active = activeTab === t.id;
-            return (
-              <button
-                key={t.id}
-                role="tab"
-                type="button"
-                aria-selected={active}
-                onClick={() => setActiveTab(t.id)}
-                className={`border-b-2 px-3.5 py-2.5 text-[12px] font-semibold whitespace-nowrap transition-colors ${
-                  active
-                    ? "border-[#172B4D] bg-white text-[#172B4D]"
-                    : "border-transparent text-[#64748B] hover:text-[#172B4D]"
-                }`}
-              >
-                {t.label}
-              </button>
-            );
-          })}
-        </div>
       </section>
+
+      {/* Sticky Tab Strip (stays accessible while scrolling long financial / valuation panels) */}
+      <div
+        role="tablist"
+        aria-label="Company Intelligence sections"
+        className="sticky top-14 z-30 flex items-center gap-1 overflow-x-auto rounded-md border border-[#E2E8F0] bg-white/95 px-3 shadow-xs backdrop-blur"
+      >
+        <div className="mr-2 hidden sm:flex shrink-0 items-center gap-1.5 border-r border-[#E2E8F0] pr-3 py-2">
+          <CompanyLogo
+            ticker={company.primaryTicker}
+            name={company.officialName}
+            sectorCode={snapshot?.sectorCode}
+            size="xs"
+          />
+          <span className="font-mono text-[11px] font-bold text-[#172B4D]">
+            {company.primaryTicker}
+          </span>
+        </div>
+        {TABS.map((t) => {
+          const active = activeTab === t.id;
+          return (
+            <button
+              key={t.id}
+              role="tab"
+              type="button"
+              aria-selected={active}
+              onClick={() => setActiveTab(t.id)}
+              className={`border-b-2 px-3 py-2.5 text-[12px] font-semibold whitespace-nowrap transition-colors ${
+                active
+                  ? "border-[#172B4D] text-[#172B4D]"
+                  : "border-transparent text-[#64748B] hover:text-[#172B4D]"
+              }`}
+            >
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
 
       {/* TAB 1: OVERVIEW */}
       {activeTab === "overview" && (
@@ -445,20 +456,23 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
               Operating Segments &amp; Revenue/Profit Contribution
             </h2>
             {liveFinancials.segments.length === 0 ? (
-              <div className="mt-3 rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-5 text-[12px] text-[#64748B]">
-                <strong className="text-[#172B4D]">No audited segment disclosures ingested yet.</strong>{" "}
-                {profile?.operatingSegmentsSummary && (
-                  <span>Current workbook note: {profile.operatingSegmentsSummary}. </span>
-                )}
-                Ingest segment revenue, operating profit, and assets via{" "}
-                <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-[#294765]">
-                  data-pipeline/import_financials.py --segments-csv ...
-                </code>{" "}
-                using{" "}
-                <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-[#294765]">
-                  data/templates/segment_financials_template.csv
-                </code>
-                .
+              <div className="mt-3 space-y-2.5 rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 text-[12px] text-[#64748B]">
+                <div>
+                  <strong className="text-[#172B4D]">
+                    Data segmen teraudit untuk {company.primaryTicker} belum diunggah.
+                  </strong>{" "}
+                  {profile?.operatingSegmentsSummary && (
+                    <span>Catatan segmen saat ini: {profile.operatingSegmentsSummary}.</span>
+                  )}
+                </div>
+                <details className="text-[11px]">
+                  <summary className="cursor-pointer font-medium text-[#3973B9] hover:underline">
+                    Panduan Import Data (Admin)
+                  </summary>
+                  <div className="mt-1.5 rounded border border-[#E2E8F0] bg-white p-2.5 font-mono text-[11px] text-[#294765]">
+                    python data-pipeline/import_financials.py --segments-csv data/templates/segment_financials_template.csv
+                  </div>
+                </details>
               </div>
             ) : (
               <div className="mt-3 overflow-x-auto">
@@ -704,20 +718,22 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
             </div>
           ) : liveFinancials.periods.length === 0 ? (
             <section className="rounded-md border border-[#E2E8F0] bg-white p-5 space-y-4">
-              <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 text-[12px] text-[#64748B]">
-                <strong className="text-[#172B4D]">
-                  No {frequency} financial statements ingested for {company.primaryTicker} yet.
-                </strong>{" "}
-                Missing values remain <span className="font-mono">—</span> (never coerced to 0).
-                Import audited IDX filings via{" "}
-                <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-[#294765]">
-                  data-pipeline/import_financials.py --financials-csv ...
-                </code>{" "}
-                and USD/IDR rates via{" "}
-                <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-[#294765]">
-                  --fx-csv ...
-                </code>
-                .
+              <div className="space-y-2.5 rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 text-[12px] text-[#64748B]">
+                <div>
+                  <strong className="text-[#172B4D]">
+                    Laporan keuangan teraudit ({frequency}) untuk {company.primaryTicker} belum tersedia.
+                  </strong>{" "}
+                  Sesuai prinsip <em>Zero Fabrication</em>, seluruh nilai kosong ditampilkan jujur sebagai{" "}
+                  <span className="font-mono font-semibold text-[#172B4D]">—</span> (tidak pernah diubah menjadi 0).
+                </div>
+                <details className="text-[11px]">
+                  <summary className="cursor-pointer font-medium text-[#3973B9] hover:underline">
+                    Panduan Import Data (Admin)
+                  </summary>
+                  <div className="mt-1.5 rounded border border-[#E2E8F0] bg-white p-2.5 font-mono text-[11px] text-[#294765]">
+                    python data-pipeline/import_financials.py --financials-csv data/templates/financial_statements_template.csv --fx-csv data/templates/fx_rates_template.csv
+                  </div>
+                </details>
               </div>
 
               <div>

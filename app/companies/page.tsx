@@ -27,14 +27,11 @@ export default async function CompaniesPage({
   return (
     <div className="space-y-5">
       <div>
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#3973B9]">
-          Issuer Universe Directory
-        </div>
-        <h1 className="mt-0.5 text-[20px] font-semibold text-[#172B4D]">
-          Indonesian Listed Equity Issuers (IDX)
+        <h1 className="text-[20px] font-semibold tracking-tight text-[#172B4D]">
+          Direktori Emiten Saham Indonesia (IDX)
         </h1>
         <p className="mt-1 text-[12px] text-[#64748B]">
-          Filter across GICS hierarchy, classification status, evidence confidence, and special-case conglomerate flags.
+          Filter emiten berdasarkan Sektor GICS, status klasifikasi, tingkat confidence, dan flag konglomerasi — lengkap dengan export CSV.
         </p>
       </div>
 

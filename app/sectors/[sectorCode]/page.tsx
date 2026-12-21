@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Scale } from "lucide-react";
 import { SectorDistributionChart } from "@/components/charts/SectorDistributionChart";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import {
   ArchetypeBadge,
   ClassificationStatusBadge,
@@ -35,24 +36,24 @@ export default async function SectorDetailPage({
     issuerDistribution,
   } = detail;
 
+  const topSectorTickers = issuers.slice(0, 4).map((i) => i.primaryTicker).join(",");
+
   return (
     <div className="space-y-6">
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[12px] text-[#64748B]">
-        <Link href="/" className="hover:text-[#172B4D]">Home</Link>
-        <span>/</span>
-        <Link href="/sectors" className="hover:text-[#172B4D]">Sectors</Link>
-        <span>/</span>
-        <span className="font-semibold text-[#172B4D]">
-          {sector.code} {sector.name}
-        </span>
-      </nav>
+      <Breadcrumbs
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Sectors", href: "/sectors" },
+          { label: `${sector.code} · ${sector.name}` },
+        ]}
+      />
 
       {/* Sector Overview Card */}
       <section className="rounded-md border border-[#E2E8F0] bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-4xl">
             <span className="font-mono text-[12px] font-semibold text-[#3973B9]">
-              GICS SECTOR {sector.code} · MODULE 02 SECTOR INTELLIGENCE
+              GICS SECTOR {sector.code}
             </span>
             <h1 className="mt-0.5 text-[22px] font-semibold text-[#172B4D]">{sector.name}</h1>
             {sector.definition && (
@@ -60,24 +61,35 @@ export default async function SectorDetailPage({
             )}
             {sector.idxMarketNotes && (
               <div className="mt-3 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-[12px] leading-relaxed text-[#294765]">
-                <strong className="font-semibold text-[#172B4D]">Indonesian IDX Market Structure:</strong>{" "}
+                <strong className="font-semibold text-[#172B4D]">Struktur Pasar IDX:</strong>{" "}
                 {sector.idxMarketNotes}
               </div>
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3 text-right shrink-0">
-            <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
-              <div className="text-[10px] font-semibold uppercase text-[#64748B]">Mapped Issuers</div>
-              <div className="text-[20px] font-semibold text-[#172B4D] tabular-nums">{issuers.length}</div>
+          <div className="flex flex-col items-end gap-2.5 shrink-0">
+            <div className="grid grid-cols-2 gap-3 text-right">
+              <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
+                <div className="text-[10px] font-semibold uppercase text-[#64748B]">Emiten IDX</div>
+                <div className="text-[20px] font-semibold text-[#172B4D] tabular-nums">{issuers.length}</div>
+              </div>
+              <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
+                <div className="text-[10px] font-semibold uppercase text-[#64748B]">Profil Industri</div>
+                <div className="text-[20px] font-semibold text-[#172B4D] tabular-nums">{profiles.length}</div>
+              </div>
             </div>
-            <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
-              <div className="text-[10px] font-semibold uppercase text-[#64748B]">IDX Profiles</div>
-              <div className="text-[20px] font-semibold text-[#172B4D] tabular-nums">{profiles.length}</div>
-            </div>
-            <div className="col-span-2 text-[11px] text-[#64748B] tabular-nums">
+            <div className="text-[11px] text-[#64748B] tabular-nums">
               {industryGroups.length} Industry Groups · {industries.length} Industries · {subIndustries.length} Sub-Industries
             </div>
+            {issuers.length >= 2 && (
+              <Link
+                href={`/compare?tickers=${encodeURIComponent(topSectorTickers)}`}
+                className="inline-flex items-center gap-1.5 rounded bg-[#3973B9] px-3 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[#294765]"
+              >
+                <Scale className="h-3.5 w-3.5" />
+                <span>Bandingkan Top Emiten Sektor Ini</span>
+              </Link>
+            )}
           </div>
         </div>
       </section>

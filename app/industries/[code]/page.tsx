@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { ArchetypeBadge } from "@/components/ui/Badges";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { PeerDiscoveryPanel } from "@/features/industry/PeerDiscoveryPanel";
 import { getIndustryIntelligence } from "@/services/driver-service";
 
@@ -31,23 +32,14 @@ export default async function IndustryDetailPage({
 
   return (
     <div className="space-y-6">
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[12px] text-[#64748B]">
-        <Link href="/" className="hover:text-[#172B4D]">Home</Link>
-        <span>/</span>
-        <Link href="/industries" className="hover:text-[#172B4D]">Industries</Link>
-        {sector && (
-          <>
-            <span>/</span>
-            <Link href={`/sectors/${sector.code}`} className="hover:text-[#172B4D]">
-              {sector.code} {sector.name}
-            </Link>
-          </>
-        )}
-        <span>/</span>
-        <span className="font-semibold text-[#172B4D]">
-          {node.code} {node.name}
-        </span>
-      </nav>
+      <Breadcrumbs
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Industries", href: "/industries" },
+          ...(sector ? [{ label: `${sector.code} · ${sector.name}`, href: `/sectors/${sector.code}` }] : []),
+          { label: `${node.code} · ${node.name}` },
+        ]}
+      />
 
       {/* Header */}
       <section className="rounded-md border border-[#E2E8F0] bg-white p-5">

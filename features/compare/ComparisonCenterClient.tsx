@@ -233,16 +233,11 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
       <section className="rounded-md border border-[#E2E8F0] bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#3973B9]">
-              <Scale className="h-3.5 w-3.5" />
-              Module 05 · Institutional Comparison Center
-            </div>
-            <h1 className="mt-1 text-[22px] font-semibold tracking-tight text-[#172B4D]">
-              Sector, Industry &amp; Company Benchmarking
+            <h1 className="text-[20px] font-semibold tracking-tight text-[#172B4D]">
+              Comparison Center — Sektor, Industri &amp; Emiten IDX
             </h1>
-            <p className="mt-1 text-[13px] text-[#64748B]">
-              Side-by-side analytical comparison with strict period alignment, accounting archetype gating
-              (banking vs. non-financial suppression), and transparent missing-data reporting.
+            <p className="mt-1 text-[12px] text-[#64748B]">
+              Perbandingan berdampingan dengan penyelarasan periode, proteksi accounting archetype (bank vs non-finansial), dan pelaporan data kosong secara transparan (`—`).
             </p>
           </div>
           <button
