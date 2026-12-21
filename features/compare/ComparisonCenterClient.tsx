@@ -237,7 +237,7 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
               Comparison Center — Sektor, Industri &amp; Emiten IDX
             </h1>
             <p className="mt-1 text-[12px] text-[#64748B]">
-              Perbandingan berdampingan dengan penyelarasan periode, proteksi accounting archetype (bank vs non-finansial), dan pelaporan data kosong secara transparan (`—`).
+              Perbandingan berdampingan dengan penyelarasan periode, proteksi accounting archetype (bank vs non-finansial), dan pelaporan data kosong secara transparan (<span className="font-mono font-semibold text-[#172B4D]">—</span>).
             </p>
           </div>
           <button

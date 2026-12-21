@@ -42,7 +42,10 @@ export default async function SectorsPage() {
         title="Distribusi Emiten Terpetakan per Sektor GICS (Subset Riset 74 Emiten)"
         valueFormat="integer"
         data={sortedByIssuers.map((s) => ({
-          entity: s.name.replace(" Services", "").replace(" Discretionary", " Disc."),
+          entity: s.name
+            .replace(" Services", "")
+            .replace(" Discretionary", " Disc.")
+            .replace("Information Technology", "Info. Tech."),
           value: s.issuerCount,
         }))}
       />

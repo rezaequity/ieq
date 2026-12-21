@@ -32,7 +32,7 @@ export default async function AdminDataQualityPage() {
           Pusat Kualitas Data &amp; Tata Kelola Riset (QA &amp; Governance)
         </h1>
         <p className="mt-1 text-[12px] text-[#64748B]">
-          Status rekonsiliasi universe IDX (85 subset vs 944/945 referensi BEI), antrean konglomerasi pending, log QA (`QA-001`..`QA-016`), dan sumber riset Tier 1–2.
+          Status rekonsiliasi universe IDX (85 subset vs 944/945 referensi BEI), antrean konglomerasi pending, log QA (<span className="font-mono">QA-001..QA-016</span>), dan sumber riset Tier 1–2.
         </p>
       </div>
 

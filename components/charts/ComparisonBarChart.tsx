@@ -42,11 +42,11 @@ export function ComparisonBarChart({ title, valueFormat, data }: ComparisonBarCh
           {numericPoints.length} of {data.length} entities populated
         </span>
       </div>
-      <div className="h-[240px] w-full">
+      <div className="h-[260px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={data.map((d) => ({ entity: d.entity, value: d.value ?? 0, hasValue: d.value !== null }))}
-            margin={{ top: 8, right: 16, left: 8, bottom: 20 }}
+            margin={{ top: 8, right: 16, left: data.length > 5 ? 24 : 8, bottom: data.length > 5 ? 36 : 20 }}
           >
             <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
             <XAxis

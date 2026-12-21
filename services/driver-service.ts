@@ -121,7 +121,19 @@ export async function getDriverDetail(driverCodeRaw: string) {
         .bind(driverCode)
         .all(),
       env.DB.prepare(
-        `SELECT t.*, td.driver_name AS targetDriverName, m.metric_name AS targetMetricName
+        `SELECT
+          t.id,
+          t.source_driver_code AS sourceDriverCode,
+          t.target_driver_code AS targetDriverCode,
+          td.driver_name AS targetDriverName,
+          t.target_metric_code AS targetMetricCode,
+          m.metric_name AS targetMetricName,
+          t.sector_code AS sectorCode,
+          t.sub_industry_code AS subIndustryCode,
+          t.direction,
+          t.typical_lag_quarters AS typicalLagQuarters,
+          t.mechanism_description AS mechanismDescription,
+          t.confidence_level AS confidenceLevel
          FROM driver_transmission_relationships t
          LEFT JOIN driver_definitions td ON td.driver_code = t.target_driver_code
          LEFT JOIN metric_dictionary m ON m.metric_code = t.target_metric_code
@@ -131,7 +143,18 @@ export async function getDriverDetail(driverCodeRaw: string) {
         .bind(driverCode)
         .all(),
       env.DB.prepare(
-        `SELECT t.*, sd.driver_name AS sourceDriverName
+        `SELECT
+          t.id,
+          t.source_driver_code AS sourceDriverCode,
+          sd.driver_name AS sourceDriverName,
+          t.target_driver_code AS targetDriverCode,
+          t.target_metric_code AS targetMetricCode,
+          t.sector_code AS sectorCode,
+          t.sub_industry_code AS subIndustryCode,
+          t.direction,
+          t.typical_lag_quarters AS typicalLagQuarters,
+          t.mechanism_description AS mechanismDescription,
+          t.confidence_level AS confidenceLevel
          FROM driver_transmission_relationships t
          JOIN driver_definitions sd ON sd.driver_code = t.source_driver_code
          WHERE t.target_driver_code = ?

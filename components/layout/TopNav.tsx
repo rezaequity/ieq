@@ -56,8 +56,9 @@ export function TopNav() {
           <Link href="/" className="flex shrink-0 items-center gap-2.5">
             <BrandLogo size={28} />
             <div className="leading-tight">
-              <div className="text-[13px] font-semibold tracking-tight text-white">
-                Indonesia Equity Intelligence
+              <div className="text-[13px] font-semibold tracking-tight text-white whitespace-nowrap">
+                <span className="sm:hidden">IEQ</span>
+                <span className="hidden sm:inline">Indonesia Equity Intelligence</span>
               </div>
             </div>
           </Link>
@@ -88,8 +89,8 @@ export function TopNav() {
           </nav>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2.5">
-          <div className="w-9 md:w-52 xl:w-60">
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="w-8 md:w-56 xl:w-64">
             <GlobalSearch />
           </div>
 
@@ -97,7 +98,7 @@ export function TopNav() {
             href="/admin"
             title="Research Build v0.1 (13-Dec-2026): 85 emiten IDX terpetakan (74 provisional, 11 konglomerasi pending) dari 944/945 emiten BEI. Klik untuk Data Quality & QA Log."
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap tabular-nums",
+              "hidden md:inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap tabular-nums",
               pathname?.startsWith("/admin")
                 ? "border-[#3973B9] bg-[#3973B9] text-white"
                 : "border-white/15 bg-[#294765]/70 text-slate-100 hover:border-white/30 hover:bg-[#294765]"
@@ -152,7 +153,7 @@ export function TopNav() {
       </div>
 
       {/* Mobile Compact Navigation Bar */}
-      <div className="flex items-center gap-1 overflow-x-auto border-t border-white/10 px-4 py-1.5 lg:hidden">
+      <div className="flex items-center justify-between gap-0.5 overflow-x-auto border-t border-white/10 px-3 py-1.5 lg:hidden">
         {PRIMARY_NAV.map((item) => {
           const active =
             item.href === "/" ? pathname === "/" : pathname?.startsWith(item.href);
@@ -161,7 +162,7 @@ export function TopNav() {
               key={item.href}
               href={item.href}
               className={cn(
-                "rounded px-2.5 py-1 text-[11px] font-medium whitespace-nowrap",
+                "rounded px-2 py-1 text-[11px] font-medium whitespace-nowrap",
                 active ? "bg-[#294765] text-white" : "text-slate-200"
               )}
             >

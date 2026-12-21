@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Award,
@@ -100,6 +100,42 @@ export function StockPickerClient({
   const [preview, setPreview] = useState<ScreenerPreviewOutput>(initialPreview);
   const [drawerIssuer, setDrawerIssuer] = useState<ScoredIssuerOutput | null>(null);
   const [selectedTickers, setSelectedTickers] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!drawerIssuer) return;
+    const scrollY = window.scrollY;
+    const prevBodyStyle = {
+      overflow: document.body.style.overflow,
+      position: document.body.style.position,
+      top: document.body.style.top,
+      left: document.body.style.left,
+      right: document.body.style.right,
+      width: document.body.style.width,
+    };
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    document.body.style.position = "fixed";
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.left = "0";
+    document.body.style.right = "0";
+    document.body.style.width = "100%";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDrawerIssuer(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyStyle.overflow;
+      document.body.style.position = prevBodyStyle.position;
+      document.body.style.top = prevBodyStyle.top;
+      document.body.style.left = prevBodyStyle.left;
+      document.body.style.right = prevBodyStyle.right;
+      document.body.style.width = prevBodyStyle.width;
+      window.removeEventListener("keydown", onKeyDown);
+      window.scrollTo(0, scrollY);
+    };
+  }, [drawerIssuer]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -607,7 +643,7 @@ export function StockPickerClient({
           <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-[#3973B9]" />
           <div>
             <strong>Mode Simulasi Sintetis Aktif (Terisolasi):</strong> Menjalankan mesin scoring 9-pillar asli pada{" "}
-            <strong>12 benchmark sintetis (`SIM*`)</strong> — BUKAN data emiten IDX sungguhan. Perhatikan bahwa{" "}
+            <strong>12 benchmark sintetis (<code className="font-mono">SIM*</code>)</strong> — BUKAN data emiten IDX sungguhan. Perhatikan bahwa{" "}
             <code>SIMX12</code> otomatis masuk tab <em>Ineligible</em> untuk membuktikan <strong>Cohort Isolation</strong>, dan{" "}
             <strong>P5–P95 Winsorization</strong> aktif karena cohort eligible <code>n = {r.eligibleCount} ≥ 10</code>. Klik baris mana pun untuk membuka <strong>Explainability Drawer</strong>.
           </div>
@@ -869,7 +905,7 @@ export function StockPickerClient({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-full max-w-xl flex-col overflow-y-auto bg-white shadow-2xl"
+            className="flex h-full w-full max-w-xl flex-col overflow-y-auto overscroll-contain bg-white shadow-2xl"
           >
             <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[#E2E8F0] bg-white px-5 py-4">
               <div className="flex items-center gap-3">

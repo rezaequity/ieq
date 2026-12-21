@@ -4,8 +4,21 @@ import { getDb } from "@/database";
 import * as schema from "@/database/schema";
 
 export function createAuth(baseURL?: string) {
+  const configuredSecret = process.env.BETTER_AUTH_SECRET?.trim();
+  const isProd = process.env.NODE_ENV === "production";
+  const isLocalHost =
+    !baseURL ||
+    baseURL.includes("localhost") ||
+    baseURL.includes("127.0.0.1");
+
+  if (isProd && !isLocalHost && (!configuredSecret || configuredSecret.length < 32)) {
+    throw new Error(
+      "BETTER_AUTH_SECRET must be set to a cryptographically strong (>=32 char) secret in production."
+    );
+  }
+
   const secret =
-    process.env.BETTER_AUTH_SECRET ||
+    configuredSecret ||
     "dev-only-placeholder-secret-replace-with-32-byte-hex-in-prod";
 
   return betterAuth({

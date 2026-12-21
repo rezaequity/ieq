@@ -43,8 +43,8 @@ const DEFAULT_SHORTCUTS: PaletteItem[] = [
   { id: "q-tlkm", group: "Emiten Populer IDX", href: "/companies/TLKM", title: "TLKM — Telkom Indonesia (Persero) Tbk.", subtitle: "Communication Services · Telecom", ticker: "TLKM", sectorCode: "50", kind: "company" },
   { id: "q-sec-40", group: "Sektor & Driver Utama", href: "/sectors/40", title: "Sektor Financials (GICS 40)", subtitle: "Big 4 Banks & Multifinance", badge: "Sektor", kind: "sector" },
   { id: "q-sec-10", group: "Sektor & Driver Utama", href: "/sectors/10", title: "Sektor Energy (GICS 10)", subtitle: "Coal, Oil & Gas", badge: "Sektor", kind: "sector" },
-  { id: "q-drv-bi", group: "Sektor & Driver Utama", href: "/drivers/BI_RATE", title: "BI-Rate (Bank Indonesia Policy Rate)", subtitle: "Layer 1 · Macro Benchmark", badge: "L1 Driver", kind: "driver" },
-  { id: "q-drv-coal", group: "Sektor & Driver Utama", href: "/drivers/NEWCASTLE_COAL", title: "Newcastle Thermal Coal Benchmark", subtitle: "Layer 1 · Commodity Price", badge: "L1 Driver", kind: "driver" },
+  { id: "q-drv-bi", group: "Sektor & Driver Utama", href: "/drivers/BI_POLICY_RATE", title: "Bank Indonesia Policy Rate (BI-Rate)", subtitle: "Layer 1 · Monetary Policy", badge: "L1 Driver", kind: "driver" },
+  { id: "q-drv-coal", group: "Sektor & Driver Utama", href: "/drivers/NEWCASTLE_COAL_USD", title: "Newcastle Thermal Coal Benchmark", subtitle: "Layer 1 · Commodity Price", badge: "L1 Driver", kind: "driver" },
 ];
 
 export function GlobalSearch() {
@@ -83,12 +83,13 @@ export function GlobalSearch() {
     const trimmed = query.trim();
     if (!trimmed) {
       setResults(null);
+      setLoading(false);
       setActiveIndex(0);
       return;
     }
+    setLoading(true);
     const controller = new AbortController();
     const timer = setTimeout(async () => {
-      setLoading(true);
       try {
         const res = await fetch(`/api/v1/search?q=${encodeURIComponent(trimmed)}&limit=6`, {
           signal: controller.signal,
@@ -212,15 +213,15 @@ export function GlobalSearch() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Buka pencarian global (Ctrl+K)"
-        className="flex h-8 w-full items-center justify-between gap-2 rounded border border-white/20 bg-[#294765]/70 px-2.5 text-[12px] text-slate-200 transition-colors hover:border-white/35 hover:bg-[#294765]"
+        className="flex h-8 w-full items-center justify-center md:justify-between gap-2 rounded border border-white/20 bg-[#294765]/70 px-2 md:px-2.5 text-[12px] text-slate-200 transition-colors hover:border-white/35 hover:bg-[#294765]"
       >
-        <span className="flex items-center gap-2 truncate">
+        <span className="flex min-w-0 items-center gap-2">
           <Search className="h-3.5 w-3.5 shrink-0 text-slate-300" />
           <span className="hidden md:inline truncate text-slate-300">
             Cari ticker, sektor, driver...
           </span>
         </span>
-        <kbd className="hidden md:inline-block rounded border border-white/20 bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-slate-200">
+        <kbd className="hidden md:inline-block shrink-0 whitespace-nowrap rounded border border-white/20 bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-slate-200">
           Ctrl K
         </kbd>
       </button>

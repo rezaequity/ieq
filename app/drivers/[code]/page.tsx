@@ -81,10 +81,10 @@ export default async function DriverDetailPage({
                     <ArrowRight className="h-3.5 w-3.5 text-[#64748B]" />
                     <span>{driver.driverName}</span>
                     <span className="ml-auto text-[11px] text-[#64748B] tabular-nums">
-                      {String(t.direction)} · {String(t.typicalLagQuarters)}Q lag
+                      {String(t.direction ?? "—")} · {t.typicalLagQuarters != null ? `${t.typicalLagQuarters}Q lag` : "lag —"}
                     </span>
                   </div>
-                  <p className="mt-1 text-[#64748B]">{String(t.mechanismDescription)}</p>
+                  {t.mechanismDescription && <p className="mt-1 text-[#64748B]">{String(t.mechanismDescription)}</p>}
                 </div>
               );
             })}
@@ -97,18 +97,18 @@ export default async function DriverDetailPage({
                     <ArrowRight className="h-3.5 w-3.5 text-[#3973B9]" />
                     {t.targetDriverCode ? (
                       <Link href={`/drivers/${String(t.targetDriverCode)}`} className="text-[#3973B9] hover:underline">
-                        {String(t.targetDriverName)}
+                        {String(t.targetDriverName ?? t.targetDriverCode)}
                       </Link>
                     ) : (
                       <span className="text-[#23856D]">
-                        {String(t.targetMetricName ?? t.targetMetricCode)}
+                        {String(t.targetMetricName ?? t.targetMetricCode ?? "—")}
                       </span>
                     )}
                     <span className="ml-auto text-[11px] text-[#64748B] tabular-nums">
-                      {String(t.direction)} · {String(t.typicalLagQuarters)}Q lag
+                      {String(t.direction ?? "—")} · {t.typicalLagQuarters != null ? `${t.typicalLagQuarters}Q lag` : "lag —"}
                     </span>
                   </div>
-                  <p className="mt-1 text-[#64748B]">{String(t.mechanismDescription)}</p>
+                  {t.mechanismDescription && <p className="mt-1 text-[#64748B]">{String(t.mechanismDescription)}</p>}
                 </div>
               );
             })}
