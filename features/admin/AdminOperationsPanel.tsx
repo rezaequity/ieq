@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { CheckCircle2, FileUp, Lock, ShieldCheck, XCircle } from "lucide-react";
+import { CheckCircle2, FileUp, LayoutTemplate, Lock, Save, ShieldCheck, XCircle } from "lucide-react";
+import {
+  MACRO_LAYOUT_OPTIONS,
+  type HomepageMacroLayout,
+} from "@/lib/macro-layout";
 import type { RoleCode } from "@/lib/session";
 
 interface ReviewDto {
@@ -41,15 +45,19 @@ export function AdminOperationsPanel({
   initialRuns,
   initialAuditLogs,
   pendingTickers,
+  initialMacroLayout = "E",
 }: {
   userRole: RoleCode | null;
   initialReviews: ReviewDto[];
   initialRuns: IngestionRunDto[];
   initialAuditLogs: AuditLogDto[];
   pendingTickers: string[];
+  initialMacroLayout?: HomepageMacroLayout;
 }) {
   const [reviews, setReviews] = useState<ReviewDto[]>(initialReviews);
   const [runs, setRuns] = useState<IngestionRunDto[]>(initialRuns);
+  const [macroLayout, setMacroLayout] = useState<HomepageMacroLayout>(initialMacroLayout);
+  const [savedMacroLayout, setSavedMacroLayout] = useState<HomepageMacroLayout>(initialMacroLayout);
   const [ticker, setTicker] = useState(pendingTickers[0] ?? "ASII");
   const [subCode, setSubCode] = useState("20105010");
   const [evidence, setEvidence] = useState("");
@@ -68,9 +76,10 @@ export function AdminOperationsPanel({
           </h2>
         </div>
         <p className="mt-1.5 text-[12px] text-[#64748B]">
-          Upload artefak `.xlsx`/`.csv` ke Cloudflare R2, pengajuan &amp; persetujuan transisi klasifikasi GICS, serta log audit hanya tersedia untuk akun ber-role{" "}
-          <code className="font-mono text-[#172B4D]">researcher</code> atau{" "}
-          <code className="font-mono text-[#172B4D]">admin</code>.
+          Pengaturan tampilan default homepage (Opsi A–F Driver Makro), upload artefak .xlsx/.csv ke Cloudflare R2, pengajuan &amp; persetujuan transisi klasifikasi GICS, serta log audit hanya tersedia untuk akun ber-role{" "}
+          <span className="font-mono font-semibold text-[#172B4D]">researcher</span> atau{" "}
+          <span className="font-mono font-semibold text-[#172B4D]">admin</span>.
+          {" "}(Saat ini default tersimpan: <strong className="text-[#172B4D]">Opsi {savedMacroLayout}</strong>.)
         </p>
         {!userRole && (
           <div className="mt-3">
@@ -174,12 +183,102 @@ export function AdminOperationsPanel({
     }
   }
 
+  async function handleSaveMacroLayout() {
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/v1/admin/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ homepageMacroLayout: macroLayout }),
+      });
+      const json = (await res.json()) as {
+        data?: { homepageMacroLayout: HomepageMacroLayout };
+        error?: { message: string };
+      };
+      if (res.ok && json.data) {
+        setSavedMacroLayout(json.data.homepageMacroLayout);
+        setFeedback(
+          `Tampilan default Driver Makro Homepage berhasil diperbarui ke Opsi ${json.data.homepageMacroLayout} dan dicatat di audit log.`
+        );
+      } else {
+        setFeedback(json.error?.message ?? "Gagal menyimpan pengaturan tampilan homepage.");
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-5">
       {feedback && (
         <div className="rounded border border-[#3973B9]/40 bg-[#F0F6FC] px-4 py-2.5 text-[12px] text-[#172B4D]">
           {feedback}
         </div>
+      )}
+
+      {/* Homepage Macro Drivers Layout Setting (Admin Persisted) */}
+      {userRole === "admin" && (
+        <section className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-[#172B4D]">
+              <LayoutTemplate className="h-4 w-4 text-[#3973B9]" />
+              <h2 className="text-[14px] font-semibold">
+                Pengaturan Tampilan Default Homepage — Driver Makro (Opsi A–F)
+              </h2>
+            </div>
+            <span className="rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#166534]">
+              Aktif Tersimpan: Opsi {savedMacroLayout}
+            </span>
+          </div>
+          <p className="text-[12px] text-[#64748B]">
+            Pilih konsep desain default untuk section &ldquo;Driver Makro Utama &amp; Matriks Transmisi&rdquo; di Homepage. Pengunjung tetap dapat membandingkan Opsi A–F via mode preview, sedangkan pilihan di sini menentukan tampilan awal yang dimuat dari database.
+          </p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {MACRO_LAYOUT_OPTIONS.map((opt) => {
+              const active = macroLayout === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setMacroLayout(opt.id)}
+                  className={`rounded-md border p-3 text-left transition-colors ${
+                    active
+                      ? "border-[#3973B9] bg-[#EFF6FF]"
+                      : "border-[#E2E8F0] bg-white hover:border-[#3973B9]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[12px] font-semibold text-[#172B4D]">{opt.title}</span>
+                    {opt.recommended && (
+                      <span className="rounded bg-[#172B4D] px-1.5 py-0.5 text-[9px] font-semibold uppercase text-white">
+                        Rekomendasi
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[11px] text-[#64748B]">{opt.subtitle}</p>
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex items-center justify-end gap-2 pt-1">
+            <Link
+              href="/"
+              className="rounded border border-[#CBD5E1] px-3 py-1.5 text-[12px] font-medium text-[#172B4D] hover:bg-[#F5F7FA]"
+            >
+              Preview di Homepage
+            </Link>
+            <button
+              type="button"
+              disabled={busy || macroLayout === savedMacroLayout}
+              onClick={handleSaveMacroLayout}
+              className="inline-flex items-center gap-1.5 rounded bg-[#172B4D] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#294765] disabled:opacity-50"
+            >
+              <Save className="h-3.5 w-3.5" />
+              <span>Simpan Default (Opsi {macroLayout})</span>
+            </button>
+          </div>
+        </section>
       )}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">

@@ -7,14 +7,16 @@ import {
   listClassificationReviews,
   listIngestionRuns,
 } from "@/services/admin-service";
+import { getHomepageMacroLayout } from "@/services/settings-service";
 import { getDataQualityDashboard } from "@/services/universe-service";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminDataQualityPage() {
-  const [dashboard, user] = await Promise.all([
+  const [dashboard, user, macroLayout] = await Promise.all([
     getDataQualityDashboard(),
     getServerSessionUser(),
+    getHomepageMacroLayout(),
   ]);
   const { overview, qaLogs, sources, pendingCompanies } = dashboard;
   const [reviews, runs, auditLogs] = await Promise.all([
@@ -32,7 +34,7 @@ export default async function AdminDataQualityPage() {
           Pusat Kualitas Data &amp; Tata Kelola Riset (QA &amp; Governance)
         </h1>
         <p className="mt-1 text-[12px] text-[#64748B]">
-          Status rekonsiliasi universe IDX (85 subset vs 944/945 referensi BEI), antrean konglomerasi pending, log QA (<span className="font-mono">QA-001..QA-016</span>), dan sumber riset Tier 1–2.
+          Status rekonsiliasi penuh 945 emiten BEI ({m.classifiedIssuers} Core GICS · {m.pendingIssuers} peer-ready pending), pengaturan tampilan homepage, log QA (<span className="font-mono">QA-001..QA-017</span>), dan sumber riset Tier 1–2.
         </p>
       </div>
 
@@ -67,13 +69,14 @@ export default async function AdminDataQualityPage() {
         </div>
       </section>
 
-      {/* RBAC Admin Operations: R2 Ingestion Upload, Classification Review & Audit Logs */}
+      {/* RBAC Admin Operations: Homepage Settings, R2 Ingestion Upload, Classification Review & Audit Logs */}
       <AdminOperationsPanel
         userRole={user?.roleCode ?? null}
         initialReviews={reviews}
         initialRuns={runs}
         initialAuditLogs={auditLogs}
         pendingTickers={pendingCompanies.map((p) => p.primaryTicker)}
+        initialMacroLayout={macroLayout}
       />
 
       {/* Pending Conglomerate Queue */}

@@ -400,3 +400,126 @@ export async function getPeerCandidatesBySector(sectorCode: string) {
     .where(eq(companyLatestSnapshots.sectorCode, sectorCode))
     .orderBy(asc(companyLatestSnapshots.primaryTicker));
 }
+
+export interface HomepageMacroDriverDto {
+  driverCode: string;
+  driverName: string;
+  layer: number;
+  category: string;
+  unit: string;
+  frequency: string;
+  description: string | null;
+  observationCount: number;
+  latestDate: string | null;
+  latestValue: number | null;
+  previousDate: string | null;
+  previousValue: number | null;
+}
+
+export interface HomepageSectorDriverDto {
+  id: string;
+  sectorCode: string;
+  sectorName: string;
+  driverCode: string;
+  driverName: string;
+  driverLayer: number;
+  importance: string;
+  impactDirection: string;
+  analyticalNote: string | null;
+  typicalLagQuarters: number | null;
+}
+
+export async function getHomepageMacroShowcaseData() {
+  const [driversRes, transmissionsRes, sectorDriversRes] = await Promise.all([
+    env.DB.prepare(
+      `SELECT
+        d.driver_code AS driverCode,
+        d.driver_name AS driverName,
+        d.layer,
+        d.category,
+        d.unit,
+        d.frequency,
+        d.description,
+        (SELECT COUNT(*) FROM driver_observations o WHERE o.driver_code = d.driver_code AND o.value IS NOT NULL) AS observationCount,
+        (SELECT o.observation_date FROM driver_observations o WHERE o.driver_code = d.driver_code AND o.value IS NOT NULL ORDER BY o.observation_date DESC LIMIT 1) AS latestDate,
+        (SELECT o.value FROM driver_observations o WHERE o.driver_code = d.driver_code AND o.value IS NOT NULL ORDER BY o.observation_date DESC LIMIT 1) AS latestValue,
+        (SELECT o.observation_date FROM driver_observations o WHERE o.driver_code = d.driver_code AND o.value IS NOT NULL ORDER BY o.observation_date DESC LIMIT 1 OFFSET 1) AS previousDate,
+        (SELECT o.value FROM driver_observations o WHERE o.driver_code = d.driver_code AND o.value IS NOT NULL ORDER BY o.observation_date DESC LIMIT 1 OFFSET 1) AS previousValue
+       FROM driver_definitions d
+       ORDER BY d.layer ASC, d.category ASC, d.driver_code ASC`
+    ).all<HomepageMacroDriverDto>(),
+    env.DB.prepare(
+      `SELECT
+        t.id,
+        t.source_driver_code AS sourceDriverCode,
+        sd.driver_name AS sourceDriverName,
+        sd.layer AS sourceLayer,
+        sd.description AS sourceDescription,
+        sd.unit AS sourceUnit,
+        sd.frequency AS sourceFrequency,
+        t.target_driver_code AS targetDriverCode,
+        td.driver_name AS targetDriverName,
+        td.layer AS targetDriverLayer,
+        t.target_metric_code AS targetMetricCode,
+        m.metric_name AS targetMetricName,
+        t.sector_code AS sectorCode,
+        s.name AS sectorName,
+        t.sub_industry_code AS subIndustryCode,
+        t.direction,
+        t.typical_lag_quarters AS typicalLagQuarters,
+        t.mechanism_description AS mechanismDescription,
+        t.confidence_level AS confidenceLevel
+       FROM driver_transmission_relationships t
+       JOIN driver_definitions sd ON sd.driver_code = t.source_driver_code
+       LEFT JOIN driver_definitions td ON td.driver_code = t.target_driver_code
+       LEFT JOIN metric_dictionary m ON m.metric_code = t.target_metric_code
+       LEFT JOIN gics_sectors s ON s.code = t.sector_code
+       ORDER BY sd.layer ASC, t.sector_code ASC, t.id ASC`
+    ).all(),
+    env.DB.prepare(
+      `SELECT
+        sd.id,
+        sd.sector_code AS sectorCode,
+        s.name AS sectorName,
+        sd.driver_code AS driverCode,
+        d.driver_name AS driverName,
+        d.layer AS driverLayer,
+        sd.importance,
+        sd.impact_direction AS impactDirection,
+        sd.analytical_note AS analyticalNote,
+        (SELECT MIN(t.typical_lag_quarters)
+         FROM driver_transmission_relationships t
+         WHERE t.source_driver_code = sd.driver_code AND t.sector_code = sd.sector_code) AS typicalLagQuarters
+       FROM sector_drivers sd
+       JOIN gics_sectors s ON s.code = sd.sector_code
+       JOIN driver_definitions d ON d.driver_code = sd.driver_code
+       ORDER BY sd.sector_code ASC, sd.importance ASC, d.layer ASC`
+    ).all<HomepageSectorDriverDto>(),
+  ]);
+
+  return {
+    drivers: driversRes.results ?? [],
+    transmissions: (transmissionsRes.results ?? []) as Array<{
+      id: string;
+      sourceDriverCode: string;
+      sourceDriverName: string;
+      sourceLayer: number;
+      sourceDescription: string | null;
+      sourceUnit: string | null;
+      sourceFrequency: string | null;
+      targetDriverCode: string | null;
+      targetDriverName: string | null;
+      targetDriverLayer: number | null;
+      targetMetricCode: string | null;
+      targetMetricName: string | null;
+      sectorCode: string | null;
+      sectorName: string | null;
+      subIndustryCode: string | null;
+      direction: string;
+      typicalLagQuarters: number | null;
+      mechanismDescription: string;
+      confidenceLevel: string;
+    }>,
+    sectorDrivers: sectorDriversRes.results ?? [],
+  };
+}
