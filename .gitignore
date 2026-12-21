@@ -1,0 +1,41 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Next.js / Vite / Cloudflare Wrangler build & local state
+.next/
+.vinext/
+.open-next/
+.wrangler/
+.cloudflare/
+worker-configuration.d.ts
+*.tsbuildinfo
+dist/
+out/
+.turbo/
+
+# Local databases & runtime artifacts
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+data/raw/*
+!data/raw/.gitkeep
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

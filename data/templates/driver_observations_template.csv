@@ -1,0 +1,5 @@
+driver_code,observation_date,value,unit,currency_code,data_type,source_id
+# Template only — populate with verified Tier 1/Tier 2 observations (e.g., Bank Indonesia, BPS, ESDM, LME, Bloomberg/Refinitiv).
+# Example format (commented out so template contains zero fabricated observations):
+# BI_POLICY_RATE,2026-11-30,5.75,%,IDR,reported,S001
+# USD_IDR_RATE,2026-11-30,15850,IDR/USD,IDR,reported,S001

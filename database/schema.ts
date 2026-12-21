@@ -1,0 +1,361 @@
+import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+export const roles = sqliteTable("roles", {
+  code: text("code").primaryKey(),
+  description: text("description").notNull(),
+  tierCode: text("tier_code").notNull().default("standard"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const users = sqliteTable("users", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  name: text("name").notNull(),
+  emailVerified: integer("email_verified").notNull().default(0),
+  image: text("image"),
+  roleCode: text("role_code").notNull().default("viewer"),
+  isActive: integer("is_active").notNull().default(1),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const sessions = sqliteTable("sessions", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  token: text("token").notNull().unique(),
+  expiresAt: text("expires_at").notNull(),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const accounts = sqliteTable("accounts", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  providerId: text("provider_id").notNull(),
+  accountId: text("account_id").notNull(),
+  passwordHash: text("password_hash"),
+  accessToken: text("access_token"),
+  refreshToken: text("refresh_token"),
+  expiresAt: text("expires_at"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const researchSources = sqliteTable("research_sources", {
+  sourceId: text("source_id").primaryKey(),
+  sourceName: text("source_name").notNull(),
+  sourceTier: integer("source_tier").notNull(),
+  sourceType: text("source_type").notNull(),
+  publicationDateText: text("publication_date_text"),
+  dateAccessed: text("date_accessed"),
+  informationUsed: text("information_used"),
+  url: text("url"),
+  reliabilityNotes: text("reliability_notes"),
+  isActive: integer("is_active").notNull().default(1),
+});
+
+export const universeControlSnapshots = sqliteTable("universe_control_snapshots", {
+  id: text("id").primaryKey(),
+  cutOffDate: text("cut_off_date").notNull(),
+  workbookIssuerCount: integer("workbook_issuer_count").notNull(),
+  provisionalMappedCount: integer("provisional_mapped_count").notNull(),
+  pendingCount: integer("pending_count").notNull(),
+  highConfidenceCount: integer("high_confidence_count").notNull().default(0),
+  officialGicsCount: integer("official_gics_count").notNull().default(0),
+  idxDirectoryRowCount: integer("idx_directory_row_count"),
+  idxStockSummaryRowCount: integer("idx_stock_summary_row_count"),
+  secondaryCsvRowCount: integer("secondary_csv_row_count"),
+  reconciliationStatus: text("reconciliation_status").notNull(),
+  coverageStatus: text("coverage_status").notNull(),
+  notes: text("notes"),
+});
+
+export const gicsTaxonomyVersions = sqliteTable("gics_taxonomy_versions", {
+  versionCode: text("version_code").primaryKey(),
+  label: text("label").notNull(),
+  effectiveDate: text("effective_date"),
+  methodologyDate: text("methodology_date"),
+  status: text("status").notNull(),
+  isActive: integer("is_active").notNull().default(0),
+  sourceId: text("source_id"),
+  notes: text("notes"),
+});
+
+export const gicsSectors = sqliteTable("gics_sectors", {
+  code: text("code").primaryKey(),
+  versionCode: text("version_code").notNull(),
+  name: text("name").notNull(),
+  definition: text("definition"),
+  idxMarketNotes: text("idx_market_notes"),
+});
+
+export const gicsIndustryGroups = sqliteTable("gics_industry_groups", {
+  code: text("code").primaryKey(),
+  sectorCode: text("sector_code").notNull(),
+  versionCode: text("version_code").notNull(),
+  name: text("name").notNull(),
+  definition: text("definition"),
+});
+
+export const gicsIndustries = sqliteTable("gics_industries", {
+  code: text("code").primaryKey(),
+  industryGroupCode: text("industry_group_code").notNull(),
+  sectorCode: text("sector_code").notNull(),
+  versionCode: text("version_code").notNull(),
+  name: text("name").notNull(),
+  definition: text("definition"),
+});
+
+export const gicsSubIndustries = sqliteTable("gics_sub_industries", {
+  code: text("code").primaryKey(),
+  industryCode: text("industry_code").notNull(),
+  industryGroupCode: text("industry_group_code").notNull(),
+  sectorCode: text("sector_code").notNull(),
+  versionCode: text("version_code").notNull(),
+  name: text("name").notNull(),
+  definition: text("definition"),
+  accountingArchetype: text("accounting_archetype").notNull().default("non_financial"),
+  effectiveStatus: text("effective_status"),
+});
+
+export const companies = sqliteTable("companies", {
+  id: text("id").primaryKey(),
+  primaryTicker: text("primary_ticker").notNull().unique(),
+  officialName: text("official_name").notNull(),
+  legalEntityKey: text("legal_entity_key"),
+  listingBoard: text("listing_board"),
+  listingDate: text("listing_date"),
+  listingStatus: text("listing_status").notNull(),
+  listingStatusNote: text("listing_status_note"),
+  parentGroup: text("parent_group"),
+  officialWebsite: text("official_website"),
+  mainBusinessLocation: text("main_business_location"),
+  reportingCurrency: text("reporting_currency").notNull().default("IDR"),
+  isOperatingEquity: integer("is_operating_equity").notNull().default(1),
+  isSynthetic: integer("is_synthetic").notNull().default(0),
+});
+
+export const companyProfiles = sqliteTable("company_profiles", {
+  companyId: text("company_id").primaryKey(),
+  principalBusinessActivity: text("principal_business_activity"),
+  mainProductsServices: text("main_products_services"),
+  operatingSegmentsSummary: text("operating_segments_summary"),
+  businessModelSummary: text("business_model_summary"),
+  pricingMechanism: text("pricing_mechanism"),
+  costStructureSummary: text("cost_structure_summary"),
+  competitiveAdvantages: text("competitive_advantages"),
+  materialRisks: text("material_risks"),
+  latestFinancialPeriodText: text("latest_financial_period_text"),
+  fiscalYearUsed: text("fiscal_year_used"),
+  latestInterimPeriod: text("latest_interim_period"),
+});
+
+export const companyClassifications = sqliteTable("company_classifications", {
+  id: text("id").primaryKey(),
+  companyId: text("company_id").notNull(),
+  versionCode: text("version_code").notNull(),
+  subIndustryCode: text("sub_industry_code"),
+  isPrimary: integer("is_primary").notNull().default(1),
+  classificationStatus: text("classification_status").notNull(),
+  confidenceLevel: text("confidence_level").notNull(),
+  isOfficialGics: integer("is_official_gics").notNull().default(0),
+  officialGicsNote: text("official_gics_note"),
+  financialEvidenceStatus: text("financial_evidence_status"),
+  specialCaseFlag: integer("special_case_flag").notNull().default(0),
+  specialCaseNote: text("special_case_note"),
+  rationale: text("rationale"),
+  reviewStatus: text("review_status"),
+  analystNotes: text("analyst_notes"),
+  sourceName: text("source_name"),
+  sourceUrl: text("source_url"),
+  dateAccessed: text("date_accessed"),
+  effectiveFrom: text("effective_from").notNull(),
+  effectiveTo: text("effective_to"),
+});
+
+export const companyLatestSnapshots = sqliteTable("company_latest_snapshots", {
+  companyId: text("company_id").primaryKey(),
+  primaryTicker: text("primary_ticker").notNull().unique(),
+  officialName: text("official_name").notNull(),
+  sectorCode: text("sector_code"),
+  sectorName: text("sector_name"),
+  industryGroupCode: text("industry_group_code"),
+  industryCode: text("industry_code"),
+  subIndustryCode: text("sub_industry_code"),
+  subIndustryName: text("sub_industry_name"),
+  accountingArchetype: text("accounting_archetype").notNull().default("non_financial"),
+  classificationStatus: text("classification_status").notNull(),
+  confidenceLevel: text("confidence_level").notNull(),
+  isOfficialGics: integer("is_official_gics").notNull().default(0),
+  specialCaseFlag: integer("special_case_flag").notNull().default(0),
+  reviewStatus: text("review_status"),
+  listingBoard: text("listing_board"),
+  listingStatus: text("listing_status").notNull(),
+  latestPeriodLabel: text("latest_period_label"),
+  reportingCurrency: text("reporting_currency").notNull().default("IDR"),
+  marketCapIdrBn: real("market_cap_idr_bn"),
+  closePriceIdr: real("close_price_idr"),
+  revenueIdrBn: real("revenue_idr_bn"),
+  ebitdaIdrBn: real("ebitda_idr_bn"),
+  netIncomeIdrBn: real("net_income_idr_bn"),
+  revGrowthPct: real("rev_growth_pct"),
+  ebitdaMarginPct: real("ebitda_margin_pct"),
+  roePct: real("roe_pct"),
+  roicPct: real("roic_pct"),
+  derX: real("der_x"),
+  peX: real("pe_x"),
+  pbX: real("pb_x"),
+  evEbitdaX: real("ev_ebitda_x"),
+  fcfYieldPct: real("fcf_yield_pct"),
+  hasFinancials: integer("has_financials").notNull().default(0),
+  hasSegments: integer("has_segments").notNull().default(0),
+  hasOperatingKpis: integer("has_operating_kpis").notNull().default(0),
+  dataCompletenessPct: real("data_completeness_pct").notNull().default(0),
+  refreshedAt: text("refreshed_at").notNull(),
+});
+
+export const industryProfiles = sqliteTable("industry_profiles", {
+  id: text("id").primaryKey(),
+  subIndustryCode: text("sub_industry_code").unique(),
+  industryCode: text("industry_code"),
+  indonesianPrincipalActivities: text("indonesian_principal_activities"),
+  keyIndustryDrivers: text("key_industry_drivers"),
+  relevantOperatingKpis: text("relevant_operating_kpis"),
+  typicalFinancialMetrics: text("typical_financial_metrics"),
+  peerDifferentiationNotes: text("peer_differentiation_notes"),
+  coverageLimitation: text("coverage_limitation"),
+  supplyDemandSummary: text("supply_demand_summary"),
+  costStructureSummary: text("cost_structure_summary"),
+  regulatorySummary: text("regulatory_summary"),
+  sourceId: text("source_id"),
+});
+
+export const dataQualityLogs = sqliteTable("data_quality_logs", {
+  id: text("id").primaryKey(),
+  qaCode: text("qa_code").unique(),
+  category: text("category").notNull(),
+  entityScope: text("entity_scope").notNull(),
+  companyId: text("company_id"),
+  issueObservation: text("issue_observation").notNull(),
+  treatmentImpact: text("treatment_impact"),
+  requiredAction: text("required_action"),
+  priority: text("priority").notNull(),
+  status: text("status").notNull(),
+  sourceReference: text("source_reference"),
+});
+
+export const driverDefinitions = sqliteTable("driver_definitions", {
+  driverCode: text("driver_code").primaryKey(),
+  driverName: text("driver_name").notNull(),
+  layer: integer("layer").notNull(),
+  category: text("category").notNull(),
+  unit: text("unit").notNull(),
+  frequency: text("frequency").notNull(),
+  description: text("description"),
+  sourceId: text("source_id"),
+});
+
+export const driverObservations = sqliteTable("driver_observations", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  driverCode: text("driver_code").notNull(),
+  observationDate: text("observation_date").notNull(),
+  value: real("value"),
+  unit: text("unit").notNull(),
+  currencyCode: text("currency_code"),
+  dataType: text("data_type").notNull().default("reported"),
+  sourceId: text("source_id"),
+  collectedAt: text("collected_at").notNull(),
+});
+
+export const sectorDrivers = sqliteTable("sector_drivers", {
+  id: text("id").primaryKey(),
+  sectorCode: text("sector_code").notNull(),
+  driverCode: text("driver_code").notNull(),
+  importance: text("importance").notNull().default("primary"),
+  impactDirection: text("impact_direction").notNull().default("mixed"),
+  analyticalNote: text("analytical_note"),
+});
+
+export const industryDrivers = sqliteTable("industry_drivers", {
+  id: text("id").primaryKey(),
+  subIndustryCode: text("sub_industry_code").notNull(),
+  driverCode: text("driver_code").notNull(),
+  importance: text("importance").notNull().default("primary"),
+  impactDirection: text("impact_direction").notNull().default("mixed"),
+  kpiLinkMetricCode: text("kpi_link_metric_code"),
+  analyticalNote: text("analytical_note"),
+});
+
+export const companyDriverExposures = sqliteTable("company_driver_exposures", {
+  id: text("id").primaryKey(),
+  companyId: text("company_id").notNull(),
+  segmentId: text("segment_id"),
+  driverCode: text("driver_code").notNull(),
+  direction: text("direction").notNull(),
+  lagQuarters: integer("lag_quarters").notNull().default(0),
+  sensitivityScore: real("sensitivity_score"),
+  sensitivityUnit: text("sensitivity_unit"),
+  confidenceLevel: text("confidence_level").notNull().default("medium"),
+  evidenceNote: text("evidence_note"),
+  sourceId: text("source_id"),
+});
+
+export const driverTransmissionRelationships = sqliteTable("driver_transmission_relationships", {
+  id: text("id").primaryKey(),
+  sourceDriverCode: text("source_driver_code").notNull(),
+  targetDriverCode: text("target_driver_code"),
+  targetMetricCode: text("target_metric_code"),
+  sectorCode: text("sector_code"),
+  subIndustryCode: text("sub_industry_code"),
+  direction: text("direction").notNull(),
+  typicalLagQuarters: integer("typical_lag_quarters").notNull().default(0),
+  mechanismDescription: text("mechanism_description").notNull(),
+  confidenceLevel: text("confidence_level").notNull().default("medium"),
+  sourceId: text("source_id"),
+});
+
+export const catalysts = sqliteTable("catalysts", {
+  id: text("id").primaryKey(),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  expectedTimeframe: text("expected_timeframe"),
+  impactDirection: text("impact_direction").notNull().default("positive"),
+  probabilityLevel: text("probability_level").notNull().default("medium"),
+  status: text("status").notNull().default("active"),
+  sourceId: text("source_id"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const risks = sqliteTable("risks", {
+  id: text("id").primaryKey(),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
+  riskCategory: text("risk_category").notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  severity: text("severity").notNull().default("medium"),
+  mitigantNote: text("mitigant_note"),
+  sourceId: text("source_id"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const peerGroups = sqliteTable("peer_groups", {
+  id: text("id").primaryKey(),
+  userId: text("user_id"),
+  name: text("name").notNull(),
+  description: text("description"),
+  subIndustryCode: text("sub_industry_code"),
+  isSystem: integer("is_system").notNull().default(0),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const peerGroupMembers = sqliteTable("peer_group_members", {
+  peerGroupId: text("peer_group_id").notNull(),
+  companyId: text("company_id").notNull(),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
