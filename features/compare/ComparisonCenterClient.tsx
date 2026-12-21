@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Download, Plus, Scale, X } from "lucide-react";
 import { ComparisonBarChart } from "@/components/charts/ComparisonBarChart";
+import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import type { ComparisonResponse, ComparisonRow } from "@/services/comparison-service";
 
 interface DirectoryProps {
@@ -456,9 +457,19 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
               </th>
               {comparison.entities.map((ent) => (
                 <th key={ent.id} className="min-w-[140px] px-3 py-3 text-right align-top">
-                  <Link href={ent.href} className="font-semibold text-[#172B4D] hover:text-[#3973B9] hover:underline">
-                    {ent.code}
-                  </Link>
+                  <div className="flex items-center justify-end gap-1.5">
+                    {comparison.dimension === "company" && (
+                      <CompanyLogo
+                        ticker={ent.code}
+                        name={ent.name}
+                        sectorCode={ent.sectorCode}
+                        size="xs"
+                      />
+                    )}
+                    <Link href={ent.href} className="font-semibold text-[#172B4D] hover:text-[#3973B9] hover:underline">
+                      {ent.code}
+                    </Link>
+                  </div>
                   <div className="truncate max-w-[160px] ml-auto text-[10px] font-normal text-[#64748B]">
                     {ent.name}
                   </div>

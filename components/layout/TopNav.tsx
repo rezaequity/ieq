@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Briefcase } from "lucide-react";
 import { GlobalSearch } from "@/components/search/GlobalSearch";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { cn } from "@/lib/utils";
 
 const PRIMARY_NAV = [
@@ -23,9 +24,7 @@ export function TopNav() {
       <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-4 px-4 lg:px-6">
         <div className="flex min-w-0 items-center gap-6">
           <Link href="/" className="flex shrink-0 items-center gap-2.5">
-            <div className="flex h-7 w-7 items-center justify-center rounded bg-[#3973B9] text-[12px] font-bold tracking-tight text-white">
-              IEQ
-            </div>
+            <BrandLogo size={28} />
             <div className="leading-tight">
               <div className="text-[13px] font-semibold tracking-tight text-white">
                 Indonesia Equity Intelligence

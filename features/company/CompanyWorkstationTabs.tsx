@@ -9,6 +9,7 @@ import {
   ConfidenceBadge,
   PriorityBadge,
 } from "@/components/ui/Badges";
+import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import type { ArchetypeMetricPolicy } from "@/lib/archetypes";
 import {
   formatNullableMultiple,
@@ -182,25 +183,33 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
       <section className="rounded-md border border-[#E2E8F0] bg-white">
         <div className="p-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded bg-[#172B4D] px-2 py-0.5 font-mono text-[13px] font-bold text-white">
-                  IDX:{company.primaryTicker}
-                </span>
-                <h1 className="text-[20px] font-semibold text-[#172B4D]">{company.officialName}</h1>
-              </div>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <ClassificationStatusBadge status={classification?.classificationStatus ?? "pending"} />
-                <ConfidenceBadge confidence={classification?.confidenceLevel ?? "pending"} />
-                <ArchetypeBadge archetype={snapshot?.accountingArchetype ?? "non_financial"} />
-                <span className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-0.5 font-mono text-[11px] text-[#64748B]">
-                  Rep. Currency: {company.reportingCurrency}
-                </span>
-                {classification?.specialCaseFlag === 1 && (
-                  <span className="rounded border border-[#C65353]/30 bg-[#C65353]/10 px-2 py-0.5 text-[11px] font-medium text-[#A83838]">
-                    Special Case / Conglomerate
+            <div className="flex items-start gap-3.5">
+              <CompanyLogo
+                ticker={company.primaryTicker}
+                name={company.officialName}
+                sectorCode={snapshot?.sectorCode}
+                size="lg"
+              />
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded bg-[#172B4D] px-2 py-0.5 font-mono text-[13px] font-bold text-white">
+                    IDX:{company.primaryTicker}
                   </span>
-                )}
+                  <h1 className="text-[20px] font-semibold text-[#172B4D]">{company.officialName}</h1>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <ClassificationStatusBadge status={classification?.classificationStatus ?? "pending"} />
+                  <ConfidenceBadge confidence={classification?.confidenceLevel ?? "pending"} />
+                  <ArchetypeBadge archetype={snapshot?.accountingArchetype ?? "non_financial"} />
+                  <span className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-0.5 font-mono text-[11px] text-[#64748B]">
+                    Rep. Currency: {company.reportingCurrency}
+                  </span>
+                  {classification?.specialCaseFlag === 1 && (
+                    <span className="rounded border border-[#C65353]/30 bg-[#C65353]/10 px-2 py-0.5 text-[11px] font-medium text-[#A83838]">
+                      Special Case / Conglomerate
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
 

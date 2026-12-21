@@ -8,6 +8,7 @@ import {
   ClassificationStatusBadge,
   ConfidenceBadge,
 } from "@/components/ui/Badges";
+import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { formatNullableNumber, formatNullablePercent } from "@/lib/utils";
 
 export interface CompanySnapshotRow {
@@ -299,8 +300,17 @@ export function IssuerDirectoryClient({
             {rows.map((r) => (
               <tr key={r.companyId} className="hover:bg-[#F5F7FA]/80">
                 <td className="px-3 py-2 font-semibold text-[#172B4D] whitespace-nowrap">
-                  <Link href={`/companies/${r.primaryTicker}`} className="hover:text-[#3973B9] hover:underline">
-                    {r.primaryTicker}
+                  <Link
+                    href={`/companies/${r.primaryTicker}`}
+                    className="inline-flex items-center gap-2 hover:text-[#3973B9]"
+                  >
+                    <CompanyLogo
+                      ticker={r.primaryTicker}
+                      name={r.officialName}
+                      sectorCode={r.sectorCode}
+                      size="sm"
+                    />
+                    <span className="font-mono hover:underline">{r.primaryTicker}</span>
                   </Link>
                 </td>
                 <td className="px-3 py-2 max-w-[230px] truncate">

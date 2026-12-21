@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowRight, Search } from "lucide-react";
+import { CompanyLogo } from "@/components/ui/CompanyLogo";
 
 export interface HomeTickerRow {
   primaryTicker: string;
@@ -209,12 +210,18 @@ export function QuickTickerHubClient({
             ) : (
               visibleRows.map((c) => (
                 <tr key={c.primaryTicker} className="transition-colors hover:bg-[#F5F7FA]">
-                  <td className="px-4 py-2.5 font-mono text-[12px] font-bold text-[#172B4D]">
+                  <td className="px-4 py-2.5 whitespace-nowrap">
                     <Link
                       href={`/companies/${c.primaryTicker}`}
-                      className="hover:text-[#3973B9] hover:underline"
+                      className="inline-flex items-center gap-2.5 font-mono text-[12px] font-bold text-[#172B4D] hover:text-[#3973B9]"
                     >
-                      {c.primaryTicker}
+                      <CompanyLogo
+                        ticker={c.primaryTicker}
+                        name={c.officialName}
+                        sectorCode={c.sectorCode}
+                        size="sm"
+                      />
+                      <span className="hover:underline">{c.primaryTicker}</span>
                     </Link>
                   </td>
                   <td className="max-w-[230px] truncate px-3 py-2.5 text-[#17202D]" title={c.officialName}>

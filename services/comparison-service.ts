@@ -44,6 +44,7 @@ export interface ComparisonEntityHeader {
   code: string;
   name: string;
   subtitle: string;
+  sectorCode?: string | null;
   archetype?: string;
   classificationStatus?: string;
   confidenceLevel?: string;
@@ -266,6 +267,7 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
       code: c.primaryTicker,
       name: c.officialName,
       subtitle: c.subIndustryName ?? c.sectorName ?? "Pending Classification",
+      sectorCode: c.sectorCode,
       archetype: c.accountingArchetype,
       classificationStatus: c.classificationStatus,
       confidenceLevel: c.confidenceLevel,

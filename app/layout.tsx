@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { TopNav } from "@/components/layout/TopNav";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 
 export const metadata: Metadata = {
   title: "Indonesia Equity Intelligence — Discover. Analyze. Compare. Select.",
@@ -24,9 +25,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main className="mx-auto max-w-[1440px] px-4 py-6 lg:px-6">{children}</main>
         <footer className="mt-10 border-t border-[#E2E8F0] bg-white">
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-4 text-[11px] text-[#64748B] lg:px-6">
-            <div>
-              <strong className="font-semibold text-[#172B4D]">Indonesia Equity Intelligence</strong>{" "}
-              · GICS Taxonomy Apr-2026 / Oct-2026 (11 Sectors / 25 Industry Groups / 74 Industries / 163 Sub-Industries)
+            <div className="flex items-center gap-2">
+              <BrandLogo size={18} />
+              <span>
+                <strong className="font-semibold text-[#172B4D]">Indonesia Equity Intelligence</strong>{" "}
+                · GICS Taxonomy Apr-2026 / Oct-2026 (11 Sectors / 25 Industry Groups / 74 Industries / 163 Sub-Industries)
+              </span>
             </div>
             <div>
               Decision-support research platform only. Provisional GICS mappings are analyst-derived, not official MSCI/S&amp;P assignments.
