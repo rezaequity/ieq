@@ -1,10 +1,13 @@
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { CompanyWorkstationTabs } from "@/features/company/CompanyWorkstationTabs";
+import { getSessionUser, hasRole } from "@/lib/session";
 import {
   getCompanyDriversAndBusiness,
   getCompanyFinancials,
 } from "@/services/company-intelligence-service";
+import { getCompanyResearchWorkspaceData } from "@/services/company-research-service";
 import { getCompanyDetail } from "@/services/universe-service";
 
 export const dynamic = "force-dynamic";
@@ -15,15 +18,23 @@ export default async function CompanyDetailPage({
   params: Promise<{ ticker: string }>;
 }) {
   const { ticker } = await params;
-  const [detail, financials, driversData] = await Promise.all([
+  const reqHeaders = await headers();
+  const fakeReq = new Request("http://localhost/companies", {
+    headers: { cookie: reqHeaders.get("cookie") ?? "" },
+  });
+
+  const [detail, financials, driversData, researchData, sessionUser] = await Promise.all([
     getCompanyDetail(ticker),
     getCompanyFinancials(ticker, { frequency: "annual", currency: "reported" }),
     getCompanyDriversAndBusiness(ticker),
+    getCompanyResearchWorkspaceData(ticker),
+    getSessionUser(fakeReq),
   ]);
 
-  if (!detail || !financials || !driversData) notFound();
+  if (!detail || !financials || !driversData || !researchData) notFound();
 
   const { company, profile, snapshot, classification, industryProfile, peers } = detail;
+  const canEdit = Boolean(sessionUser && hasRole(sessionUser, ["researcher", "admin"]));
 
   return (
     <div className="space-y-4">
@@ -55,6 +66,8 @@ export default async function CompanyDetailPage({
         peers={peers}
         financials={financials}
         driversData={driversData}
+        researchData={researchData}
+        canEdit={canEdit}
       />
     </div>
   );

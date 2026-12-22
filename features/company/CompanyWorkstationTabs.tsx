@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Lock } from "lucide-react";
+import { ArrowRight, Database, Lock } from "lucide-react";
 import {
   ArchetypeBadge,
   ClassificationStatusBadge,
@@ -22,12 +22,17 @@ import type {
   FinancialRatioCell,
 } from "@/services/company-intelligence-service";
 import { ValuationWorkbench } from "@/features/company/ValuationWorkbench";
+import {
+  SectorBusinessAssetsPanel,
+  type CompanyResearchWorkspacePayload,
+} from "@/features/company/SectorBusinessAssetsPanel";
+import { CompanyResearchManagerModal } from "@/features/company/CompanyResearchManagerModal";
 
 type TabId = "overview" | "segments" | "drivers" | "financials" | "valuation" | "thesis";
 
 const TABS: Array<{ id: TabId; label: string }> = [
   { id: "overview", label: "Overview" },
-  { id: "segments", label: "Business & Segments" },
+  { id: "segments", label: "Business & Assets" },
   { id: "drivers", label: "Drivers & Transmission" },
   { id: "financials", label: "Financials & Ratios" },
   { id: "valuation", label: "Valuation" },
@@ -138,6 +143,8 @@ export interface CompanyWorkstationProps {
     catalysts: Array<{ id: string; title: string; description: string | null }>;
     risks: Array<{ id: string; title: string; description: string | null; severity: string }>;
   };
+  researchData: CompanyResearchWorkspacePayload;
+  canEdit?: boolean;
 }
 
 function formatRatioValue(value: number | null, valueFormat: string): string {
@@ -148,14 +155,34 @@ function formatRatioValue(value: number | null, valueFormat: string): string {
 }
 
 export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
-  const { company, profile, snapshot, classification, industryProfile, peers, financials, driversData } =
-    props;
+  const {
+    company,
+    profile,
+    snapshot,
+    classification,
+    industryProfile,
+    peers,
+    financials,
+    driversData,
+    researchData,
+    canEdit = false,
+  } = props;
 
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [frequency, setFrequency] = useState<"annual" | "quarterly" | "ttm">("annual");
   const [currency, setCurrency] = useState<"reported" | "IDR" | "USD">("reported");
   const [liveFinancials, setLiveFinancials] = useState(financials);
+  const [liveResearch, setLiveResearch] = useState<CompanyResearchWorkspacePayload>(researchData);
+  const [managerTab, setManagerTab] = useState<"assets" | "permits" | "products" | "kpis" | "import" | null>(null);
   const [loadingFin, setLoadingFin] = useState(false);
+
+  const reloadResearch = async () => {
+    const res = await fetch(`/api/v1/companies/${encodeURIComponent(company.primaryTicker)}/research`);
+    if (res.ok) {
+      const json = (await res.json()) as { data: CompanyResearchWorkspacePayload };
+      setLiveResearch(json.data);
+    }
+  };
 
   const reloadFinancials = async (
     nextFreq: "annual" | "quarterly" | "ttm",
@@ -227,6 +254,16 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
                 </div>
               </div>
               <div className="flex flex-col gap-1.5">
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => setManagerTab("assets")}
+                    className="inline-flex items-center justify-center gap-1.5 rounded bg-[#23856D] px-3 py-1.5 text-center text-[11px] font-semibold text-white hover:bg-[#1B6B57]"
+                  >
+                    <Database className="h-3.5 w-3.5" />
+                    Kelola Data
+                  </button>
+                )}
                 <Link
                   href={`/compare?mode=company&tickers=${encodeURIComponent(
                     [company.primaryTicker, ...peers.slice(0, 3).map((p) => p.primaryTicker)].join(",")
@@ -451,9 +488,16 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
         </div>
       )}
 
-      {/* TAB 2: BUSINESS & SEGMENTS */}
+      {/* TAB 2: BUSINESS & ASSETS (11-Sector Adaptive Workstation + Operating Segments) */}
       {activeTab === "segments" && (
         <div className="space-y-4">
+          <SectorBusinessAssetsPanel
+            ticker={company.primaryTicker}
+            data={liveResearch}
+            canEdit={canEdit}
+            onOpenManager={(t) => setManagerTab(t)}
+            onRefresh={reloadResearch}
+          />
           <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
             <h2 className="text-[14px] font-semibold text-[#172B4D]">
               Operating Segments &amp; Revenue/Profit Contribution
@@ -870,6 +914,29 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
             </div>
           </section>
         </div>
+      )}
+
+      {managerTab && canEdit && (
+        <CompanyResearchManagerModal
+          ticker={company.primaryTicker}
+          companyName={company.officialName}
+          primaryModule={liveResearch.primaryModule}
+          initialTab={managerTab}
+          existingAssets={liveResearch.assets.map((a) => ({
+            id: a.id,
+            assetCode: a.assetCode,
+            assetName: a.assetName,
+            version: a.version,
+          }))}
+          existingProducts={liveResearch.products.map((p) => ({
+            id: p.id,
+            productCode: p.productCode,
+            productName: p.productName,
+            version: p.version,
+          }))}
+          onClose={() => setManagerTab(null)}
+          onSaved={reloadResearch}
+        />
       )}
     </div>
   );
