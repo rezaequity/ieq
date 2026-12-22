@@ -100,7 +100,10 @@ export function parseCsvMatrix(csvText: string): string[][] {
  * Pure TypeScript ZIP + OOXML (.xlsx) parser using Web-standard DecompressionStream('deflate-raw').
  * Parses the first worksheet and sharedStrings.xml cleanly.
  */
-export async function parseXlsxMatrix(input: ArrayBuffer | Uint8Array): Promise<string[][]> {
+export async function parseXlsxMatrix(
+  input: ArrayBuffer | Uint8Array,
+  sheetNumber = 1
+): Promise<string[][]> {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   const files = await unzipEntries(bytes);
 
@@ -123,8 +126,9 @@ export async function parseXlsxMatrix(input: ArrayBuffer | Uint8Array): Promise<
     }
   }
 
-  // Locate first worksheet XML
-  let sheetBytes = files.get("xl/worksheets/sheet1.xml");
+  // Locate requested worksheet XML (defaults to sheet1.xml)
+  const targetSheetPath = `xl/worksheets/sheet${sheetNumber}.xml`;
+  let sheetBytes = files.get(targetSheetPath) ?? files.get("xl/worksheets/sheet1.xml");
   if (!sheetBytes) {
     for (const [name, content] of files.entries()) {
       if (/^xl\/worksheets\/sheet\d+\.xml$/i.test(name)) {

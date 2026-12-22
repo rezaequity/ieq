@@ -8,6 +8,7 @@ import {
   Download,
   FileSpreadsheet,
   Plus,
+  RefreshCw,
   Trash2,
   Upload,
   X,
@@ -29,7 +30,7 @@ import type {
 } from "@/services/driver-service";
 
 interface DriverDataManagerModalProps {
-  initialTab?: "master" | "observations" | "curation";
+  initialTab?: "master" | "observations" | "curation" | "autosync";
   initialDriverCode?: string;
   initialSectorCode?: string;
   isAdmin: boolean;
@@ -87,9 +88,47 @@ export function DriverDataManagerModal({
   onClose,
   onSaved,
 }: DriverDataManagerModalProps) {
-  const [activeTab, setActiveTab] = useState<"master" | "observations" | "curation">(initialTab);
+  const [activeTab, setActiveTab] = useState<"master" | "observations" | "curation" | "autosync">(initialTab);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [syncResults, setSyncResults] = useState<
+    Array<{
+      provider: string;
+      label: string;
+      status: string;
+      seriesSynced: number;
+      insertedRows: number;
+      revisedRows: number;
+      skippedRows: number;
+      message: string;
+    }>
+  >([]);
+
+  async function handleRunProviderSync(provider: "all" | "frankfurter_fx" | "worldbank_macro" | "worldbank_commodities") {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/v1/admin/drivers/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider }),
+      });
+      const json = (await res.json()) as {
+        data?: { summaryText: string; results: typeof syncResults };
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.data) {
+        setError(json.error?.message || "Auto-Sync gagal dijalankan.");
+        return;
+      }
+      setSyncResults(json.data.results);
+      onSaved(json.data.summaryText);
+    } catch {
+      setError("Kesalahan jaringan saat menjalankan Auto-Sync.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   // ---- TAB 1: MASTER VARIABLE ----
   const initialMaster =
@@ -481,13 +520,14 @@ export function DriverDataManagerModal({
           </button>
         </div>
 
-        {/* 3 Editor Area Tabs */}
+        {/* 4 Editor Area Tabs */}
         <div className="flex flex-wrap gap-1 border-b border-[#E2E8F0] bg-[#F8FAFC] px-5 py-2">
           {(
             [
               { id: "master", label: `1. Master Variabel (${drivers.length})` },
               { id: "observations", label: "2. Observasi & Import Massal" },
               { id: "curation", label: `3. Kurasi Hubungan Sektor (${sectorLinks.length})` },
+              { id: "autosync", label: "4. Auto-Sync Resmi (21 Seri)" },
             ] as const
           ).map((t) => (
             <button
@@ -1150,6 +1190,87 @@ export function DriverDataManagerModal({
                 </button>
               </div>
             </form>
+          )}
+
+          {/* TAB 4: AUTO-SYNC OFFICIAL SOURCES */}
+          {activeTab === "autosync" && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#23856D]/30 bg-[#ECFDF5] p-4">
+                <div>
+                  <h3 className="text-[14px] font-semibold text-[#166534]">
+                    Sinkronisasi Otomatis Sumber Resmi (Tanpa API Key Berbayar)
+                  </h3>
+                  <p className="mt-0.5 text-[11px] text-[#166534]/90">
+                    Menarik data aktual langsung dari ECB/Frankfurter FX, World Bank Open Data (Indonesia), dan World Bank Commodity Pink Sheet (15 komoditas global) melalui pipeline validasi &amp; revisi permanen.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handleRunProviderSync("all")}
+                  className="inline-flex items-center gap-1.5 rounded bg-[#23856D] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#1B6B57] disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} />
+                  {busy ? "Menarik Data Aktual..." : "Sync Semua Sekarang (21 Seri)"}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                {[
+                  {
+                    id: "frankfurter_fx" as const,
+                    title: "ECB / Frankfurter Official FX",
+                    desc: "Kurs USD/IDR resmi harian & akhir bulan (2021–terbaru).",
+                    count: "1 seri (USD_IDR_RATE)",
+                  },
+                  {
+                    id: "worldbank_macro" as const,
+                    title: "World Bank Open Data (IDN)",
+                    desc: "PDB Riil, Inflasi IHK, M2, Penetrasi Internet, Demografi 65+.",
+                    count: "5 seri makro Indonesia",
+                  },
+                  {
+                    id: "worldbank_commodities" as const,
+                    title: "World Bank Commodity Pink Sheet",
+                    desc: "Brent, WTI, Newcastle Coal, LNG, Nickel, Copper, Gold, Tin, CPO, Wheat, Corn, Soymeal, Sugar, Cocoa, Coffee.",
+                    count: "15 seri komoditas (2021–terbaru)",
+                  },
+                ].map((p) => (
+                  <div
+                    key={p.id}
+                    className="flex flex-col justify-between rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5"
+                  >
+                    <div>
+                      <div className="text-[13px] font-semibold text-[#172B4D]">{p.title}</div>
+                      <div className="mt-1 text-[11px] text-[#475569]">{p.desc}</div>
+                      <div className="mt-2 font-mono text-[10px] font-semibold text-[#3973B9]">{p.count}</div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => handleRunProviderSync(p.id)}
+                      className="mt-3 inline-flex items-center justify-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#172B4D] hover:border-[#3973B9] hover:bg-[#EBF2FA] disabled:opacity-50"
+                    >
+                      <RefreshCw className="h-3 w-3" /> Sync Provider Ini
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              {syncResults.length > 0 && (
+                <div className="space-y-1.5 rounded border border-[#E2E8F0] p-3 text-[11px]">
+                  <div className="font-semibold text-[#172B4D]">Hasil Sinkronisasi Terakhir:</div>
+                  {syncResults.map((r) => (
+                    <div key={r.provider} className="flex items-center justify-between border-t border-[#F1F5F9] pt-1.5">
+                      <span className="font-medium text-[#17202D]">{r.label}</span>
+                      <span className={r.status === "succeeded" ? "text-[#166534]" : "text-[#A83838]"}>
+                        {r.message}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>

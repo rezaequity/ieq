@@ -14,6 +14,7 @@ import {
   LineChart as LineChartIcon,
   Network,
   Pencil,
+  RefreshCw,
   Scale,
   Search,
   SlidersHorizontal,
@@ -122,11 +123,38 @@ export function SectorMacroWorkspaceClient({
   // Kelola Data modal & feedback banner
   const [managerModal, setManagerModal] = useState<{
     open: boolean;
-    tab: "master" | "observations" | "curation";
+    tab: "master" | "observations" | "curation" | "autosync";
     driverCode?: string;
     sectorCode?: string;
   }>({ open: false, tab: "observations" });
+  const [syncingQuick, setSyncingQuick] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
+
+  async function handleQuickAutoSync() {
+    setSyncingQuick(true);
+    setBanner(null);
+    try {
+      const res = await fetch("/api/v1/admin/drivers/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider: "all" }),
+      });
+      const json = (await res.json()) as {
+        data?: { summaryText: string };
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.data) {
+        setBanner(json.error?.message || "Gagal menjalankan Auto-Sync data aktual.");
+        return;
+      }
+      setBanner(json.data.summaryText);
+      router.refresh();
+    } catch {
+      setBanner("Kesalahan jaringan saat menjalankan Auto-Sync.");
+    } finally {
+      setSyncingQuick(false);
+    }
+  }
 
   // Debounce global search
   useEffect(() => {
@@ -839,23 +867,35 @@ export function SectorMacroWorkspaceClient({
               />
             </div>
 
-            {/* Kelola Data CTA (Editors/Admins) */}
+            {/* Kelola Data & Auto-Sync CTAs (Editors/Admins) */}
             {canEdit ? (
-              <button
-                type="button"
-                onClick={() =>
-                  setManagerModal({
-                    open: true,
-                    tab: "observations",
-                    driverCode: selectedDriverObj?.driverCode,
-                    sectorCode: selectedSector !== "ALL" ? selectedSector : undefined,
-                  })
-                }
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#172B4D] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#294765]"
-              >
-                <Database className="h-3.5 w-3.5" />
-                Kelola Data
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={syncingQuick}
+                  onClick={handleQuickAutoSync}
+                  title="Tarik otomatis 21 seri aktual resmi (ECB FX, World Bank Makro IDN, & 15 Komoditas Pink Sheet)"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#23856D] bg-[#ECFDF5] px-3 py-1.5 text-[12px] font-semibold text-[#166534] hover:bg-[#D1FAE5] disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${syncingQuick ? "animate-spin" : ""}`} />
+                  {syncingQuick ? "Syncing..." : "Auto-Sync"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setManagerModal({
+                      open: true,
+                      tab: "observations",
+                      driverCode: selectedDriverObj?.driverCode,
+                      sectorCode: selectedSector !== "ALL" ? selectedSector : undefined,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#172B4D] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#294765]"
+                >
+                  <Database className="h-3.5 w-3.5" />
+                  Kelola Data
+                </button>
+              </div>
             ) : (
               <Link
                 href="/auth/sign-in"
