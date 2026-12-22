@@ -35,6 +35,7 @@ export function createAuth(baseURL?: string) {
     }),
     emailAndPassword: {
       enabled: true,
+      minPasswordLength: isLocalHost ? 4 : 8,
     },
     user: {
       additionalFields: {

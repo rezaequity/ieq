@@ -85,11 +85,13 @@ export default function SignInPage() {
           />
         </div>
         <div>
-          <label className="block font-medium text-[#17202D]">Password (min 8 chars)</label>
+          <label className="block font-medium text-[#17202D]">
+            {mode === "signup" ? "Password (min 8 chars)" : "Password"}
+          </label>
           <input
             type="password"
             required
-            minLength={8}
+            minLength={mode === "signup" ? 8 : 1}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="mt-1 h-9 w-full rounded border border-[#CBD5E1] px-3 focus:border-[#3973B9] focus:outline-none"
