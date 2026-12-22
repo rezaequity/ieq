@@ -4,12 +4,22 @@ import { listSectorsWithStats } from "@/services/universe-service";
 
 export const dynamic = "force-dynamic";
 
-export default async function StockPickerPage() {
-  const [templates, sectors, initialPreview] = await Promise.all([
-    listScreeningTemplates(),
+export default async function StockPickerPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ template?: string }>;
+}) {
+  const sp = await searchParams;
+  const templates = await listScreeningTemplates();
+  const requested = sp.template?.trim().toLowerCase();
+  type TemplateCode = NonNullable<Parameters<typeof runScreenerPreview>[0]["templateCode"]>;
+  const matched = requested ? templates.find((t) => t.code === requested) : undefined;
+  const validTemplateCode: TemplateCode = (matched?.code ?? "non_financial") as TemplateCode;
+
+  const [sectors, initialPreview] = await Promise.all([
     listSectorsWithStats(),
     runScreenerPreview({
-      templateCode: "non_financial",
+      templateCode: validTemplateCode,
       lens: "best_overall",
       minCompletenessPct: 60,
       peerRelative: true,
