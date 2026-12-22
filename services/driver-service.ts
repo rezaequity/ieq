@@ -95,7 +95,7 @@ export async function getDriverDetail(driverCodeRaw: string) {
 
   if (!driver) return null;
 
-  const [observations, linkedSectorsRes, linkedSubIndustriesRes, outgoingRes, incomingRes] =
+  const [observations, linkedSectorsRes, linkedSubIndustriesRes, outgoingRes, incomingRes, revisionsRes] =
     await Promise.all([
       db
         .select()
@@ -103,7 +103,19 @@ export async function getDriverDetail(driverCodeRaw: string) {
         .where(eq(driverObservations.driverCode, driverCode))
         .orderBy(asc(driverObservations.observationDate)),
       env.DB.prepare(
-        `SELECT sd.sector_code AS sectorCode, s.name AS sectorName, sd.importance, sd.impact_direction AS impactDirection, sd.analytical_note AS analyticalNote
+        `SELECT
+          sd.id,
+          sd.sector_code AS sectorCode,
+          s.name AS sectorName,
+          sd.importance,
+          sd.impact_direction AS impactDirection,
+          sd.analytical_note AS analyticalNote,
+          sd.scenario_text AS scenarioText,
+          sd.target_metric_text AS targetMetricText,
+          sd.lag_text AS lagText,
+          sd.evidence_note AS evidenceNote,
+          sd.review_status AS reviewStatus,
+          sd.recommended_chart_type AS recommendedChartType
          FROM sector_drivers sd
          JOIN gics_sectors s ON s.code = sd.sector_code
          WHERE sd.driver_code = ?
@@ -129,6 +141,7 @@ export async function getDriverDetail(driverCodeRaw: string) {
           t.target_metric_code AS targetMetricCode,
           m.metric_name AS targetMetricName,
           t.sector_code AS sectorCode,
+          s.name AS sectorName,
           t.sub_industry_code AS subIndustryCode,
           t.direction,
           t.typical_lag_quarters AS typicalLagQuarters,
@@ -137,6 +150,7 @@ export async function getDriverDetail(driverCodeRaw: string) {
          FROM driver_transmission_relationships t
          LEFT JOIN driver_definitions td ON td.driver_code = t.target_driver_code
          LEFT JOIN metric_dictionary m ON m.metric_code = t.target_metric_code
+         LEFT JOIN gics_sectors s ON s.code = t.sector_code
          WHERE t.source_driver_code = ?
          ORDER BY t.typical_lag_quarters ASC, t.id ASC`
       )
@@ -150,6 +164,7 @@ export async function getDriverDetail(driverCodeRaw: string) {
           t.target_driver_code AS targetDriverCode,
           t.target_metric_code AS targetMetricCode,
           t.sector_code AS sectorCode,
+          s.name AS sectorName,
           t.sub_industry_code AS subIndustryCode,
           t.direction,
           t.typical_lag_quarters AS typicalLagQuarters,
@@ -157,20 +172,127 @@ export async function getDriverDetail(driverCodeRaw: string) {
           t.confidence_level AS confidenceLevel
          FROM driver_transmission_relationships t
          JOIN driver_definitions sd ON sd.driver_code = t.source_driver_code
+         LEFT JOIN gics_sectors s ON s.code = t.sector_code
          WHERE t.target_driver_code = ?
          ORDER BY t.typical_lag_quarters ASC, t.id ASC`
       )
         .bind(driverCode)
         .all(),
+      env.DB.prepare(
+        `SELECT
+          id,
+          driver_code AS driverCode,
+          observation_date AS observationDate,
+          revision_no AS revisionNo,
+          value,
+          unit,
+          data_type AS dataType,
+          source_name AS sourceName,
+          publication_date AS publicationDate,
+          revision_reason AS revisionReason,
+          edited_by AS editedBy,
+          created_at AS createdAt
+         FROM driver_observation_revisions
+         WHERE driver_code = ?
+         ORDER BY observation_date DESC, revision_no DESC
+         LIMIT 100`
+      )
+        .bind(driverCode)
+        .all(),
     ]);
+
+  const linkedSectors = (linkedSectorsRes.results ?? []) as Array<{
+    id: string;
+    sectorCode: string;
+    sectorName: string;
+    importance: string;
+    impactDirection: string;
+    analyticalNote: string | null;
+    scenarioText: string | null;
+    targetMetricText: string | null;
+    lagText: string | null;
+    evidenceNote: string | null;
+    reviewStatus: string;
+    recommendedChartType: string | null;
+  }>;
+  const linkedSubIndustries = (linkedSubIndustriesRes.results ?? []) as Array<{
+    subIndustryCode: string;
+    subIndustryName: string;
+    importance: string;
+    impactDirection: string;
+    kpiLinkMetricCode: string | null;
+    analyticalNote: string | null;
+  }>;
+
+  // Fetch affected IDX companies strictly based on linked sub-industries & sectors
+  const subCodes = linkedSubIndustries.map((s) => s.subIndustryCode);
+  const secCodes = linkedSectors.map((s) => s.sectorCode);
+  let affectedCompanies: Array<{
+    primaryTicker: string;
+    officialName: string;
+    sectorCode: string | null;
+    sectorName: string | null;
+    subIndustryCode: string | null;
+    subIndustryName: string | null;
+    listingBoard: string | null;
+    logoUrl: string | null;
+    linkBasis: "sub_industry" | "sector";
+  }> = [];
+
+  if (subCodes.length > 0 || secCodes.length > 0) {
+    const conds: string[] = [];
+    const binds: unknown[] = [];
+    if (subCodes.length > 0) {
+      conds.push(`s.sub_industry_code IN (${subCodes.map(() => "?").join(",")})`);
+      binds.push(...subCodes);
+    }
+    if (secCodes.length > 0) {
+      conds.push(`s.sector_code IN (${secCodes.map(() => "?").join(",")})`);
+      binds.push(...secCodes);
+    }
+    const compRes = await env.DB.prepare(
+      `SELECT
+        s.primary_ticker AS primaryTicker,
+        s.official_name AS officialName,
+        s.sector_code AS sectorCode,
+        s.sector_name AS sectorName,
+        s.sub_industry_code AS subIndustryCode,
+        s.sub_industry_name AS subIndustryName,
+        s.listing_board AS listingBoard,
+        s.logo_url AS logoUrl
+       FROM company_latest_snapshots s
+       WHERE s.is_active = 1 AND (${conds.join(" OR ")})
+       ORDER BY CASE WHEN s.listing_board = 'Main' THEN 0 ELSE 1 END, s.primary_ticker ASC
+       LIMIT 160`
+    )
+      .bind(...binds)
+      .all<{
+        primaryTicker: string;
+        officialName: string;
+        sectorCode: string | null;
+        sectorName: string | null;
+        subIndustryCode: string | null;
+        subIndustryName: string | null;
+        listingBoard: string | null;
+        logoUrl: string | null;
+      }>();
+
+    const subSet = new Set(subCodes);
+    affectedCompanies = (compRes.results ?? []).map((c) => ({
+      ...c,
+      linkBasis: c.subIndustryCode && subSet.has(c.subIndustryCode) ? "sub_industry" : "sector",
+    }));
+  }
 
   return {
     driver,
     observations,
-    linkedSectors: linkedSectorsRes.results ?? [],
-    linkedSubIndustries: linkedSubIndustriesRes.results ?? [],
+    revisions: revisionsRes.results ?? [],
+    linkedSectors,
+    linkedSubIndustries,
     outgoingTransmissions: outgoingRes.results ?? [],
     incomingTransmissions: incomingRes.results ?? [],
+    affectedCompanies,
   };
 }
 
@@ -521,5 +643,339 @@ export async function getHomepageMacroShowcaseData() {
       confidenceLevel: string;
     }>,
     sectorDrivers: sectorDriversRes.results ?? [],
+  };
+}
+
+export interface WorkspaceSectorSummary {
+  code: string;
+  name: string;
+  definition: string | null;
+  curatedDriverCount: number;
+  primaryDriverCount: number;
+  reviewedLinkCount: number;
+  draftLinkCount: number;
+  availableSeriesCount: number;
+}
+
+export interface WorkspaceDriverMaster {
+  driverCode: string;
+  driverName: string;
+  layer: number;
+  category: string;
+  geography: string;
+  unit: string;
+  frequency: string;
+  defaultChartType: string;
+  sourceId: string | null;
+  sourceName: string | null;
+  sourceUrl: string | null;
+  description: string | null;
+  isArchived: boolean;
+  observationCount: number;
+  latestDate: string | null;
+  latestValue: number | null;
+  previousDate: string | null;
+  previousValue: number | null;
+  observations: Array<{
+    observationDate: string;
+    value: number | null;
+    unit: string;
+    dataType: string;
+    sourceName: string | null;
+    publicationDate: string | null;
+    revisionNo: number;
+    revisionReason: string | null;
+  }>;
+}
+
+export interface WorkspaceSectorDriverLink {
+  id: string;
+  sectorCode: string;
+  sectorName: string;
+  driverCode: string;
+  importance: "primary" | "secondary" | "contextual";
+  impactDirection: string;
+  scenarioText: string | null;
+  targetMetricText: string | null;
+  lagText: string | null;
+  analyticalNote: string | null;
+  evidenceNote: string | null;
+  reviewStatus: "draft" | "reviewed";
+  recommendedChartType: string | null;
+}
+
+export interface WorkspacePeerCohort {
+  id: string;
+  name: string;
+  description: string | null;
+  subIndustryCode: string | null;
+  memberCount: number;
+  members: Array<{
+    ticker: string;
+    name: string;
+    sectorCode: string | null;
+    logoUrl: string | null;
+  }>;
+}
+
+export interface WorkspaceTransmissionEdge {
+  id: string;
+  sourceDriverCode: string;
+  sourceDriverName: string;
+  sourceLayer: number;
+  targetDriverCode: string | null;
+  targetDriverName: string | null;
+  targetMetricCode: string | null;
+  targetMetricName: string | null;
+  sectorCode: string | null;
+  sectorName: string | null;
+  subIndustryCode: string | null;
+  direction: string;
+  typicalLagQuarters: number | null;
+  mechanismDescription: string;
+  confidenceLevel: string;
+}
+
+export interface WorkspaceImportBatch {
+  id: string;
+  sourceName: string;
+  filename: string | null;
+  conflictPolicy: string;
+  totalRows: number;
+  insertedRows: number;
+  revisedRows: number;
+  skippedRows: number;
+  failedRows: number;
+  createdAt: string;
+}
+
+export async function getSectorMacroWorkspaceData() {
+  const [
+    sectorsRes,
+    driversRes,
+    obsRes,
+    linksRes,
+    transmissionsRes,
+    peerGroupsRaw,
+    peerMembersRes,
+    batchesRes,
+  ] = await Promise.all([
+    env.DB.prepare(
+      `SELECT code, name, definition FROM gics_sectors ORDER BY code ASC`
+    ).all<{ code: string; name: string; definition: string | null }>(),
+    env.DB.prepare(
+      `SELECT
+        d.driver_code AS driverCode,
+        d.driver_name AS driverName,
+        d.layer,
+        d.category,
+        COALESCE(d.geography, 'Indonesia') AS geography,
+        d.unit,
+        d.frequency,
+        COALESCE(d.default_chart_type, 'line') AS defaultChartType,
+        d.source_id AS sourceId,
+        d.source_name AS sourceName,
+        d.source_url AS sourceUrl,
+        d.description,
+        COALESCE(d.is_archived, 0) AS isArchivedInt
+       FROM driver_definitions d
+       ORDER BY d.layer ASC, d.category ASC, d.driver_name ASC`
+    ).all<{
+      driverCode: string;
+      driverName: string;
+      layer: number;
+      category: string;
+      geography: string;
+      unit: string;
+      frequency: string;
+      defaultChartType: string;
+      sourceId: string | null;
+      sourceName: string | null;
+      sourceUrl: string | null;
+      description: string | null;
+      isArchivedInt: number;
+    }>(),
+    env.DB.prepare(
+      `SELECT
+        driver_code AS driverCode,
+        observation_date AS observationDate,
+        value,
+        unit,
+        data_type AS dataType,
+        source_name AS sourceName,
+        publication_date AS publicationDate,
+        COALESCE(revision_no, 1) AS revisionNo,
+        revision_reason AS revisionReason
+       FROM driver_observations
+       ORDER BY driver_code ASC, observation_date ASC`
+    ).all<{
+      driverCode: string;
+      observationDate: string;
+      value: number | null;
+      unit: string;
+      dataType: string;
+      sourceName: string | null;
+      publicationDate: string | null;
+      revisionNo: number;
+      revisionReason: string | null;
+    }>(),
+    env.DB.prepare(
+      `SELECT
+        sd.id,
+        sd.sector_code AS sectorCode,
+        gs.name AS sectorName,
+        sd.driver_code AS driverCode,
+        sd.importance,
+        sd.impact_direction AS impactDirection,
+        sd.scenario_text AS scenarioText,
+        sd.target_metric_text AS targetMetricText,
+        sd.lag_text AS lagText,
+        sd.analytical_note AS analyticalNote,
+        sd.evidence_note AS evidenceNote,
+        COALESCE(sd.review_status, 'draft') AS reviewStatus,
+        sd.recommended_chart_type AS recommendedChartType
+       FROM sector_drivers sd
+       JOIN gics_sectors gs ON gs.code = sd.sector_code
+       JOIN driver_definitions d ON d.driver_code = sd.driver_code
+       WHERE COALESCE(d.is_archived, 0) = 0
+       ORDER BY sd.sector_code ASC,
+                CASE sd.importance WHEN 'primary' THEN 1 WHEN 'secondary' THEN 2 ELSE 3 END,
+                d.driver_name ASC`
+    ).all<WorkspaceSectorDriverLink>(),
+    listAllTransmissionEdges(),
+    env.DB.prepare(
+      `SELECT id, name, description, sub_industry_code AS subIndustryCode
+       FROM peer_groups
+       WHERE is_system = 1
+       ORDER BY name ASC`
+    ).all<{ id: string; name: string; description: string | null; subIndustryCode: string | null }>(),
+    env.DB.prepare(
+      `SELECT
+        pgm.peer_group_id AS peerGroupId,
+        c.primary_ticker AS ticker,
+        c.official_name AS name,
+        s.sector_code AS sectorCode,
+        c.logo_url AS logoUrl
+       FROM peer_group_members pgm
+       JOIN companies c ON c.id = pgm.company_id
+       LEFT JOIN company_latest_snapshots s ON s.company_id = c.id
+       ORDER BY pgm.sort_order ASC, c.primary_ticker ASC`
+    ).all<{
+      peerGroupId: string;
+      ticker: string;
+      name: string;
+      sectorCode: string | null;
+      logoUrl: string | null;
+    }>(),
+    env.DB.prepare(
+      `SELECT
+        id,
+        source_name AS sourceName,
+        filename,
+        conflict_policy AS conflictPolicy,
+        total_rows AS totalRows,
+        inserted_rows AS insertedRows,
+        revised_rows AS revisedRows,
+        skipped_rows AS skippedRows,
+        failed_rows AS failedRows,
+        created_at AS createdAt
+       FROM driver_import_batches
+       ORDER BY created_at DESC
+       LIMIT 20`
+    ).all<WorkspaceImportBatch>(),
+  ]);
+
+  const obsByDriver = new Map<string, WorkspaceDriverMaster["observations"]>();
+  for (const pt of obsRes.results ?? []) {
+    const arr = obsByDriver.get(pt.driverCode) ?? [];
+    arr.push({
+      observationDate: pt.observationDate,
+      value: pt.value,
+      unit: pt.unit,
+      dataType: pt.dataType,
+      sourceName: pt.sourceName,
+      publicationDate: pt.publicationDate,
+      revisionNo: Number(pt.revisionNo ?? 1),
+      revisionReason: pt.revisionReason,
+    });
+    obsByDriver.set(pt.driverCode, arr);
+  }
+
+  const drivers: WorkspaceDriverMaster[] = (driversRes.results ?? []).map((d) => {
+    const allPts = obsByDriver.get(d.driverCode) ?? [];
+    const validPts = allPts.filter((p) => p.value !== null);
+    const latest = validPts.length > 0 ? validPts[validPts.length - 1] : null;
+    const prev = validPts.length > 1 ? validPts[validPts.length - 2] : null;
+    return {
+      driverCode: d.driverCode,
+      driverName: d.driverName,
+      layer: d.layer,
+      category: d.category,
+      geography: d.geography,
+      unit: d.unit,
+      frequency: d.frequency,
+      defaultChartType: d.defaultChartType,
+      sourceId: d.sourceId,
+      sourceName: d.sourceName,
+      sourceUrl: d.sourceUrl,
+      description: d.description,
+      isArchived: Number(d.isArchivedInt ?? 0) === 1,
+      observationCount: validPts.length,
+      latestDate: latest?.observationDate ?? null,
+      latestValue: latest?.value ?? null,
+      previousDate: prev?.observationDate ?? null,
+      previousValue: prev?.value ?? null,
+      observations: allPts.slice(-120),
+    };
+  });
+
+  const driverMap = new Map(drivers.map((d) => [d.driverCode, d]));
+  const sectorLinks = linksRes.results ?? [];
+
+  const sectors: WorkspaceSectorSummary[] = (sectorsRes.results ?? []).map((s) => {
+    const links = sectorLinks.filter((l) => l.sectorCode === s.code);
+    const available = links.filter((l) => (driverMap.get(l.driverCode)?.observationCount ?? 0) > 0).length;
+    return {
+      code: s.code,
+      name: s.name,
+      definition: s.definition,
+      curatedDriverCount: links.length,
+      primaryDriverCount: links.filter((l) => l.importance === "primary").length,
+      reviewedLinkCount: links.filter((l) => l.reviewStatus === "reviewed").length,
+      draftLinkCount: links.filter((l) => l.reviewStatus === "draft").length,
+      availableSeriesCount: available,
+    };
+  });
+
+  const membersByGroup = new Map<string, WorkspacePeerCohort["members"]>();
+  for (const m of peerMembersRes.results ?? []) {
+    const list = membersByGroup.get(m.peerGroupId) ?? [];
+    list.push({
+      ticker: m.ticker,
+      name: m.name,
+      sectorCode: m.sectorCode,
+      logoUrl: m.logoUrl,
+    });
+    membersByGroup.set(m.peerGroupId, list);
+  }
+
+  const peerCohorts: WorkspacePeerCohort[] = (peerGroupsRaw.results ?? [])
+    .map((pg) => {
+      const members = membersByGroup.get(pg.id) ?? [];
+      return {
+        ...pg,
+        memberCount: members.length,
+        members,
+      };
+    })
+    .sort((a, b) => b.memberCount - a.memberCount || a.name.localeCompare(b.name));
+
+  return {
+    sectors,
+    drivers,
+    sectorLinks,
+    transmissions: transmissionsRes as unknown as WorkspaceTransmissionEdge[],
+    peerCohorts,
+    importBatches: batchesRes.results ?? [],
   };
 }

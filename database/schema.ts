@@ -289,6 +289,12 @@ export const driverDefinitions = sqliteTable("driver_definitions", {
   frequency: text("frequency").notNull(),
   description: text("description"),
   sourceId: text("source_id"),
+  geography: text("geography").notNull().default("Indonesia"),
+  defaultChartType: text("default_chart_type").notNull().default("line"),
+  sourceName: text("source_name"),
+  sourceUrl: text("source_url"),
+  isArchived: integer("is_archived").notNull().default(0),
+  updatedAt: text("updated_at"),
 });
 
 export const driverObservations = sqliteTable("driver_observations", {
@@ -301,6 +307,44 @@ export const driverObservations = sqliteTable("driver_observations", {
   dataType: text("data_type").notNull().default("reported"),
   sourceId: text("source_id"),
   collectedAt: text("collected_at").notNull(),
+  publicationDate: text("publication_date"),
+  revisionNo: integer("revision_no").notNull().default(1),
+  revisionReason: text("revision_reason"),
+  sourceName: text("source_name"),
+  editedBy: text("edited_by"),
+  importBatchId: text("import_batch_id"),
+});
+
+export const driverObservationRevisions = sqliteTable("driver_observation_revisions", {
+  id: text("id").primaryKey(),
+  driverCode: text("driver_code").notNull(),
+  observationDate: text("observation_date").notNull(),
+  revisionNo: integer("revision_no").notNull().default(1),
+  value: real("value"),
+  unit: text("unit").notNull(),
+  dataType: text("data_type").notNull().default("reported"),
+  sourceId: text("source_id"),
+  sourceName: text("source_name"),
+  publicationDate: text("publication_date"),
+  revisionReason: text("revision_reason"),
+  editedBy: text("edited_by"),
+  importBatchId: text("import_batch_id"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const driverImportBatches = sqliteTable("driver_import_batches", {
+  id: text("id").primaryKey(),
+  sourceName: text("source_name").notNull(),
+  filename: text("filename"),
+  conflictPolicy: text("conflict_policy").notNull().default("skip"),
+  totalRows: integer("total_rows").notNull().default(0),
+  insertedRows: integer("inserted_rows").notNull().default(0),
+  revisedRows: integer("revised_rows").notNull().default(0),
+  skippedRows: integer("skipped_rows").notNull().default(0),
+  failedRows: integer("failed_rows").notNull().default(0),
+  errorSummaryJson: text("error_summary_json"),
+  actorUserId: text("actor_user_id"),
+  createdAt: text("created_at").notNull(),
 });
 
 export const sectorDrivers = sqliteTable("sector_drivers", {
@@ -310,6 +354,13 @@ export const sectorDrivers = sqliteTable("sector_drivers", {
   importance: text("importance").notNull().default("primary"),
   impactDirection: text("impact_direction").notNull().default("mixed"),
   analyticalNote: text("analytical_note"),
+  scenarioText: text("scenario_text"),
+  targetMetricText: text("target_metric_text"),
+  lagText: text("lag_text"),
+  evidenceNote: text("evidence_note"),
+  reviewStatus: text("review_status").notNull().default("draft"),
+  recommendedChartType: text("recommended_chart_type"),
+  updatedAt: text("updated_at"),
 });
 
 export const industryDrivers = sqliteTable("industry_drivers", {

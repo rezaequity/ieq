@@ -141,7 +141,7 @@ export default async function HomePage() {
               <span className="text-[#CBD5E1]">·</span>
               <span>{m.totalSectors} Sektor</span>
               <span className="text-[#CBD5E1]">·</span>
-              <span>35 Drivers</span>
+              <span>{macroShowcase.drivers.length} Drivers</span>
             </div>
           </div>
 
