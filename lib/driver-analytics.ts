@@ -427,3 +427,73 @@ export function parseLocaleNumber(
   }
   return { value: num, valid: true };
 }
+
+/**
+ * Computes responsive, human-friendly [min, max] axis bounds strictly from visible data values
+ * so trends (e.g. USD/IDR 15,000–18,500 or BI-Rate 3.5%–6.25%) fill the chart height cleanly
+ * instead of being squashed against a forced 0 baseline.
+ */
+export function computeResponsiveAxisDomain(
+  values: Array<number | null | undefined>,
+  options: {
+    paddingRatio?: number;
+    clampZeroFloor?: boolean;
+    includeZero?: boolean;
+  } = {}
+): [number, number] {
+  const finite = values.filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+  if (finite.length === 0) return [0, 1];
+
+  const paddingRatio = options.paddingRatio ?? 0.12;
+  const rawMin = Math.min(...finite);
+  const rawMax = Math.max(...finite);
+  const span = rawMax - rawMin;
+
+  let low: number;
+  let high: number;
+
+  if (span === 0) {
+    const pad = Math.max(Math.abs(rawMin) * 0.08, rawMin === 0 ? 1 : 0.25);
+    low = rawMin - pad;
+    high = rawMax + pad;
+  } else {
+    const pad = span * paddingRatio;
+    low = rawMin - pad;
+    high = rawMax + pad;
+  }
+
+  if (options.includeZero) {
+    low = Math.min(low, 0);
+    high = Math.max(high, 0);
+  }
+
+  if (options.clampZeroFloor && rawMin >= 0 && low < 0) {
+    low = 0;
+  }
+
+  // Round to a clean human-readable step so Recharts ticks stay crisp
+  const range = Math.max(high - low, 1e-6);
+  const roughStep = range / 5;
+  const mag = Math.pow(10, Math.floor(Math.log10(roughStep)));
+  const norm = roughStep / mag;
+  const niceNorm = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
+  const step = niceNorm * mag;
+
+  const niceLow = Math.floor(low / step) * step;
+  const niceHigh = Math.ceil(high / step) * step;
+
+  const finalLow = options.clampZeroFloor && rawMin >= 0 ? Math.max(0, niceLow) : niceLow;
+  const finalHigh = niceHigh <= finalLow ? finalLow + step : niceHigh;
+
+  return [Number(finalLow.toFixed(4)), Number(finalHigh.toFixed(4))];
+}
+
+export function formatResponsiveAxisTick(value: number): string {
+  if (!Number.isFinite(value)) return "";
+  const abs = Math.abs(value);
+  if (abs >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
+  if (abs >= 10_000) return `${(value / 1_000).toFixed(1)}k`;
+  if (abs >= 100) return Math.round(value).toLocaleString("en-US");
+  if (Number.isInteger(value)) return String(value);
+  return Number(value.toFixed(2)).toString();
+}

@@ -4,7 +4,9 @@ import {
   buildPairedScatterPoints,
   computeFreshnessStatus,
   computePeriodChange,
+  computeResponsiveAxisDomain,
   filterObservationsByRange,
+  formatResponsiveAxisTick,
   getCompatibleChartTypes,
   parseLocaleNumber,
 } from "@/lib/driver-analytics";
@@ -88,6 +90,29 @@ describe("Sector Macro Driver Analytics Helpers", () => {
     expect(norm.baseDate).toBe("2025-01-01");
     expect(norm.points[0]).toEqual({ observationDate: "2025-01-01", valueA: 100, valueB: 100 });
     expect(norm.points[2].valueB).toBe(110);
+  });
+
+  it("computes dynamic data-driven upper and lower axis bounds instead of forcing 0 baseline", () => {
+    const fxDomain = computeResponsiveAxisDomain([15200, 16100, 18412], { clampZeroFloor: true });
+    expect(fxDomain[0]).toBeGreaterThan(13000);
+    expect(fxDomain[0]).toBeLessThan(15200);
+    expect(fxDomain[1]).toBeGreaterThan(18412);
+
+    const biDomain = computeResponsiveAxisDomain([3.5, 4.75, 6.25], { clampZeroFloor: true });
+    expect(biDomain[0]).toBeGreaterThanOrEqual(2.5);
+    expect(biDomain[0]).toBeLessThan(3.5);
+    expect(biDomain[1]).toBeGreaterThan(6.25);
+
+    const flatDomain = computeResponsiveAxisDomain([5.75, 5.75], { clampZeroFloor: true });
+    expect(flatDomain[0]).toBeLessThan(5.75);
+    expect(flatDomain[1]).toBeGreaterThan(5.75);
+
+    const negDomain = computeResponsiveAxisDomain([-2.1, 1.5, 5.3], { clampZeroFloor: false });
+    expect(negDomain[0]).toBeLessThan(-2.1);
+    expect(negDomain[1]).toBeGreaterThan(5.3);
+
+    expect(formatResponsiveAxisTick(18400)).toBe("18.4k");
+    expect(formatResponsiveAxisTick(6.25)).toBe("6.25");
   });
 });
 

@@ -44,7 +44,7 @@ export function PillarRadarChart({
         <span className="font-semibold text-[#172B4D]">Profil Radar 9 Pilar — {ticker}</span>
         <span className="text-[#64748B]">Skala 0 – 100</span>
       </div>
-      <div className="h-[230px] w-full">
+      <div className="h-[210px] sm:h-[240px] min-w-0 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <RadarChart cx="50%" cy="50%" outerRadius="72%" data={data}>
             <PolarGrid stroke="#CBD5E1" />

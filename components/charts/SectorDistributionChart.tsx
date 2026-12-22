@@ -9,6 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { computeResponsiveAxisDomain } from "@/lib/driver-analytics";
 
 export interface SubIndustryDistributionPoint {
   code: string;
@@ -32,6 +33,10 @@ export function SectorDistributionChart({
   }
 
   const chartHeight = Math.max(180, data.length * 36 + 40);
+  const xDomain = computeResponsiveAxisDomain(
+    data.map((d) => d.issuerCount),
+    { paddingRatio: 0.14, includeZero: true, clampZeroFloor: true }
+  );
 
   return (
     <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
@@ -49,26 +54,28 @@ export function SectorDistributionChart({
         </span>
       </div>
 
-      <div className="mt-3 w-full" style={{ height: chartHeight }}>
+      <div className="mt-3 min-w-0 w-full" style={{ height: chartHeight }}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={data}
             layout="vertical"
-            margin={{ top: 4, right: 20, left: 10, bottom: 4 }}
+            margin={{ top: 4, right: 18, left: 4, bottom: 4 }}
           >
             <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false} />
             <XAxis
               type="number"
+              domain={xDomain}
               allowDecimals={false}
-              tick={{ fill: "#64748B", fontSize: 11 }}
+              tick={{ fill: "#64748B", fontSize: 10 }}
               axisLine={{ stroke: "#CBD5E1" }}
               tickLine={false}
             />
             <YAxis
               type="category"
               dataKey="name"
-              width={210}
-              tick={{ fill: "#17202D", fontSize: 11 }}
+              width={150}
+              tickFormatter={(val: string) => (val.length > 22 ? `${val.slice(0, 21)}…` : val)}
+              tick={{ fill: "#17202D", fontSize: 10 }}
               axisLine={false}
               tickLine={false}
             />

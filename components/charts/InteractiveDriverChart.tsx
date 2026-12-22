@@ -24,7 +24,9 @@ import {
   buildBase100ComparisonSeries,
   buildPairedScatterPoints,
   computePeriodChange,
+  computeResponsiveAxisDomain,
   filterObservationsByRange,
+  formatResponsiveAxisTick,
   getCompatibleChartTypes,
   normalizeDefaultChartType,
   type DriverChartType,
@@ -152,7 +154,48 @@ export function InteractiveDriverChart({
   }, [compareMode, compareSeriesObj, filteredObs, unit, useBase100]);
 
   const hasNegative = validPoints.some((p) => (p.value ?? 0) < 0);
-  const chartHeight = compact ? "h-56" : "h-72";
+  const chartHeight = compact ? "h-56 sm:h-64" : "h-64 sm:h-72 lg:h-80";
+
+  // Dynamic responsive Y-axis bounds strictly derived from visible data range
+  const singleYDomain = useMemo(
+    () =>
+      computeResponsiveAxisDomain(
+        validPoints.map((p) => p.value),
+        { paddingRatio: 0.12, clampZeroFloor: !hasNegative }
+      ),
+    [validPoints, hasNegative]
+  );
+
+  const barYDomain = useMemo(
+    () =>
+      computeResponsiveAxisDomain(
+        validPoints.map((p) => p.value),
+        { paddingRatio: 0.12, clampZeroFloor: !hasNegative }
+      ),
+    [validPoints, hasNegative]
+  );
+
+  const multiYDomain = useMemo(() => {
+    if (!multiLineData?.points?.length) return [0, 1] as [number, number];
+    const allVals: Array<number | null> = [];
+    for (const p of multiLineData.points) {
+      allVals.push(p.valueA, p.valueB);
+    }
+    const neg = allVals.some((v) => v !== null && v < 0);
+    return computeResponsiveAxisDomain(allVals, { paddingRatio: 0.12, clampZeroFloor: !neg });
+  }, [multiLineData]);
+
+  const scatterXDomain = useMemo(() => {
+    if (!scatterData?.points?.length) return [0, 1] as [number, number];
+    const xs = scatterData.points.map((p) => p.x);
+    return computeResponsiveAxisDomain(xs, { paddingRatio: 0.12, clampZeroFloor: xs.every((v) => v >= 0) });
+  }, [scatterData]);
+
+  const scatterYDomain = useMemo(() => {
+    if (!scatterData?.points?.length) return [0, 1] as [number, number];
+    const ys = scatterData.points.map((p) => p.y);
+    return computeResponsiveAxisDomain(ys, { paddingRatio: 0.12, clampZeroFloor: ys.every((v) => v >= 0) });
+  }, [scatterData]);
 
   return (
     <div className="space-y-3">
@@ -330,16 +373,21 @@ export function InteractiveDriverChart({
                   <XAxis
                     type="number"
                     dataKey="x"
+                    domain={scatterXDomain}
                     name={driverName}
                     unit={` ${unit}`}
-                    tick={{ fill: "#64748B", fontSize: 11 }}
+                    tickFormatter={formatResponsiveAxisTick}
+                    tick={{ fill: "#64748B", fontSize: 10 }}
                   />
                   <YAxis
                     type="number"
                     dataKey="y"
+                    domain={scatterYDomain}
                     name={compareSeriesObj?.driverName}
                     unit={` ${compareSeriesObj?.unit ?? ""}`}
-                    tick={{ fill: "#64748B", fontSize: 11 }}
+                    tickFormatter={formatResponsiveAxisTick}
+                    tick={{ fill: "#64748B", fontSize: 10 }}
+                    width={54}
                   />
                   <ZAxis range={[45, 45]} />
                   <Tooltip
@@ -372,12 +420,17 @@ export function InteractiveDriverChart({
                 Satuan berbeda ({unit} vs {compareSeriesObj?.unit}) — dinormalisasi ke <strong>Indeks Basis 100</strong> pada tanggal dasar <strong>{multiLineData.baseDate}</strong>.
               </div>
             )}
-            <div className={`${chartHeight} w-full`}>
+            <div className={`${chartHeight} min-w-0 w-full`}>
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={multiLineData.points} margin={{ top: 8, right: 16, left: 4, bottom: 4 }}>
+                <LineChart data={multiLineData.points} margin={{ top: 8, right: 14, left: 2, bottom: 4 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                  <XAxis dataKey="observationDate" tick={{ fill: "#64748B", fontSize: 10 }} />
-                  <YAxis tick={{ fill: "#64748B", fontSize: 10 }} width={56} />
+                  <XAxis dataKey="observationDate" minTickGap={24} tick={{ fill: "#64748B", fontSize: 10 }} />
+                  <YAxis
+                    domain={multiYDomain}
+                    tickFormatter={formatResponsiveAxisTick}
+                    tick={{ fill: "#64748B", fontSize: 10 }}
+                    width={54}
+                  />
                   <Tooltip />
                   <Legend wrapperStyle={{ fontSize: "11px" }} />
                   <Line
@@ -455,13 +508,18 @@ export function InteractiveDriverChart({
             </div>
           </div>
 
-          <div className={`${chartHeight} w-full`}>
+          <div className={`${chartHeight} min-w-0 w-full`}>
             <ResponsiveContainer width="100%" height="100%">
               {activeChart === "bar" ? (
-                <BarChart data={filteredObs} margin={{ top: 8, right: 16, left: 4, bottom: 4 }}>
+                <BarChart data={filteredObs} margin={{ top: 8, right: 14, left: 2, bottom: 4 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                  <XAxis dataKey="observationDate" tick={{ fill: "#64748B", fontSize: 10 }} />
-                  <YAxis tick={{ fill: "#64748B", fontSize: 10 }} width={56} />
+                  <XAxis dataKey="observationDate" minTickGap={24} tick={{ fill: "#64748B", fontSize: 10 }} />
+                  <YAxis
+                    domain={barYDomain}
+                    tickFormatter={formatResponsiveAxisTick}
+                    tick={{ fill: "#64748B", fontSize: 10 }}
+                    width={54}
+                  />
                   {hasNegative && <ReferenceLine y={0} stroke="#94A3B8" />}
                   <Tooltip
                     formatter={(val) => [`${val} ${unit}`, driverName]}
@@ -470,10 +528,15 @@ export function InteractiveDriverChart({
                   <Bar dataKey="value" fill="#3973B9" radius={[3, 3, 0, 0]} />
                 </BarChart>
               ) : activeChart === "area" ? (
-                <AreaChart data={filteredObs} margin={{ top: 8, right: 16, left: 4, bottom: 4 }}>
+                <AreaChart data={filteredObs} margin={{ top: 8, right: 14, left: 2, bottom: 4 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                  <XAxis dataKey="observationDate" tick={{ fill: "#64748B", fontSize: 10 }} />
-                  <YAxis tick={{ fill: "#64748B", fontSize: 10 }} width={56} />
+                  <XAxis dataKey="observationDate" minTickGap={24} tick={{ fill: "#64748B", fontSize: 10 }} />
+                  <YAxis
+                    domain={singleYDomain}
+                    tickFormatter={formatResponsiveAxisTick}
+                    tick={{ fill: "#64748B", fontSize: 10 }}
+                    width={54}
+                  />
                   {hasNegative && <ReferenceLine y={0} stroke="#94A3B8" />}
                   <Tooltip
                     formatter={(val) => [`${val} ${unit}`, driverName]}
@@ -490,10 +553,15 @@ export function InteractiveDriverChart({
                   />
                 </AreaChart>
               ) : (
-                <LineChart data={filteredObs} margin={{ top: 8, right: 16, left: 4, bottom: 4 }}>
+                <LineChart data={filteredObs} margin={{ top: 8, right: 14, left: 2, bottom: 4 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                  <XAxis dataKey="observationDate" tick={{ fill: "#64748B", fontSize: 10 }} />
-                  <YAxis tick={{ fill: "#64748B", fontSize: 10 }} width={56} />
+                  <XAxis dataKey="observationDate" minTickGap={24} tick={{ fill: "#64748B", fontSize: 10 }} />
+                  <YAxis
+                    domain={singleYDomain}
+                    tickFormatter={formatResponsiveAxisTick}
+                    tick={{ fill: "#64748B", fontSize: 10 }}
+                    width={54}
+                  />
                   {hasNegative && <ReferenceLine y={0} stroke="#94A3B8" />}
                   <Tooltip
                     formatter={(val) => [`${val} ${unit}`, driverName]}
@@ -505,7 +573,7 @@ export function InteractiveDriverChart({
                     stroke="#172B4D"
                     strokeWidth={2}
                     connectNulls={false}
-                    dot={{ r: 3, fill: "#3973B9" }}
+                    dot={{ r: 2.5, fill: "#3973B9" }}
                     activeDot={{ r: 5 }}
                   />
                 </LineChart>

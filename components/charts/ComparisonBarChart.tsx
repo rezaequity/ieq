@@ -4,11 +4,13 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
+import { computeResponsiveAxisDomain } from "@/lib/driver-analytics";
 
 interface ComparisonBarChartProps {
   title: string;
@@ -34,19 +36,25 @@ export function ComparisonBarChart({ title, valueFormat, data }: ComparisonBarCh
     );
   }
 
+  const hasNegative = numericPoints.some((d) => (d.value ?? 0) < 0);
+  const yDomain = computeResponsiveAxisDomain(
+    numericPoints.map((d) => d.value),
+    { paddingRatio: 0.14, clampZeroFloor: !hasNegative }
+  );
+
   return (
     <div className="rounded-md border border-[#E2E8F0] bg-white p-4">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-[13px] font-semibold text-[#172B4D]">{title}</h3>
         <span className="text-[11px] text-[#64748B]">
           {numericPoints.length} of {data.length} entities populated
         </span>
       </div>
-      <div className="h-[260px] w-full">
+      <div className="h-[220px] sm:h-[260px] min-w-0 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={data.map((d) => ({ entity: d.entity, value: d.value ?? 0, hasValue: d.value !== null }))}
-            margin={{ top: 8, right: 16, left: data.length > 5 ? 24 : 8, bottom: data.length > 5 ? 36 : 20 }}
+            margin={{ top: 8, right: 16, left: data.length > 5 ? 16 : 6, bottom: data.length > 5 ? 36 : 20 }}
           >
             <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
             <XAxis
@@ -59,11 +67,14 @@ export function ComparisonBarChart({ title, valueFormat, data }: ComparisonBarCh
               textAnchor={data.length > 5 ? "end" : "middle"}
             />
             <YAxis
-              tick={{ fill: "#64748B", fontSize: 11 }}
+              domain={yDomain}
+              tick={{ fill: "#64748B", fontSize: 10 }}
               axisLine={false}
               tickLine={false}
+              width={56}
               tickFormatter={(v) => formatTick(Number(v), valueFormat)}
             />
+            {hasNegative && <ReferenceLine y={0} stroke="#94A3B8" />}
             <Tooltip
               formatter={(val) => [formatTick(Number(val), valueFormat), title]}
               contentStyle={{

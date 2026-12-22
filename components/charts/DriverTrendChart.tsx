@@ -9,6 +9,10 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import {
+  computeResponsiveAxisDomain,
+  formatResponsiveAxisTick,
+} from "@/lib/driver-analytics";
 import { formatNullableNumber } from "@/lib/utils";
 
 export interface DriverObsPoint {
@@ -74,6 +78,11 @@ export function DriverTrendChart({
   const prev = validPoints.length > 1 ? validPoints[validPoints.length - 2] : null;
   const delta =
     latest.value !== null && prev && prev.value !== null ? latest.value - prev.value : null;
+  const hasNegative = validPoints.some((p) => (p.value ?? 0) < 0);
+  const yDomain = computeResponsiveAxisDomain(
+    validPoints.map((p) => p.value),
+    { paddingRatio: 0.12, clampZeroFloor: !hasNegative }
+  );
 
   return (
     <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
@@ -102,21 +111,24 @@ export function DriverTrendChart({
         </div>
       </div>
 
-      <div className="mt-3 h-64 w-full">
+      <div className="mt-3 h-56 sm:h-64 min-w-0 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={validPoints} margin={{ top: 8, right: 16, left: 4, bottom: 4 }}>
+          <LineChart data={validPoints} margin={{ top: 8, right: 14, left: 2, bottom: 4 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
             <XAxis
               dataKey="observationDate"
-              tick={{ fill: "#64748B", fontSize: 11 }}
+              minTickGap={24}
+              tick={{ fill: "#64748B", fontSize: 10 }}
               axisLine={{ stroke: "#CBD5E1" }}
               tickLine={false}
             />
             <YAxis
-              tick={{ fill: "#64748B", fontSize: 11 }}
+              domain={yDomain}
+              tickFormatter={formatResponsiveAxisTick}
+              tick={{ fill: "#64748B", fontSize: 10 }}
               axisLine={false}
               tickLine={false}
-              width={64}
+              width={54}
             />
             <Tooltip
               contentStyle={{
