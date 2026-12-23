@@ -1002,3 +1002,82 @@ export const researchImportBatches = sqliteTable("research_import_batches", {
   actorUserId: text("actor_user_id"),
   createdAt: text("created_at").notNull(),
 });
+
+// =============================================================================
+// Migration 0007: Financials & Ratios Workstation + Central Financial Database
+// =============================================================================
+
+export const financialImportBatches = sqliteTable("financial_import_batches", {
+  id: text("id").primaryKey(),
+  companyId: text("company_id").notNull(),
+  sourceType: text("source_type").notNull().default("manual_excel"),
+  adapterName: text("adapter_name").notNull().default("manual_upload"),
+  sourceId: text("source_id"),
+  sourceName: text("source_name").notNull(),
+  filename: text("filename"),
+  r2ObjectKey: text("r2_object_key"),
+  status: text("status").notNull().default("staged"),
+  totalRows: integer("total_rows").notNull().default(0),
+  insertedRows: integer("inserted_rows").notNull().default(0),
+  updatedRows: integer("updated_rows").notNull().default(0),
+  unmappedRows: integer("unmapped_rows").notNull().default(0),
+  errorCount: integer("error_count").notNull().default(0),
+  warningCount: integer("warning_count").notNull().default(0),
+  validationSummaryJson: text("validation_summary_json"),
+  actorUserId: text("actor_user_id"),
+  createdAt: text("created_at").notNull(),
+  committedAt: text("committed_at"),
+});
+
+export const financialReportVersions = sqliteTable("financial_report_versions", {
+  id: text("id").primaryKey(),
+  companyId: text("company_id").notNull(),
+  periodId: text("period_id").notNull(),
+  statementScope: text("statement_scope").notNull().default("ALL"),
+  versionNo: integer("version_no").notNull().default(1),
+  versionType: text("version_type").notNull().default("initial"),
+  isActive: integer("is_active").notNull().default(1),
+  qualityStatus: text("quality_status").notNull().default("complete"),
+  sourceId: text("source_id"),
+  sourceName: text("source_name"),
+  sourceDocumentId: text("source_document_id"),
+  importBatchId: text("import_batch_id"),
+  supersededBy: text("superseded_by"),
+  notes: text("notes"),
+  approvedBy: text("approved_by"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const financialReportedValues = sqliteTable("financial_reported_values", {
+  id: text("id").primaryKey(),
+  versionId: text("version_id").notNull(),
+  companyId: text("company_id").notNull(),
+  periodId: text("period_id").notNull(),
+  statementType: text("statement_type").notNull(),
+  rowIndex: integer("row_index").notNull(),
+  parentRowIndex: integer("parent_row_index"),
+  sourceAccountLabel: text("source_account_label").notNull(),
+  rawValue: real("raw_value"),
+  baseValue: real("base_value"),
+  currencyCode: text("currency_code").notNull().default("IDR"),
+  sourceUnitScale: text("source_unit_scale").notNull().default("IDR_FULL"),
+  mappedMetricCode: text("mapped_metric_code"),
+  mappingStatus: text("mapping_status").notNull().default("unmapped"),
+  isSubtotal: integer("is_subtotal").notNull().default(0),
+  createdAt: text("created_at").notNull(),
+});
+
+export const financialAccountMappings = sqliteTable("financial_account_mappings", {
+  id: text("id").primaryKey(),
+  companyId: text("company_id"),
+  archetype: text("archetype").notNull().default("non_financial"),
+  statementType: text("statement_type").notNull(),
+  sourceLabelNormalized: text("source_label_normalized").notNull(),
+  sourceLabelExample: text("source_label_example").notNull(),
+  targetMetricCode: text("target_metric_code").notNull(),
+  signMultiplier: integer("sign_multiplier").notNull().default(1),
+  approvalStatus: text("approval_status").notNull().default("approved"),
+  approvedBy: text("approved_by"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});

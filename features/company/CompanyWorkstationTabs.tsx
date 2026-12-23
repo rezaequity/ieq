@@ -22,6 +22,8 @@ import type {
   FinancialRatioCell,
 } from "@/services/company-intelligence-service";
 import { ValuationWorkbench } from "@/features/company/ValuationWorkbench";
+import { FinancialsWorkstation } from "@/features/company/FinancialsWorkstation";
+import type { CompanyFinancialWorkstationPayload } from "@/services/financial-data-service";
 import {
   SectorBusinessAssetsPanel,
   type CompanyResearchWorkspacePayload,
@@ -144,6 +146,7 @@ export interface CompanyWorkstationProps {
     risks: Array<{ id: string; title: string; description: string | null; severity: string }>;
   };
   researchData: CompanyResearchWorkspacePayload;
+  financialWorkstation: CompanyFinancialWorkstationPayload;
   canEdit?: boolean;
 }
 
@@ -165,16 +168,15 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
     financials,
     driversData,
     researchData,
+    financialWorkstation,
     canEdit = false,
   } = props;
 
   const [activeTab, setActiveTab] = useState<TabId>("overview");
-  const [frequency, setFrequency] = useState<"annual" | "quarterly" | "ttm">("annual");
-  const [currency, setCurrency] = useState<"reported" | "IDR" | "USD">("reported");
-  const [liveFinancials, setLiveFinancials] = useState(financials);
+  const [liveFinancialWorkstation, setLiveFinancialWorkstation] =
+    useState<CompanyFinancialWorkstationPayload>(financialWorkstation);
   const [liveResearch, setLiveResearch] = useState<CompanyResearchWorkspacePayload>(researchData);
   const [managerTab, setManagerTab] = useState<"assets" | "permits" | "products" | "kpis" | "import" | null>(null);
-  const [loadingFin, setLoadingFin] = useState(false);
 
   const reloadResearch = async () => {
     const res = await fetch(`/api/v1/companies/${encodeURIComponent(company.primaryTicker)}/research`);
@@ -184,27 +186,7 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
     }
   };
 
-  const reloadFinancials = async (
-    nextFreq: "annual" | "quarterly" | "ttm",
-    nextCurr: "reported" | "IDR" | "USD"
-  ) => {
-    setFrequency(nextFreq);
-    setCurrency(nextCurr);
-    setLoadingFin(true);
-    try {
-      const res = await fetch(
-        `/api/v1/companies/${encodeURIComponent(company.primaryTicker)}/financials?frequency=${nextFreq}&currency=${nextCurr}`
-      );
-      if (res.ok) {
-        const json = (await res.json()) as { data: typeof financials };
-        setLiveFinancials(json.data);
-      }
-    } finally {
-      setLoadingFin(false);
-    }
-  };
-
-  const policy = liveFinancials.archetypePolicy;
+  const policy = financials.archetypePolicy;
 
   return (
     <div className="space-y-5">
@@ -502,7 +484,7 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
             <h2 className="text-[14px] font-semibold text-[#172B4D]">
               Operating Segments &amp; Revenue/Profit Contribution
             </h2>
-            {liveFinancials.segments.length === 0 ? (
+            {financials.segments.length === 0 ? (
               <div className="mt-3 space-y-2.5 rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 text-[12px] text-[#64748B]">
                 <div>
                   <strong className="text-[#172B4D]">
@@ -536,7 +518,7 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E8F0]">
-                    {liveFinancials.segments.map((row, idx) => (
+                    {financials.segments.map((row, idx) => (
                       <tr key={idx}>
                         <td className="px-3 py-2 tabular-nums">FY{String(row.fiscalYear)}</td>
                         <td className="px-3 py-2 font-medium text-[#172B4D]">{String(row.segmentName)}</td>
@@ -713,139 +695,13 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
         </div>
       )}
 
-      {/* TAB 4: FINANCIALS & RATIOS */}
+      {/* TAB 4: FINANCIALS & RATIOS (Full Institutional Workstation) */}
       {activeTab === "financials" && (
-        <div className="space-y-4">
-          {/* Controls & Archetype Guard */}
-          <section className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#E2E8F0] bg-white px-4 py-3">
-            <div>
-              <div className="text-[13px] font-semibold text-[#172B4D]">
-                Normalized Financial Statements &amp; Formula Engine (v1.0.0)
-              </div>
-              <div className="text-[11px] text-[#64748B]">
-                Archetype: <strong className="text-[#294765]">{policy.label}</strong> · {policy.note}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 text-[12px]">
-              <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFC] p-0.5">
-                {(["annual", "quarterly", "ttm"] as const).map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    onClick={() => reloadFinancials(f, currency)}
-                    className={`rounded px-2.5 py-1 text-[11px] font-medium uppercase ${
-                      frequency === f ? "bg-[#172B4D] text-white" : "text-[#64748B] hover:text-[#172B4D]"
-                    }`}
-                  >
-                    {f}
-                  </button>
-                ))}
-              </div>
-              <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFC] p-0.5">
-                {(["reported", "IDR", "USD"] as const).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => reloadFinancials(frequency, c)}
-                    className={`rounded px-2.5 py-1 text-[11px] font-medium ${
-                      currency === c ? "bg-[#294765] text-white" : "text-[#64748B] hover:text-[#172B4D]"
-                    }`}
-                  >
-                    {c === "reported" ? "Reported" : c}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {loadingFin ? (
-            <div className="rounded-md border border-[#E2E8F0] bg-white p-6 text-[12px] text-[#64748B]">
-              Loading financial periods...
-            </div>
-          ) : liveFinancials.periods.length === 0 ? (
-            <section className="rounded-md border border-[#E2E8F0] bg-white p-5 space-y-4">
-              <div className="space-y-2.5 rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 text-[12px] text-[#64748B]">
-                <div>
-                  <strong className="text-[#172B4D]">
-                    Laporan keuangan teraudit ({frequency}) untuk {company.primaryTicker} belum tersedia.
-                  </strong>{" "}
-                  Sesuai prinsip <em>Zero Fabrication</em>, seluruh nilai kosong ditampilkan jujur sebagai{" "}
-                  <span className="font-mono font-semibold text-[#172B4D]">—</span> (tidak pernah diubah menjadi 0).
-                </div>
-                <details className="text-[11px]">
-                  <summary className="cursor-pointer font-medium text-[#3973B9] hover:underline">
-                    Panduan Import Data (Admin)
-                  </summary>
-                  <div className="mt-1.5 rounded border border-[#E2E8F0] bg-white p-2.5 font-mono text-[11px] text-[#294765]">
-                    python data-pipeline/import_financials.py --financials-csv data/templates/financial_statements_template.csv --fx-csv data/templates/fx_rates_template.csv
-                  </div>
-                </details>
-              </div>
-
-              <div>
-                <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[#294765]">
-                  Archetype Ratio &amp; KPI Schema Ready for {company.primaryTicker} ({policy.label})
-                </h3>
-                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-                  {policy.primaryRatioCodes.map((code) => (
-                    <div key={code} className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
-                      <div className="font-mono text-[10px] font-semibold text-[#64748B]">{code}</div>
-                      <div className="mt-1 text-[16px] font-semibold text-[#94A3B8] tabular-nums">—</div>
-                    </div>
-                  ))}
-                </div>
-                {policy.suppressedMetricCodes.length > 0 && (
-                  <p className="mt-3 text-[11px] text-[#64748B]">
-                    <strong>Structurally suppressed for {policy.label}:</strong>{" "}
-                    {policy.suppressedMetricCodes.join(", ")}
-                  </p>
-                )}
-              </div>
-            </section>
-          ) : (
-            <section className="overflow-x-auto rounded-md border border-[#E2E8F0] bg-white">
-              <div className="border-b border-[#E2E8F0] px-4 py-2.5 text-[13px] font-semibold text-[#172B4D]">
-                Derived Financial Ratios ({liveFinancials.periods.length} periods)
-              </div>
-              <table className="w-full border-collapse text-left text-[12px]">
-                <thead>
-                  <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase text-[#64748B]">
-                    <th className="px-3 py-2">Metric</th>
-                    {liveFinancials.periods.map((p) => (
-                      <th key={p.id} className="px-3 py-2 text-right tabular-nums">
-                        {p.label}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
-                  {Array.from(new Set(liveFinancials.ratios.map((r) => r.metricCode))).map((code) => {
-                    const sample = liveFinancials.ratios.find((r) => r.metricCode === code);
-                    return (
-                      <tr key={code} className="hover:bg-[#F5F7FA]">
-                        <td className="px-3 py-2 font-medium text-[#172B4D]">
-                          {sample?.metricName ?? code}{" "}
-                          <span className="font-mono text-[10px] text-[#64748B]">({code})</span>
-                        </td>
-                        {liveFinancials.periods.map((p) => {
-                          const cell = liveFinancials.ratios.find(
-                            (r) => r.metricCode === code && r.periodId === p.id
-                          );
-                          return (
-                            <td key={p.id} className="px-3 py-2 text-right tabular-nums">
-                              {formatRatioValue(cell?.value ?? null, cell?.valueFormat ?? "decimal")}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </section>
-          )}
-        </div>
+        <FinancialsWorkstation
+          initialData={liveFinancialWorkstation}
+          canEdit={canEdit}
+          onDataUpdated={(next) => setLiveFinancialWorkstation(next)}
+        />
       )}
 
       {/* TAB 5: VALUATION */}
@@ -857,6 +713,7 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
           reportingCurrency={company.reportingCurrency}
           policy={policy}
           typicalFinancialMetrics={industryProfile?.typicalFinancialMetrics}
+          valuationInputs={liveFinancialWorkstation.valuationInputs}
         />
       )}
 

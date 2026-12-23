@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AlertTriangle, Calculator, CheckCircle2, Lock, Save, Sparkles } from "lucide-react";
 import type { ArchetypeMetricPolicy } from "@/lib/archetypes";
 import type { ValuationMethodCode, ValuationResult } from "@/lib/valuation-engine";
+import type { ValuationAutofillInputs } from "@/services/financial-data-service";
 
 interface ValuationWorkbenchProps {
   ticker: string;
@@ -13,6 +14,7 @@ interface ValuationWorkbenchProps {
   reportingCurrency: string;
   policy: ArchetypeMetricPolicy;
   typicalFinancialMetrics?: string | null;
+  valuationInputs?: ValuationAutofillInputs;
 }
 
 const ALL_METHODS: { code: ValuationMethodCode; label: string; group: string }[] = [
@@ -61,6 +63,7 @@ export function ValuationWorkbench({
   reportingCurrency,
   policy,
   typicalFinancialMetrics,
+  valuationInputs,
 }: ValuationWorkbenchProps) {
   const defaultMethod: ValuationMethodCode =
     archetype === "bank"
@@ -375,8 +378,47 @@ export function ValuationWorkbench({
 
   const parsedCurrentPrice = currentPrice.trim() ? Number(currentPrice) : null;
 
+  const applyLatestFinancialsToInputs = () => {
+    if (!valuationInputs?.asOfPeriodLabel) return;
+    if (valuationInputs.revenue !== null) {
+      setBaseRevenue(String(Math.round(valuationInputs.revenue / 1_000_000)));
+    }
+    if (valuationInputs.netDebt !== null) {
+      setNetDebt(String(Math.round(valuationInputs.netDebt / 1_000_000)));
+    }
+    if (valuationInputs.sharesOutstanding !== null && valuationInputs.sharesOutstanding > 0) {
+      setSharesOut(String(Number((valuationInputs.sharesOutstanding / 1_000_000).toFixed(2))));
+    }
+    if (valuationInputs.bvps !== null && valuationInputs.bvps > 0) {
+      setBvps(String(Math.round(valuationInputs.bvps)));
+    }
+    if (method === "PE" && valuationInputs.netIncome !== null) {
+      setCompsMetricVal(String(Math.round(valuationInputs.netIncome / 1_000_000)));
+    } else if (method === "PB" && valuationInputs.totalEquity !== null) {
+      setCompsMetricVal(String(Math.round(valuationInputs.totalEquity / 1_000_000)));
+    } else if (valuationInputs.ebitda !== null) {
+      setCompsMetricVal(String(Math.round(valuationInputs.ebitda / 1_000_000)));
+    }
+  };
+
   return (
     <div className="space-y-4">
+      {valuationInputs?.asOfPeriodLabel && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-2.5 text-[12px] text-[#065F46]">
+          <div>
+            <strong>Sinkronisasi Central Financial Database:</strong> Data aktual periode{" "}
+            <span className="font-mono font-semibold">{valuationInputs.asOfPeriodLabel}</span> ({valuationInputs.currencyCode})
+            tersedia. Asumsi valuasi Anda tetap tersimpan terpisah dari angka laporan resmi.
+          </div>
+          <button
+            type="button"
+            onClick={applyLatestFinancialsToInputs}
+            className="rounded bg-[#23856D] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#1B6B57]"
+          >
+            Isi Input dari {valuationInputs.asOfPeriodLabel}
+          </button>
+        </div>
+      )}
       {/* Method Selector & Archetype Guidance */}
       <section className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">

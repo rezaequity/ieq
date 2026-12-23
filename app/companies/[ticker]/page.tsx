@@ -8,6 +8,7 @@ import {
   getCompanyFinancials,
 } from "@/services/company-intelligence-service";
 import { getCompanyResearchWorkspaceData } from "@/services/company-research-service";
+import { getCompanyFinancialWorkstationData } from "@/services/financial-data-service";
 import { getCompanyDetail } from "@/services/universe-service";
 
 export const dynamic = "force-dynamic";
@@ -23,15 +24,16 @@ export default async function CompanyDetailPage({
     headers: { cookie: reqHeaders.get("cookie") ?? "" },
   });
 
-  const [detail, financials, driversData, researchData, sessionUser] = await Promise.all([
+  const [detail, financials, driversData, researchData, financialWorkstation, sessionUser] = await Promise.all([
     getCompanyDetail(ticker),
     getCompanyFinancials(ticker, { frequency: "annual", currency: "reported" }),
     getCompanyDriversAndBusiness(ticker),
     getCompanyResearchWorkspaceData(ticker),
+    getCompanyFinancialWorkstationData(ticker, { frequency: "quarterly", view: "standardized", currency: "reported" }),
     getSessionUser(fakeReq),
   ]);
 
-  if (!detail || !financials || !driversData || !researchData) notFound();
+  if (!detail || !financials || !driversData || !researchData || !financialWorkstation) notFound();
 
   const { company, profile, snapshot, classification, industryProfile, peers } = detail;
   const canEdit = Boolean(sessionUser && hasRole(sessionUser, ["researcher", "admin"]));
@@ -67,6 +69,7 @@ export default async function CompanyDetailPage({
         financials={financials}
         driversData={driversData}
         researchData={researchData}
+        financialWorkstation={financialWorkstation}
         canEdit={canEdit}
       />
     </div>

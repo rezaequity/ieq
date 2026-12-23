@@ -119,6 +119,37 @@ export function getArchetypeMetricPolicy(archetype: string): ArchetypeMetricPoli
         recommendedValuationMethods: ["PE", "EV_EBITDA", "DCF"],
         note: "Combine SSSG, gross margin, inventory turns, and ROIC with lease-adjusted leverage.",
       };
+    case "multifinance":
+      return {
+        archetype: "multifinance",
+        label: "Multifinance / Consumer Financing",
+        primaryRatioCodes: [
+          "ROE",
+          "ROA",
+          "NET_MARGIN",
+          "PB",
+          "PE",
+          "OCF_TO_NI",
+        ],
+        suppressedMetricCodes: ["GROSS_MARGIN", "EBITDA_MARGIN", "EV_EBITDA", "EV_EBIT", "FCF_YIELD"],
+        recommendedValuationMethods: ["PB", "EXCESS_RETURN", "PE", "DDM"],
+        note: "Focus on financing receivables growth, funding cost spread, NPF asset quality, gearing ratio, and ROE.",
+      };
+    case "insurance":
+      return {
+        archetype: "insurance",
+        label: "Insurance (PSAK 117 / IFRS 17)",
+        primaryRatioCodes: [
+          "ROE",
+          "ROA",
+          "NET_MARGIN",
+          "PB",
+          "PE",
+        ],
+        suppressedMetricCodes: ["GROSS_MARGIN", "EBITDA_MARGIN", "EV_EBITDA", "EV_EBIT", "DER", "NET_DEBT", "NET_DEBT_EBITDA"],
+        recommendedValuationMethods: ["PB", "EXCESS_RETURN", "DDM", "PE"],
+        note: "Evaluate insurance revenue, claims/service expense, investment yield, combined ratio, and RBC solvency.",
+      };
     case "healthcare":
       return {
         archetype: "healthcare",
