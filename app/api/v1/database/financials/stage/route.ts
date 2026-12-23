@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { getClientIp, getSessionUser, hasRole } from "@/lib/session";
 import { stageCompanyFinancialUpload } from "@/services/financial-data-service";
-import type { FinancialStatementType } from "@/lib/financial-import-parser";
+import type {
+  FinancialStatementType,
+  MultiFileImportInput,
+  PeriodBasisType,
+  ReportingFreq,
+} from "@/lib/financial-import-parser";
 
 export async function POST(request: Request) {
   const user = await getSessionUser(request);
@@ -16,22 +21,33 @@ export async function POST(request: Request) {
     const ct = request.headers.get("content-type") ?? "";
     if (ct.includes("multipart/form-data")) {
       const form = await request.formData();
-      const file = form.get("file");
       const ticker = String(form.get("ticker") ?? "").trim();
-      if (!(file instanceof File) || !ticker) {
-        return NextResponse.json({ error: { code: "BAD_REQUEST", message: "Ticker dan file Excel/CSV wajib diisi." } }, { status: 400 });
+
+      const rawFiles = [...form.getAll("files"), ...form.getAll("file")].filter(
+        (v): v is File => v instanceof File && v.size > 0
+      );
+      const csvText = String(form.get("csvText") ?? "").trim();
+
+      const files: MultiFileImportInput[] = [];
+      for (const f of rawFiles) {
+        files.push({ filename: f.name, content: new Uint8Array(await f.arrayBuffer()) });
       }
-      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (files.length === 0 && csvText) {
+        files.push({ filename: `${ticker || "pasted"}_report.csv`, content: csvText });
+      }
+      if (files.length === 0) {
+        return NextResponse.json({ error: { code: "BAD_REQUEST", message: "Minimal 1 file Excel/CSV atau teks CSV wajib diisi." } }, { status: 400 });
+      }
+
       const fiscalYearRaw = Number(form.get("fiscalYear"));
       const fiscalQuarterRaw = form.get("fiscalQuarter") ? Number(form.get("fiscalQuarter")) : null;
 
       const data = await stageCompanyFinancialUpload({
         ticker,
-        filename: file.name,
-        content: bytes,
+        files,
         statementTypeHint: (String(form.get("statementType") ?? "IS") as FinancialStatementType),
-        reportingFrequency: (String(form.get("reportingFrequency") ?? "annual") as "annual" | "quarterly" | "ytd"),
-        periodBasis: (String(form.get("periodBasis") ?? "annual") as "standalone" | "ytd" | "annual"),
+        reportingFrequency: (String(form.get("reportingFrequency") ?? "quarterly") as ReportingFreq),
+        periodBasis: (String(form.get("periodBasis") ?? "standalone") as PeriodBasisType),
         fiscalYear: Number.isFinite(fiscalYearRaw) && fiscalYearRaw > 1990 ? fiscalYearRaw : undefined,
         fiscalQuarter: fiscalQuarterRaw && Number.isFinite(fiscalQuarterRaw) ? fiscalQuarterRaw : null,
         periodEnd: String(form.get("periodEnd") ?? "").trim() || undefined,
@@ -45,23 +61,33 @@ export async function POST(request: Request) {
       ticker?: string;
       filename?: string;
       csvText?: string;
+      files?: Array<{ filename: string; csvText: string }>;
       statementType?: FinancialStatementType;
-      reportingFrequency?: "annual" | "quarterly" | "ytd";
-      periodBasis?: "standalone" | "ytd" | "annual";
+      reportingFrequency?: ReportingFreq;
+      periodBasis?: PeriodBasisType;
       fiscalYear?: number;
       fiscalQuarter?: number | null;
       periodEnd?: string;
       currencyCode?: string;
       sourceUnitScale?: string;
     };
-    if (!body.ticker || !body.csvText) {
-      return NextResponse.json({ error: { code: "BAD_REQUEST", message: "Ticker dan isi CSV wajib diisi." } }, { status: 400 });
+
+    const files: MultiFileImportInput[] = [];
+    if (body.files && body.files.length > 0) {
+      for (const f of body.files) {
+        files.push({ filename: f.filename, content: f.csvText });
+      }
+    } else if (body.csvText) {
+      files.push({ filename: body.filename ?? `${body.ticker || "multi"}_report.csv`, content: body.csvText });
+    }
+
+    if (files.length === 0) {
+      return NextResponse.json({ error: { code: "BAD_REQUEST", message: "Isi CSV atau daftar file wajib disediakan." } }, { status: 400 });
     }
 
     const data = await stageCompanyFinancialUpload({
       ticker: body.ticker,
-      filename: body.filename ?? `${body.ticker}_report.csv`,
-      content: body.csvText,
+      files,
       statementTypeHint: body.statementType,
       reportingFrequency: body.reportingFrequency,
       periodBasis: body.periodBasis,

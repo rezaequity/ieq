@@ -22,8 +22,11 @@ import {
 } from "@/lib/financial-engine";
 import {
   normalizeAccountLabel,
-  parseAndStageFinancialReport,
+  parseAndStageFinancialReports,
   type FinancialStatementType,
+  type MultiFileImportInput,
+  type PeriodBasisType,
+  type ReportingFreq,
 } from "@/lib/financial-import-parser";
 
 /**
@@ -596,43 +599,62 @@ export async function getCompanyFinancialWorkstationData(
 }
 
 /**
- * Step 1-6 Staging: Parse uploaded CSV/Excel, apply saved account mapping rules, validate Balance Sheet & check version conflict.
+ * Step 1-6 Staging (Multi-File & Multi-Quarter):
+ * Parse 1 or more CSV/Excel files (long, wide, or legacy), apply saved account mappings,
+ * validate per-period Balance Sheet & check per-period version conflicts in D1.
  */
 export async function stageCompanyFinancialUpload(params: {
-  ticker: string;
-  filename: string;
-  content: string | Uint8Array;
+  ticker?: string;
+  filename?: string;
+  content?: string | Uint8Array;
+  files?: MultiFileImportInput[];
   statementTypeHint?: FinancialStatementType;
-  reportingFrequency?: "annual" | "quarterly" | "ytd";
-  periodBasis?: "standalone" | "ytd" | "annual";
+  reportingFrequency?: ReportingFreq;
+  periodBasis?: PeriodBasisType;
   fiscalYear?: number;
   fiscalQuarter?: number | null;
   periodEnd?: string;
   currencyCode?: string;
   sourceUnitScale?: string;
 }) {
-  const ticker = params.ticker.trim().toUpperCase();
-  const db = getDb();
-  const [company] = await db.select().from(companies).where(eq(companies.primaryTicker, ticker)).limit(1);
-  if (!company) throw new Error(`Emiten ${ticker} tidak ditemukan.`);
+  const inputFiles: MultiFileImportInput[] =
+    params.files && params.files.length > 0
+      ? params.files
+      : params.content !== undefined
+        ? [{ filename: params.filename ?? "upload.csv", content: params.content }]
+        : [];
+  if (inputFiles.length === 0) {
+    throw new Error("Minimal 1 file CSV/Excel atau teks CSV wajib disediakan.");
+  }
 
-  const [snap] = await db
-    .select({ accountingArchetype: companyLatestSnapshots.accountingArchetype })
-    .from(companyLatestSnapshots)
-    .where(eq(companyLatestSnapshots.companyId, company.id))
-    .limit(1);
-  const archetype = snap?.accountingArchetype ?? "non_financial";
+  const db = getDb();
+  const requestedTicker = (params.ticker ?? "").trim().toUpperCase();
+  let company = requestedTicker
+    ? (await db.select().from(companies).where(eq(companies.primaryTicker, requestedTicker)).limit(1))[0] ?? null
+    : null;
+
+  const firstPassArch = company
+    ? (
+        await db
+          .select({ accountingArchetype: companyLatestSnapshots.accountingArchetype })
+          .from(companyLatestSnapshots)
+          .where(eq(companyLatestSnapshots.companyId, company.id))
+          .limit(1)
+      )[0]?.accountingArchetype ?? "non_financial"
+    : "non_financial";
 
   // Load saved approved mapping rules for this company + global archetype
-  const rulesRes = await env.DB.prepare(
-    `SELECT statement_type AS statementType, source_label_normalized AS norm, target_metric_code AS target
-     FROM financial_account_mappings
-     WHERE approval_status = 'approved'
-       AND (company_id = ? OR (company_id IS NULL AND archetype = ?))
-     ORDER BY CASE WHEN company_id IS NOT NULL THEN 0 ELSE 1 END`
-  )
-    .bind(company.id, archetype)
-    .all<{ statementType: string; norm: string; target: string }>();
+  const rulesRes = company
+    ? await env.DB.prepare(
+        `SELECT statement_type AS statementType, source_label_normalized AS norm, target_metric_code AS target
+         FROM financial_account_mappings
+         WHERE approval_status = 'approved'
+           AND (company_id = ? OR (company_id IS NULL AND archetype = ?))
+         ORDER BY CASE WHEN company_id IS NOT NULL THEN 0 ELSE 1 END`
+      )
+        .bind(company.id, firstPassArch)
+        .all<{ statementType: string; norm: string; target: string }>()
+    : { results: [] };
 
   const savedRules = new Map<string, string>();
   for (const r of rulesRes.results ?? []) {
@@ -640,51 +662,110 @@ export async function stageCompanyFinancialUpload(params: {
     if (!savedRules.has(k)) savedRules.set(k, r.target);
   }
 
-  const staged = await parseAndStageFinancialReport({
-    filename: params.filename,
-    content: params.content,
-    archetype,
+  const staged = await parseAndStageFinancialReports({
+    files: inputFiles,
+    defaultTicker: requestedTicker || "UNKNOWN",
+    archetype: firstPassArch,
     statementTypeHint: params.statementTypeHint,
     reportingFrequency: params.reportingFrequency,
     periodBasis: params.periodBasis,
     fiscalYear: params.fiscalYear,
     fiscalQuarter: params.fiscalQuarter,
     periodEnd: params.periodEnd,
-    currencyCode: params.currencyCode ?? company.reportingCurrency,
+    currencyCode: params.currencyCode ?? company?.reportingCurrency ?? "IDR",
     sourceUnitScale: params.sourceUnitScale ?? "IDR_BN",
     savedRules,
   });
 
-  // Check if an active version already exists for this (company, frequency, fy, fq) -> Restatement / Conflict preview!
-  const existingPeriodRes = await env.DB.prepare(
-    `SELECT fp.id AS periodId, v.version_no AS versionNo, v.version_type AS versionType, v.created_at AS createdAt
-     FROM financial_periods fp
-     LEFT JOIN financial_report_versions v ON v.period_id = fp.id AND v.is_active = 1
-     WHERE fp.company_id = ?
-       AND fp.reporting_frequency = ?
-       AND fp.fiscal_year = ?
-       AND COALESCE(fp.fiscal_quarter, 0) = COALESCE(?, 0)
-     ORDER BY fp.is_restated DESC
-     LIMIT 1`
-  )
-    .bind(
-      company.id,
-      staged.detectedMetadata.reportingFrequency,
-      staged.detectedMetadata.fiscalYear,
-      staged.detectedMetadata.fiscalQuarter
-    )
-    .all<{ periodId: string; versionNo: number | null; versionType: string | null; createdAt: string | null }>();
-
-  const conflict = existingPeriodRes.results?.[0] ?? null;
-  if (conflict) {
-    staged.issues.push({
-      severity: "warning",
-      code: "VERSION_CONFLICT",
-      messageId: `Periode ini sudah memiliki laporan aktif (v${conflict.versionNo ?? 1}). Menyimpan unggahan ini akan membuat versi baru v${(conflict.versionNo ?? 1) + 1} (Restated/Revised) dan mengarsipkan versi lama.`,
-      messageEn: `This period already has an active report (v${conflict.versionNo ?? 1}). Committing will create v${(conflict.versionNo ?? 1) + 1} and preserve version history.`,
-    });
-    staged.summary.warningCount = staged.issues.filter((i) => i.severity === "warning").length;
+  // Resolve company from first detected ticker if wizard ticker was left blank
+  if (!company && staged.detectedTickers[0] && staged.detectedTickers[0] !== "UNKNOWN") {
+    company =
+      (await db.select().from(companies).where(eq(companies.primaryTicker, staged.detectedTickers[0])).limit(1))[0] ??
+      null;
   }
+  if (!company) {
+    throw new Error(
+      `Emiten "${requestedTicker || staged.detectedTickers[0] || ""}" tidak ditemukan di database.`
+    );
+  }
+
+  // Check per-period version conflicts in D1 for every detected periodGroup!
+  const conflictsByPeriod: Record<
+    string,
+    { exists: boolean; existingVersionNo: number; nextVersionNo: number; companyFound: boolean }
+  > = {};
+
+  for (const grp of staged.periodGroups) {
+    const grpCompany =
+      grp.ticker === company.primaryTicker
+        ? company
+        : (await db.select().from(companies).where(eq(companies.primaryTicker, grp.ticker)).limit(1))[0] ?? null;
+
+    if (!grpCompany) {
+      conflictsByPeriod[grp.periodKey] = {
+        exists: false,
+        existingVersionNo: 0,
+        nextVersionNo: 1,
+        companyFound: false,
+      };
+      staged.issues.push({
+        severity: "error",
+        code: "UNKNOWN_TICKER",
+        periodKey: grp.periodKey,
+        messageId: `Ticker "${grp.ticker}" pada periode ${grp.periodLabel} tidak ditemukan di master perusahaan D1.`,
+        messageEn: `Ticker "${grp.ticker}" not found in company registry.`,
+      });
+      grp.errorCount++;
+      continue;
+    }
+
+    const existing = await env.DB.prepare(
+      `SELECT fp.id AS periodId, v.version_no AS versionNo
+       FROM financial_periods fp
+       LEFT JOIN financial_report_versions v ON v.period_id = fp.id AND v.is_active = 1
+       WHERE fp.company_id = ?
+         AND fp.reporting_frequency = ?
+         AND fp.fiscal_year = ?
+         AND COALESCE(fp.fiscal_quarter, 0) = COALESCE(?, 0)
+       ORDER BY fp.is_restated DESC
+       LIMIT 1`
+    )
+      .bind(grpCompany.id, grp.reportingFrequency, grp.fiscalYear, grp.fiscalQuarter)
+      .first<{ periodId: string; versionNo: number | null }>();
+
+    if (existing) {
+      const curVer = existing.versionNo ?? 1;
+      conflictsByPeriod[grp.periodKey] = {
+        exists: true,
+        existingVersionNo: curVer,
+        nextVersionNo: curVer + 1,
+        companyFound: true,
+      };
+      staged.issues.push({
+        severity: "warning",
+        code: "VERSION_CONFLICT",
+        periodKey: grp.periodKey,
+        messageId: `${grp.ticker} ${grp.periodLabel} sudah ada di D1 (v${curVer}). Pilih kebijakan Skip, Update (Revisi), atau Replace (Restated).`,
+        messageEn: `${grp.ticker} ${grp.periodLabel} already exists (v${curVer}). Choose Skip, Update, or Replace.`,
+      });
+      grp.warningCount++;
+    } else {
+      conflictsByPeriod[grp.periodKey] = {
+        exists: false,
+        existingVersionNo: 0,
+        nextVersionNo: 1,
+        companyFound: true,
+      };
+    }
+  }
+
+  staged.summary.errorCount = staged.issues.filter((i) => i.severity === "error").length;
+  staged.summary.warningCount = staged.issues.filter((i) => i.severity === "warning").length;
+
+  const firstConflict =
+    staged.periodGroups[0] && conflictsByPeriod[staged.periodGroups[0].periodKey]
+      ? conflictsByPeriod[staged.periodGroups[0].periodKey]
+      : { exists: false, existingVersionNo: 0, nextVersionNo: 1 };
 
   const dict = await listAccountDictionary();
 
@@ -693,18 +774,193 @@ export async function stageCompanyFinancialUpload(params: {
       id: company.id,
       primaryTicker: company.primaryTicker,
       officialName: company.officialName,
-      archetype,
+      archetype: firstPassArch,
       reportingCurrency: company.reportingCurrency,
     },
-    conflict: conflict
-      ? {
-          exists: true,
-          existingVersionNo: conflict.versionNo ?? 1,
-          nextVersionNo: (conflict.versionNo ?? 1) + 1,
-        }
-      : { exists: false, existingVersionNo: 0, nextVersionNo: 1 },
+    conflict: {
+      exists: firstConflict.exists,
+      existingVersionNo: firstConflict.existingVersionNo,
+      nextVersionNo: firstConflict.nextVersionNo,
+    },
+    conflictsByPeriod,
     staged,
     dictionary: dict,
+  };
+}
+
+/**
+ * Step 7-8 Multi-Period Commit:
+ * Commits 1 or many selected period groups atomically per period with conflictPolicy ('skip' | 'update' | 'replace'),
+ * preventing duplication on re-uploads and returning per-period results!
+ */
+export async function commitMultiPeriodFinancialUpload(params: {
+  sourceName: string;
+  sourceType?: "manual_excel" | "manual_csv" | "api_provider" | "scheduled_sync";
+  conflictPolicy: "skip" | "update" | "replace";
+  isAudited?: boolean;
+  saveApprovedMappings?: boolean;
+  notes?: string | null;
+  periodGroups: Array<{
+    periodKey: string;
+    ticker: string;
+    filename: string;
+    periodLabel: string;
+    reportingFrequency: "annual" | "quarterly" | "ytd" | "ttm";
+    periodBasis: "standalone" | "ytd" | "annual" | "ttm";
+    fiscalYear: number;
+    fiscalQuarter: number | null;
+    periodEnd: string;
+    currencyCode: string;
+    sourceUnitScale: string;
+    rows: Array<{
+      rowIndex: number;
+      statementType: FinancialStatementType;
+      sourceLabel: string;
+      rawValue: number | null;
+      mappedMetricCode: string | null;
+      isSubtotal?: boolean;
+    }>;
+  }>;
+  actorUserId: string;
+  ipAddress?: string | null;
+}) {
+  const db = getDb();
+  const perPeriodResults: Array<{
+    periodKey: string;
+    ticker: string;
+    periodLabel: string;
+    status: "inserted" | "updated" | "skipped" | "failed";
+    versionNo: number | null;
+    rowsSaved: number;
+    computedRatiosCount: number;
+    message?: string;
+  }> = [];
+
+  let totalInsertedPeriods = 0;
+  let totalUpdatedPeriods = 0;
+  let totalSkippedPeriods = 0;
+  let totalFailedPeriods = 0;
+  let totalRowsSaved = 0;
+  let totalRatiosComputed = 0;
+
+  for (const grp of params.periodGroups) {
+    try {
+      const [co] = await db
+        .select({ id: companies.id, primaryTicker: companies.primaryTicker })
+        .from(companies)
+        .where(eq(companies.primaryTicker, grp.ticker.trim().toUpperCase()))
+        .limit(1);
+
+      if (!co) {
+        totalFailedPeriods++;
+        perPeriodResults.push({
+          periodKey: grp.periodKey,
+          ticker: grp.ticker,
+          periodLabel: grp.periodLabel,
+          status: "failed",
+          versionNo: null,
+          rowsSaved: 0,
+          computedRatiosCount: 0,
+          message: `Emiten ${grp.ticker} tidak ditemukan.`,
+        });
+        continue;
+      }
+
+      const existing = await env.DB.prepare(
+        `SELECT fp.id AS periodId, v.version_no AS versionNo
+         FROM financial_periods fp
+         LEFT JOIN financial_report_versions v ON v.period_id = fp.id AND v.is_active = 1
+         WHERE fp.company_id = ?
+           AND fp.reporting_frequency = ?
+           AND fp.fiscal_year = ?
+           AND COALESCE(fp.fiscal_quarter, 0) = COALESCE(?, 0)
+         ORDER BY fp.is_restated DESC
+         LIMIT 1`
+      )
+        .bind(co.id, grp.reportingFrequency, grp.fiscalYear, grp.fiscalQuarter)
+        .first<{ periodId: string; versionNo: number | null }>();
+
+      if (existing && params.conflictPolicy === "skip") {
+        totalSkippedPeriods++;
+        perPeriodResults.push({
+          periodKey: grp.periodKey,
+          ticker: co.primaryTicker,
+          periodLabel: grp.periodLabel,
+          status: "skipped",
+          versionNo: existing.versionNo ?? 1,
+          rowsSaved: 0,
+          computedRatiosCount: 0,
+          message: `Dilewati (sudah ada v${existing.versionNo ?? 1}, kebijakan: skip).`,
+        });
+        continue;
+      }
+
+      const versionType: "initial" | "revised" | "restated" = !existing
+        ? "initial"
+        : params.conflictPolicy === "replace"
+          ? "restated"
+          : "revised";
+
+      const res = await commitCompanyFinancialUpload({
+        ticker: co.primaryTicker,
+        filename: grp.filename,
+        sourceName: params.sourceName,
+        sourceType: params.sourceType,
+        reportingFrequency: grp.reportingFrequency === "ttm" ? "quarterly" : grp.reportingFrequency,
+        periodBasis: grp.periodBasis === "ttm" ? "standalone" : grp.periodBasis,
+        fiscalYear: grp.fiscalYear,
+        fiscalQuarter: grp.fiscalQuarter,
+        periodEnd: grp.periodEnd,
+        currencyCode: grp.currencyCode,
+        sourceUnitScale: grp.sourceUnitScale,
+        versionType,
+        isAudited: params.isAudited,
+        saveApprovedMappings: params.saveApprovedMappings,
+        notes: params.notes,
+        rows: grp.rows,
+        actorUserId: params.actorUserId,
+        ipAddress: params.ipAddress,
+      });
+
+      const status = existing ? "updated" : "inserted";
+      if (status === "inserted") totalInsertedPeriods++;
+      else totalUpdatedPeriods++;
+      totalRowsSaved += res.rowsSaved;
+      totalRatiosComputed += res.computedRatiosCount;
+
+      perPeriodResults.push({
+        periodKey: grp.periodKey,
+        ticker: co.primaryTicker,
+        periodLabel: grp.periodLabel,
+        status,
+        versionNo: res.versionNo,
+        rowsSaved: res.rowsSaved,
+        computedRatiosCount: res.computedRatiosCount,
+      });
+    } catch (err) {
+      totalFailedPeriods++;
+      perPeriodResults.push({
+        periodKey: grp.periodKey,
+        ticker: grp.ticker,
+        periodLabel: grp.periodLabel,
+        status: "failed",
+        versionNo: null,
+        rowsSaved: 0,
+        computedRatiosCount: 0,
+        message: err instanceof Error ? err.message : "Gagal menyimpan periode.",
+      });
+    }
+  }
+
+  return {
+    totalPeriods: params.periodGroups.length,
+    insertedPeriods: totalInsertedPeriods,
+    updatedPeriods: totalUpdatedPeriods,
+    skippedPeriods: totalSkippedPeriods,
+    failedPeriods: totalFailedPeriods,
+    totalRowsSaved,
+    totalRatiosComputed,
+    perPeriodResults,
   };
 }
 
