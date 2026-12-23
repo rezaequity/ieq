@@ -67,16 +67,18 @@ export function FinancialUploadWizard({
   onCommitted,
 }: WizardProps) {
   const [step, setStep] = useState<number>(defaultTicker ? 2 : 1);
+  const [inputMode, setInputMode] = useState<"single" | "multi_wide" | "multi_long">("multi_wide");
   const [ticker, setTicker] = useState(defaultTicker.toUpperCase());
   const [archetype, setArchetype] = useState(defaultArchetype);
   const [files, setFiles] = useState<File[]>([]);
   const [csvText, setCsvText] = useState("");
   const [statementHint, setStatementHint] = useState<FinancialStatementType>("IS");
 
-  // Default fallback period metadata (used only when CSV/Excel omits period columns)
+  // Default fallback period metadata (used in 'single' mode or when CSV omits period columns)
   const [reportingFrequency, setReportingFrequency] = useState<"annual" | "quarterly" | "ytd">("quarterly");
   const [periodBasis, setPeriodBasis] = useState<"standalone" | "ytd" | "annual">("standalone");
-  const [fiscalYear, setFiscalYear] = useState(new Date().getFullYear());
+  const [fiscalYearStr, setFiscalYearStr] = useState(String(new Date().getFullYear()));
+  const fiscalYear = Number(fiscalYearStr) || new Date().getFullYear();
   const [fiscalQuarter, setFiscalQuarter] = useState<number | null>(3);
   const [periodEnd, setPeriodEnd] = useState(`${new Date().getFullYear()}-09-30`);
   const [currencyCode, setCurrencyCode] = useState("IDR");
@@ -435,140 +437,133 @@ export function FinancialUploadWizard({
             </div>
           )}
 
-          {/* STEP 1, 2, 3: Select Company + Multi-File Upload + Fallback Metadata */}
+          {/* STEP 1, 2, 3: Select Input Method (Satuan / Wide / Long) + Adaptive Metadata + Upload */}
           {step <= 3 && (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#475569]">
-                    Ticker Default (opsional jika sudah ada kolom <code>ticker</code> di CSV)
+              {/* 3-Button Adaptive Input Mode Selector */}
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-[11px] font-semibold uppercase tracking-wide text-[#475569]">
+                    Pilih Metode Input Data
                   </label>
-                  <input
-                    value={ticker}
-                    onChange={(e) => setTicker(e.target.value.toUpperCase())}
-                    placeholder="mis. ASII, BBCA, PTBA"
-                    className="mt-1 w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 font-mono uppercase"
-                  />
+                  <a
+                    href={`/api/v1/database/financials/template?archetype=${encodeURIComponent(archetype)}&mode=${inputMode}`}
+                    className="inline-flex items-center gap-1.5 rounded border border-[#3973B9]/40 bg-[#EFF6FF] px-2.5 py-1 text-[11px] font-semibold text-[#172B4D] hover:bg-[#DBEAFE]"
+                  >
+                    <Download className="h-3.5 w-3.5 text-[#3973B9]" />
+                    Unduh Template{" "}
+                    {inputMode === "single"
+                      ? "1 Kuartal"
+                      : inputMode === "multi_wide"
+                        ? "Multi-Kuartal (Wide)"
+                        : "Multi-Kuartal (Long)"}
+                  </a>
                 </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#475569]">Sumber Laporan *</label>
-                  <input
-                    value={sourceName}
-                    onChange={(e) => setSourceName(e.target.value)}
-                    className="mt-1 w-full rounded border border-[#CBD5E1] px-2.5 py-1.5"
-                  />
+
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {(
+                    [
+                      {
+                        id: "single",
+                        title: "Satuan (1 Periode)",
+                        desc: "Isi 1 kuartal / 1 tahun saja. Tahun & kuartal dipilih di form bawah.",
+                      },
+                      {
+                        id: "multi_wide",
+                        title: "Multi-Kuartal (Wide)",
+                        desc: "1 emiten, periode ke samping (2026-Q1, 2026-Q2, 2026-Q3). Paling mudah di Excel.",
+                      },
+                      {
+                        id: "multi_long",
+                        title: "Multi-Kuartal (Long)",
+                        desc: "Periode ke bawah (ticker, year, quarter). Bisa banyak emiten & YTD/Standalone.",
+                      },
+                    ] as const
+                  ).map((opt) => {
+                    const active = inputMode === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setInputMode(opt.id)}
+                        className={`rounded-md border p-3 text-left transition-all ${
+                          active
+                            ? "border-[#172B4D] bg-[#172B4D] text-white shadow-xs"
+                            : "border-[#CBD5E1] bg-white text-[#172B4D] hover:border-[#3973B9] hover:bg-[#F8FAFC]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[12px] font-semibold">{opt.title}</span>
+                          {active && (
+                            <span className="rounded bg-[#23856D] px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-white">
+                              Aktif
+                            </span>
+                          )}
+                        </div>
+                        <p className={`mt-1 text-[10.5px] leading-snug ${active ? "text-[#CBD5E1]" : "text-[#64748B]"}`}>
+                          {opt.desc}
+                        </p>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Template Downloads (Single Quarter + Multi-Quarter Long + Multi-Quarter Wide) */}
-              <div className="flex flex-wrap items-center gap-2 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-[11px]">
-                <span className="font-semibold text-[#172B4D]">Unduh Template CSV ({archetype}):</span>
-                <a
-                  href={`/api/v1/database/financials/template?archetype=${encodeURIComponent(archetype)}&mode=single`}
-                  className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 font-semibold text-[#172B4D] hover:bg-[#EFF6FF]"
-                >
-                  <Download className="h-3 w-3 text-[#3973B9]" /> 1 Kuartal
-                </a>
-                <a
-                  href={`/api/v1/database/financials/template?archetype=${encodeURIComponent(archetype)}&mode=multi_long`}
-                  className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 font-semibold text-[#23856D] hover:bg-[#ECFDF5]"
-                >
-                  <Download className="h-3 w-3" /> Multi-Kuartal (Long)
-                </a>
-                <a
-                  href={`/api/v1/database/financials/template?archetype=${encodeURIComponent(archetype)}&mode=multi_wide`}
-                  className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 font-semibold text-[#3973B9] hover:bg-[#EFF6FF]"
-                >
-                  <Download className="h-3 w-3" /> Multi-Kuartal (Wide)
-                </a>
-              </div>
-
-              {/* Fallback Period Metadata (auto-overridden when CSV contains period columns) */}
-              <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3 space-y-2">
-                <div className="text-[11px] font-semibold text-[#475569]">
-                  Pengaturan Default Periode &amp; Satuan{" "}
-                  <span className="font-normal text-[#64748B]">
-                    (otomatis digantikan jika file CSV/Excel sudah mencantumkan tahun/kuartal atau kolom <code>2026-Q1</code>)
+              {/* Adaptive Settings Card (Responsive Grid — Zero Horizontal Overflow!) */}
+              <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11.5px] font-semibold text-[#172B4D]">
+                    {inputMode === "single"
+                      ? "Pengaturan Emiten, Periode & Satuan (1 Periode)"
+                      : inputMode === "multi_wide"
+                        ? "Pengaturan Emiten & Satuan (Periode Otomatis dari Header Kolom)"
+                        : "Pengaturan Default & Satuan (Emiten & Periode Otomatis dari Baris CSV)"}
                   </span>
+                  {inputMode !== "single" && (
+                    <span className="rounded border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#065F46]">
+                      Auto-Deteksi Multi-Periode Aktif
+                    </span>
+                  )}
                 </div>
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-6">
+
+                {/* Row 1: Ticker, Source, Currency, Unit Scale (always clean 1->2->4 responsive grid) */}
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
                   <div>
-                    <label className="block text-[10px] font-semibold uppercase text-[#64748B]">Frekuensi</label>
-                    <select
-                      value={reportingFrequency}
-                      onChange={(e) => {
-                        const f = e.target.value as "annual" | "quarterly" | "ytd";
-                        setReportingFrequency(f);
-                        setPeriodBasis(f === "annual" ? "annual" : f === "ytd" ? "ytd" : "standalone");
-                        if (f === "annual") {
-                          setFiscalQuarter(null);
-                          setPeriodEnd(`${fiscalYear}-12-31`);
-                        } else if (!fiscalQuarter) {
-                          setFiscalQuarter(3);
-                          setPeriodEnd(`${fiscalYear}-09-30`);
-                        }
-                      }}
-                      className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px]"
-                    >
-                      <option value="quarterly">Quarterly (Standalone)</option>
-                      <option value="ytd">YTD Kumulatif</option>
-                      <option value="annual">Annual (FY)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-semibold uppercase text-[#64748B]">Tahun Fiskal</label>
+                    <label className="block text-[10.5px] font-semibold uppercase text-[#64748B]">
+                      {inputMode === "multi_long" ? "Ticker Default (Opsional)" : "Ticker Perusahaan *"}
+                    </label>
                     <input
-                      type="number"
-                      value={fiscalYear}
-                      onChange={(e) => setFiscalYear(Number(e.target.value))}
-                      className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 font-mono text-[11px]"
+                      value={ticker}
+                      onChange={(e) => setTicker(e.target.value.toUpperCase())}
+                      placeholder="mis. ASII, BBCA, PTBA"
+                      className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 font-mono text-[12px] uppercase"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-semibold uppercase text-[#64748B]">Kuartal</label>
-                    <select
-                      disabled={reportingFrequency === "annual"}
-                      value={fiscalQuarter ?? ""}
-                      onChange={(e) => {
-                        const q = Number(e.target.value);
-                        setFiscalQuarter(q);
-                        const mapEnd: Record<number, string> = { 1: "03-31", 2: "06-30", 3: "09-30", 4: "12-31" };
-                        setPeriodEnd(`${fiscalYear}-${mapEnd[q] ?? "12-31"}`);
-                      }}
-                      className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] disabled:bg-[#F1F5F9]"
-                    >
-                      <option value="1">Q1</option>
-                      <option value="2">Q2</option>
-                      <option value="3">Q3</option>
-                      <option value="4">Q4</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-semibold uppercase text-[#64748B]">Akhir Periode</label>
+                    <label className="block text-[10.5px] font-semibold uppercase text-[#64748B]">Sumber Laporan *</label>
                     <input
-                      type="date"
-                      value={periodEnd}
-                      onChange={(e) => setPeriodEnd(e.target.value)}
-                      className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 font-mono text-[11px]"
+                      value={sourceName}
+                      onChange={(e) => setSourceName(e.target.value)}
+                      className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-semibold uppercase text-[#64748B]">Mata Uang</label>
+                    <label className="block text-[10.5px] font-semibold uppercase text-[#64748B]">Mata Uang</label>
                     <select
                       value={currencyCode}
                       onChange={(e) => setCurrencyCode(e.target.value)}
-                      className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px]"
+                      className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px]"
                     >
-                      <option value="IDR">IDR</option>
-                      <option value="USD">USD</option>
+                      <option value="IDR">IDR (Rupiah)</option>
+                      <option value="USD">USD (Dolar AS)</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-semibold uppercase text-[#64748B]">Satuan di File</label>
+                    <label className="block text-[10.5px] font-semibold uppercase text-[#64748B]">Satuan di File</label>
                     <select
                       value={sourceUnitScale}
                       onChange={(e) => setSourceUnitScale(e.target.value)}
-                      className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px]"
+                      className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px]"
                     >
                       <option value="IDR_BN">Miliaran (B)</option>
                       <option value="IDR_MN">Jutaan (M)</option>
@@ -577,6 +572,82 @@ export function FinancialUploadWizard({
                     </select>
                   </div>
                 </div>
+
+                {/* Row 2: Period fields ONLY shown in 'single' mode (clean 1->2->4 responsive grid) */}
+                {inputMode === "single" && (
+                  <div className="grid grid-cols-1 gap-2.5 border-t border-[#E2E8F0] pt-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                      <label className="block text-[10.5px] font-semibold uppercase text-[#64748B]">Frekuensi</label>
+                      <select
+                        value={reportingFrequency}
+                        onChange={(e) => {
+                          const f = e.target.value as "annual" | "quarterly" | "ytd";
+                          setReportingFrequency(f);
+                          setPeriodBasis(f === "annual" ? "annual" : f === "ytd" ? "ytd" : "standalone");
+                          if (f === "annual") {
+                            setFiscalQuarter(null);
+                            setPeriodEnd(`${fiscalYear}-12-31`);
+                          } else if (!fiscalQuarter) {
+                            setFiscalQuarter(3);
+                            setPeriodEnd(`${fiscalYear}-09-30`);
+                          }
+                        }}
+                        className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px]"
+                      >
+                        <option value="quarterly">Quarterly (Standalone)</option>
+                        <option value="ytd">YTD Kumulatif</option>
+                        <option value="annual">Annual (FY)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10.5px] font-semibold uppercase text-[#64748B]">Tahun Fiskal</label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={4}
+                        value={fiscalYearStr}
+                        onChange={(e) => {
+                          const v = e.target.value.replace(/\D/g, "").slice(0, 4);
+                          setFiscalYearStr(v);
+                          if (v.length === 4) {
+                            const mapEnd: Record<number, string> = { 1: "03-31", 2: "06-30", 3: "09-30", 4: "12-31" };
+                            setPeriodEnd(`${v}-${reportingFrequency === "annual" ? "12-31" : mapEnd[fiscalQuarter ?? 3] ?? "12-31"}`);
+                          }
+                        }}
+                        placeholder="2026"
+                        className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 font-mono text-[12px]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10.5px] font-semibold uppercase text-[#64748B]">Kuartal</label>
+                      <select
+                        disabled={reportingFrequency === "annual"}
+                        value={fiscalQuarter ?? ""}
+                        onChange={(e) => {
+                          const q = Number(e.target.value);
+                          setFiscalQuarter(q);
+                          const mapEnd: Record<number, string> = { 1: "03-31", 2: "06-30", 3: "09-30", 4: "12-31" };
+                          setPeriodEnd(`${fiscalYear}-${mapEnd[q] ?? "12-31"}`);
+                        }}
+                        className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] disabled:bg-[#F1F5F9]"
+                      >
+                        <option value="1">Q1</option>
+                        <option value="2">Q2</option>
+                        <option value="3">Q3</option>
+                        <option value="4">Q4</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10.5px] font-semibold uppercase text-[#64748B]">Akhir Periode</label>
+                      <input
+                        type="date"
+                        value={periodEnd}
+                        onChange={(e) => setPeriodEnd(e.target.value)}
+                        className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 font-mono text-[12px]"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Multi-File Drag & Drop */}
@@ -591,14 +662,20 @@ export function FinancialUploadWizard({
                 <label className="inline-flex cursor-pointer flex-col items-center gap-1.5">
                   <FileSpreadsheet className="h-7 w-7 text-[#3973B9]" />
                   <span className="font-semibold text-[#172B4D]">
-                    Pilih / Drag &amp; Drop 1 atau Beberapa File Excel (.xlsx) / CSV (.csv)
+                    {inputMode === "single"
+                      ? "Pilih / Drag & Drop File Excel (.xlsx) atau CSV (.csv)"
+                      : "Pilih / Drag & Drop 1 atau Beberapa File Excel (.xlsx) / CSV (.csv)"}
                   </span>
                   <span className="text-[11px] text-[#64748B]">
-                    Otomatis deteksi format Long (<code>ticker,year,quarter,...</code>), Wide (<code>2026-Q1,2026-Q2,2026-Q3</code>), atau format lama · Delimiter koma / titik koma / tab
+                    {inputMode === "single"
+                      ? "Kolom: statement_type, account_label, value"
+                      : inputMode === "multi_wide"
+                        ? "Kolom: statement_type, account_label, 2026-Q1, 2026-Q2, 2026-Q3 (delimiter koma / titik koma / tab)"
+                        : "Kolom: ticker, year, quarter, period_basis, statement_type, account_label, value"}
                   </span>
                   <input
                     type="file"
-                    multiple
+                    multiple={inputMode !== "single"}
                     accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                     className="hidden"
                     onChange={(e) => addFiles(e.target.files)}
@@ -627,11 +704,11 @@ export function FinancialUploadWizard({
                 )}
               </div>
 
-              {/* Paste Multi-Period CSV */}
+              {/* Paste CSV matching selected inputMode */}
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-[11px] font-semibold text-[#475569]">
-                    Atau Tempel Data CSV Multi-Periode Langsung (Long / Wide / Legacy)
+                    Atau Tempel Data CSV Langsung
                   </label>
                   <select
                     value={statementHint}
@@ -647,7 +724,13 @@ export function FinancialUploadWizard({
                   rows={5}
                   value={csvText}
                   onChange={(e) => setCsvText(e.target.value)}
-                  placeholder={"statement_type,account_label,2026-Q1,2026-Q2,2026-Q3\nIS,Total Pendapatan,43330,54664,53752\nIS,Laba Bersih Tahun Berjalan,4566,4344,1747"}
+                  placeholder={
+                    inputMode === "single"
+                      ? "statement_type,account_label,value\nIS,Total Pendapatan,53752\nIS,Total Beban Pokok Penjualan,-49773\nIS,Laba Kotor,3980\nIS,Laba Bersih Tahun Berjalan,1747"
+                      : inputMode === "multi_wide"
+                        ? "statement_type,account_label,2026-Q1,2026-Q2,2026-Q3\nIS,Total Pendapatan,43330,54664,53752\nIS,Laba Bersih Tahun Berjalan,4566,4344,1747\nBS,Total Aset,439200,446800,452100"
+                        : "ticker,year,quarter,period_basis,statement_type,account_label,value\nASII,2025,Q4,standalone,IS,Total Pendapatan,34453\nASII,2026,Q1,standalone,IS,Total Pendapatan,43330\nASII,2026,Q2,standalone,IS,Total Pendapatan,54664"
+                  }
                   className="mt-1 w-full rounded border border-[#CBD5E1] p-2.5 font-mono text-[11px]"
                 />
               </div>
