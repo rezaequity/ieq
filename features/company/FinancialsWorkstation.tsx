@@ -47,7 +47,7 @@ import {
 import type {
   CompanyFinancialWorkstationPayload,
   WorkstationLineItem,
-} from "@/services/financial-data-service";
+} from "@/lib/financial-workstation-types";
 import { FinancialUploadWizard } from "@/features/company/FinancialUploadWizard";
 
 type StatementTab = "IS" | "BS" | "CF" | "RATIOS" | "DUPONT";
@@ -402,7 +402,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
               </button>
             )}
             <Link
-              href="/database"
+              href="/financial-database"
               className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[11.5px] font-semibold text-[#172B4D] hover:bg-[#F8FAFC]"
             >
               <Database className="h-3.5 w-3.5 text-[#3973B9]" />

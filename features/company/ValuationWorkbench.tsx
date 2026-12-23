@@ -5,7 +5,7 @@ import { useState } from "react";
 import { AlertTriangle, Calculator, CheckCircle2, Lock, Save, Sparkles } from "lucide-react";
 import type { ArchetypeMetricPolicy } from "@/lib/archetypes";
 import type { ValuationMethodCode, ValuationResult } from "@/lib/valuation-engine";
-import type { ValuationAutofillInputs } from "@/services/financial-data-service";
+import type { ValuationAutofillInputs } from "@/lib/financial-workstation-types";
 
 interface ValuationWorkbenchProps {
   ticker: string;

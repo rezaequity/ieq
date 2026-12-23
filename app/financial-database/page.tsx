@@ -4,7 +4,7 @@ import { getCentralDatabaseFinancialOverview } from "@/services/financial-data-s
 
 export const dynamic = "force-dynamic";
 
-export default async function CentralDatabasePage() {
+export default async function FinancialDatabasePage() {
   const [overview, user] = await Promise.all([
     getCentralDatabaseFinancialOverview(),
     getServerSessionUser(),

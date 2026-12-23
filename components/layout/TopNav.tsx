@@ -15,7 +15,7 @@ const PRIMARY_NAV = [
   { href: "/drivers", label: "Drivers" },
   { href: "/compare", label: "Compare" },
   { href: "/stock-picker", label: "Stock Picker" },
-  { href: "/database", label: "Database" },
+  { href: "/financial-database", label: "Database" },
 ];
 
 export function TopNav() {

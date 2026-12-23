@@ -23,7 +23,7 @@ import type {
 } from "@/services/company-intelligence-service";
 import { ValuationWorkbench } from "@/features/company/ValuationWorkbench";
 import { FinancialsWorkstation } from "@/features/company/FinancialsWorkstation";
-import type { CompanyFinancialWorkstationPayload } from "@/services/financial-data-service";
+import type { CompanyFinancialWorkstationPayload } from "@/lib/financial-workstation-types";
 import {
   SectorBusinessAssetsPanel,
   type CompanyResearchWorkspacePayload,

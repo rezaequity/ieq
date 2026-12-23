@@ -13,7 +13,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import type { DictionaryAccountRow } from "@/services/financial-data-service";
+import type { DictionaryAccountRow } from "@/lib/financial-workstation-types";
 import type {
   DetectedCsvFormat,
   FinancialStatementType,
@@ -1041,7 +1041,7 @@ export function FinancialUploadWizard({
                   </Link>
                 )}
                 <Link
-                  href="/database"
+                  href="/financial-database"
                   onClick={onClose}
                   className="rounded border border-[#CBD5E1] bg-white px-4 py-2 text-[12px] font-semibold text-[#172B4D] hover:bg-[#F8FAFC]"
                 >

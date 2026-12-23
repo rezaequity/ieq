@@ -16,7 +16,7 @@ import {
   Upload,
 } from "lucide-react";
 import { FinancialUploadWizard } from "@/features/company/FinancialUploadWizard";
-import type { DictionaryAccountRow } from "@/services/financial-data-service";
+import type { DictionaryAccountRow } from "@/lib/financial-workstation-types";
 
 export interface CentralDatabaseOverviewData {
   summary: {
