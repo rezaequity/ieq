@@ -33,6 +33,7 @@ interface SectorWorkstationClientProps {
   initialTab: SectorWorkstationTab;
   initialIndustryFilter?: string;
   initialSubIndustryFilter?: string;
+  isAdmin?: boolean;
 }
 
 const TAB_ICONS: Record<SectorWorkstationTab, typeof LayoutDashboard> = {
@@ -48,6 +49,7 @@ export function SectorWorkstationClient({
   initialTab,
   initialIndustryFilter = "",
   initialSubIndustryFilter = "",
+  isAdmin = false,
 }: SectorWorkstationClientProps) {
   const pathname = usePathname();
 
@@ -291,6 +293,7 @@ export function SectorWorkstationClient({
           selectedCompareCodes={selectedCompareIndustries}
           onChangeSelectedCompare={setSelectedCompareIndustries}
           onViewIssuersForTaxonomy={handleViewIssuersForTaxonomy}
+          isAdmin={isAdmin}
         />
       )}
 

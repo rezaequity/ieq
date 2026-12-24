@@ -17,6 +17,7 @@ import {
   type WorkstationTransmissionItem,
 } from "@/lib/sector-workstation";
 import { getSectorIntelligence } from "@/services/driver-service";
+import { listIndustryCoverPhotos } from "@/services/industry-cover-service";
 import { listSectorCoverPhotos } from "@/services/sector-cover-service";
 import { listSectorsWithStats } from "@/services/universe-service";
 
@@ -46,12 +47,14 @@ export async function getSectorWorkstationData(
   const [
     allSectorsStats,
     allCovers,
+    allIndustryCovers,
     richDriversRes,
     industryDriversRes,
     subCatalystsRisks,
   ] = await Promise.all([
     listSectorsWithStats(),
     listSectorCoverPhotos(),
+    listIndustryCoverPhotos(),
     env.DB.prepare(
       `SELECT
         d.driver_code AS driverCode,
@@ -356,7 +359,9 @@ export async function getSectorWorkstationData(
         typicalFinancialMetrics: prof?.typical_financial_metrics ?? null,
         peerDifferentiationNotes: prof?.peer_differentiation_notes ?? null,
         coverageLimitation: prof?.coverage_limitation ?? null,
-        coverUrl: null,
+        coverUrl: allIndustryCovers[sub.code]?.coverUrl ?? null,
+        coverFocalPoint: allIndustryCovers[sub.code]?.focalPoint ?? "center",
+        coverAltText: allIndustryCovers[sub.code]?.altText ?? null,
         driverNames:
           subDrivers.length > 0 ? subDrivers : sectorFallbackDriverNames.slice(0, 3),
         catalysts: catsBySub.get(sub.code) ?? [],
@@ -405,7 +410,9 @@ export async function getSectorWorkstationData(
           childSubs.find((s) => s.typicalFinancialMetrics)?.typicalFinancialMetrics ?? null,
         peerDifferentiationNotes: null,
         coverageLimitation: null,
-        coverUrl: null,
+        coverUrl: allIndustryCovers[ind.code]?.coverUrl ?? null,
+        coverFocalPoint: allIndustryCovers[ind.code]?.focalPoint ?? "center",
+        coverAltText: allIndustryCovers[ind.code]?.altText ?? null,
         driverNames:
           combinedDrivers.length > 0 ? combinedDrivers : sectorFallbackDriverNames.slice(0, 3),
         catalysts: Array.from(new Set(childSubs.flatMap((s) => s.catalysts))).slice(0, 3),

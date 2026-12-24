@@ -64,11 +64,27 @@ export default async function IndustryDetailPage({
               {industry && level === "sub_industry" ? ` → ${industry.name}` : ""}
             </p>
           </div>
-          <div className="text-right">
-            <div className="text-[11px] uppercase text-[#64748B]">Mapped IDX Peers</div>
-            <div className="text-[24px] font-semibold text-[#172B4D] tabular-nums">
-              {issuers.length}
+          <div className="flex flex-col items-end gap-2 text-right">
+            <div>
+              <div className="text-[11px] uppercase text-[#64748B]">Emiten IDX Terpetakan</div>
+              <div className="text-[24px] font-semibold text-[#172B4D] tabular-nums">
+                {issuers.length}
+              </div>
             </div>
+            {sector && (
+              <Link
+                data-testid="industry-to-sector-issuers-link"
+                href={`/sectors/${encodeURIComponent(sector.code)}?tab=emiten&${
+                  level === "sub_industry"
+                    ? `subIndustry=${encodeURIComponent(node.code)}`
+                    : `industry=${encodeURIComponent(node.code)}`
+                }`}
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#172B4D] px-3 py-1.5 text-[11.5px] font-medium text-white transition-colors hover:bg-[#294765]"
+              >
+                <span>Lihat Daftar Emiten Terfilter</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            )}
           </div>
         </div>
       </section>

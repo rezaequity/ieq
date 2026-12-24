@@ -181,11 +181,13 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
   }
 
   function exportCsv() {
+    const includeIndustryBenchmark = comparison.dimension === "company";
     const headers = [
       "Category",
       "Metric",
       ...comparison.entities.map((e) => `${e.code} (${e.name})`),
-      "Peer Median",
+      "Peer Median (n valid)",
+      ...(includeIndustryBenchmark ? ["Median Industri (Acuan)"] : []),
     ];
     const lines = [headers.map((h) => `"${h.replace(/"/g, '""')}"`).join(",")];
     for (const row of comparison.rows) {
@@ -195,7 +197,22 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
         ...row.cells.map((c) =>
           c.status === "suppressed" ? "N/A (Suppressed)" : formatCellValue(c.value, row.valueFormat)
         ),
-        row.peerMedian !== null ? formatCellValue(row.peerMedian, row.valueFormat) : "—",
+        row.peerMedian !== null
+          ? `${formatCellValue(row.peerMedian, row.valueFormat)}${
+              typeof row.validCount === "number" ? ` (n=${row.validCount})` : ""
+            }`
+          : "—",
+        ...(includeIndustryBenchmark
+          ? [
+              row.valueFormat === "text"
+                ? "—"
+                : row.industryComparable === false
+                  ? "Tidak sebanding"
+                  : row.industryMedian !== null && row.industryMedian !== undefined
+                    ? `${formatCellValue(row.industryMedian, row.valueFormat)} (n=${row.industryValidCount ?? 0}/${row.industryTotalCount ?? 0})`
+                    : `— (n=${row.industryValidCount ?? 0}/${row.industryTotalCount ?? 0})`,
+            ]
+          : []),
       ];
       lines.push(cols.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","));
     }
@@ -475,15 +492,37 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
                   )}
                 </th>
               ))}
-              <th className="min-w-[110px] border-l border-[#E2E8F0] bg-[#F8FAFC] px-3 py-3 text-right font-semibold uppercase tracking-wide text-[#294765]">
-                Peer Median
+              <th className="min-w-[115px] border-l border-[#E2E8F0] bg-[#F8FAFC] px-3 py-3 text-right font-semibold uppercase tracking-wide text-[#294765]">
+                <div>Peer Median</div>
+                <div className="text-[9.5px] font-normal normal-case text-[#64748B]">
+                  (n observasi valid)
+                </div>
               </th>
+              {comparison.dimension === "company" && (
+                <th
+                  data-testid="compare-industry-benchmark-col"
+                  className="min-w-[130px] border-l border-[#E2E8F0] bg-[#EEF4FB]/70 px-3 py-3 text-right font-semibold uppercase tracking-wide text-[#172B4D]"
+                >
+                  <div>Median Industri</div>
+                  <div className="text-[9.5px] font-normal normal-case text-[#475569]">
+                    {comparison.meta.industryBenchmark?.comparable
+                      ? comparison.meta.industryBenchmark.subIndustryName
+                      : "Lintas sub-industri"}
+                  </div>
+                </th>
+              )}
             </tr>
           </thead>
 
           <tbody>
             {categories.map(([catName, catRows]) => (
-              <FragmentGroup key={catName} category={catName} rows={catRows} entityCount={comparison.entities.length} />
+              <FragmentGroup
+                key={catName}
+                category={catName}
+                rows={catRows}
+                entityCount={comparison.entities.length}
+                showIndustryBenchmark={comparison.dimension === "company"}
+              />
             ))}
           </tbody>
         </table>
@@ -496,16 +535,18 @@ function FragmentGroup({
   category,
   rows,
   entityCount,
+  showIndustryBenchmark,
 }: {
   category: string;
   rows: ComparisonRow[];
   entityCount: number;
+  showIndustryBenchmark: boolean;
 }) {
   return (
     <>
       <tr className="border-y border-[#E2E8F0] bg-[#F5F7FA]">
         <td
-          colSpan={entityCount + 2}
+          colSpan={entityCount + (showIndustryBenchmark ? 3 : 2)}
           className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#294765]"
         >
           {category}
@@ -543,8 +584,44 @@ function FragmentGroup({
             </td>
           ))}
           <td className="border-l border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-right font-semibold tabular-nums text-[#294765]">
-            {row.peerMedian !== null ? formatCellValue(row.peerMedian, row.valueFormat) : "—"}
+            <div>
+              {row.peerMedian !== null ? formatCellValue(row.peerMedian, row.valueFormat) : "—"}
+            </div>
+            {row.valueFormat !== "text" && typeof row.validCount === "number" && (
+              <div className="text-[10px] font-normal text-[#64748B]">
+                n={row.validCount}/{entityCount}
+              </div>
+            )}
           </td>
+          {showIndustryBenchmark && (
+            <td className="border-l border-[#E2E8F0] bg-[#EEF4FB]/40 px-3 py-2 text-right tabular-nums">
+              {row.valueFormat === "text" ? (
+                <span className="text-[#94A3B8]">—</span>
+              ) : row.industryComparable === false ? (
+                <span className="inline-block rounded bg-[#FEF3C7] px-1.5 py-0.5 text-[10px] font-medium text-[#92400E]">
+                  Tidak sebanding
+                </span>
+              ) : row.industryMedian !== null && row.industryMedian !== undefined ? (
+                <div>
+                  <div className="font-semibold text-[#172B4D]">
+                    {formatCellValue(row.industryMedian, row.valueFormat)}
+                  </div>
+                  <div className="text-[10px] text-[#64748B]">
+                    n={row.industryValidCount ?? 0}/{row.industryTotalCount ?? 0}
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <div className="text-[#94A3B8]">—</div>
+                  {typeof row.industryTotalCount === "number" && row.industryTotalCount > 0 && (
+                    <div className="text-[10px] text-[#64748B]">
+                      n=0/{row.industryTotalCount}
+                    </div>
+                  )}
+                </div>
+              )}
+            </td>
+          )}
         </tr>
       ))}
     </>

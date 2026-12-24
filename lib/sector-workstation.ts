@@ -1,5 +1,5 @@
 import { isMetricSuppressedForArchetype } from "@/lib/archetypes";
-import type { SectorCoverMeta } from "@/lib/sector-cover";
+import type { SectorCoverMeta, SectorFocalPoint } from "@/lib/sector-cover";
 
 export type SectorWorkstationTab =
   | "ringkasan"
@@ -71,6 +71,8 @@ export interface WorkstationIndustryItem {
   peerDifferentiationNotes: string | null;
   coverageLimitation: string | null;
   coverUrl: string | null;
+  coverFocalPoint?: SectorFocalPoint;
+  coverAltText?: string | null;
   driverNames: string[];
   catalysts: string[];
   risks: string[];

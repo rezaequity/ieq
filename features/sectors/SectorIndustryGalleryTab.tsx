@@ -1,18 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowUpRight,
+  Camera,
   CheckSquare,
   Filter,
   Info,
   Layers,
   Scale,
   Square,
+  Trash2,
   X,
 } from "lucide-react";
 import { ArchetypeBadge } from "@/components/ui/Badges";
+import { focalPointToObjectPosition } from "@/lib/sector-cover";
+import { autoCompressSectorCover } from "@/lib/sector-cover-compressor";
 import { formatTileInteger, formatTilePct } from "@/lib/sector-tiles";
 import {
   formatRatioMetricValue,
@@ -29,6 +33,7 @@ interface SectorIndustryGalleryTabProps {
   selectedCompareCodes: string[];
   onChangeSelectedCompare: (next: string[]) => void;
   onViewIssuersForTaxonomy: (item: WorkstationIndustryItem) => void;
+  isAdmin?: boolean;
 }
 
 export function SectorIndustryGalleryTab({
@@ -39,11 +44,75 @@ export function SectorIndustryGalleryTab({
   selectedCompareCodes,
   onChangeSelectedCompare,
   onViewIssuersForTaxonomy,
+  isAdmin = false,
 }: SectorIndustryGalleryTabProps) {
   const [taxonomyView, setTaxonomyView] = useState<"sub_industry" | "industry">("sub_industry");
   const [limitNotice, setLimitNotice] = useState(false);
   const [showComparePanel, setShowComparePanel] = useState(false);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [coverOverrides, setCoverOverrides] = useState<Record<string, string | null>>({});
+  const [uploadingCode, setUploadingCode] = useState<string | null>(null);
+  const [uploadNotice, setUploadNotice] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const uploadTargetRef = useRef<WorkstationIndustryItem | null>(null);
+
+  const handleTriggerUpload = (item: WorkstationIndustryItem) => {
+    uploadTargetRef.current = item;
+    setUploadNotice(null);
+    fileInputRef.current?.click();
+  };
+
+  const handleFileSelected = async (file: File | null) => {
+    const target = uploadTargetRef.current;
+    if (!file || !target) return;
+    setUploadingCode(target.code);
+    setUploadNotice(null);
+    try {
+      const compressed = await autoCompressSectorCover(file);
+      const form = new FormData();
+      form.append("file", compressed.file);
+      form.append("altText", `Ilustrasi bisnis ${target.name}`);
+      form.append("focalPoint", "center");
+      const res = await fetch(`/api/v1/admin/industries/${encodeURIComponent(target.code)}/cover`, {
+        method: "POST",
+        body: form,
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        data?: { coverUrl: string };
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.data) {
+        setUploadNotice(json.error?.message || "Gagal mengunggah foto industri.");
+        return;
+      }
+      setCoverOverrides((prev) => ({ ...prev, [target.code]: json.data!.coverUrl }));
+      setFailedImages((prev) => {
+        const next = { ...prev };
+        delete next[target.code];
+        return next;
+      });
+    } catch {
+      setUploadNotice("Gagal memproses atau mengunggah foto industri.");
+    } finally {
+      setUploadingCode(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const handleDeleteCover = async (code: string) => {
+    setUploadingCode(code);
+    setUploadNotice(null);
+    try {
+      const res = await fetch(`/api/v1/admin/industries/${encodeURIComponent(code)}/cover`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setCoverOverrides((prev) => ({ ...prev, [code]: null }));
+      }
+    } finally {
+      setUploadingCode(null);
+    }
+  };
 
   const activeItems = taxonomyView === "sub_industry" ? subIndustries : industries;
 
@@ -200,189 +269,246 @@ export function SectorIndustryGalleryTab({
         />
       )}
 
-      {/* Galeri Kartu Industri / Sub-Industri */}
+      {/* Hidden admin file input for 16:9 industry cover uploads */}
+      {isAdmin && (
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="hidden"
+          onChange={(e) => void handleFileSelected(e.target.files?.[0] ?? null)}
+        />
+      )}
+
+      {uploadNotice && (
+        <div
+          role="alert"
+          className="rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2 text-[11.5px] font-medium text-[#B91C1C]"
+        >
+          {uploadNotice}
+        </div>
+      )}
+
+      {/* Galeri Kartu Industri / Sub-Industri (Container-Query Grid: 4 >=1200px, 3 960-1199px, 2 600-959px, 1 <600px) */}
       {activeItems.length === 0 ? (
         <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center text-[12px] text-[#64748B]">
           Belum ada data industri terwakili pada sektor ini.
         </div>
       ) : (
-        <div
-          data-testid="industry-gallery-grid"
-          className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3"
-        >
-          {activeItems.map((item) => {
-            const isSelected = selectedCompareCodes.includes(item.code);
-            const theme = getIndustryFallbackTheme(item.code, sectorCode);
-            const showPhoto = Boolean(item.coverUrl && !failedImages[item.code]);
+        <div className="@container w-full">
+          <div
+            data-testid="industry-gallery-grid"
+            className="grid grid-cols-1 gap-3.5 @[600px]:grid-cols-2 @[960px]:grid-cols-3 @[1200px]:grid-cols-4"
+          >
+            {activeItems.map((item) => {
+              const isSelected = selectedCompareCodes.includes(item.code);
+              const theme = getIndustryFallbackTheme(item.code, sectorCode);
+              const resolvedCover =
+                item.code in coverOverrides ? coverOverrides[item.code] : item.coverUrl;
+              const showPhoto = Boolean(resolvedCover && !failedImages[item.code]);
 
-            return (
-              <article
-                key={item.code}
-                className={`group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border bg-white transition-all duration-150 motion-reduce:transition-none ${
-                  isSelected
-                    ? "border-[#3973B9] ring-2 ring-[#3973B9]/25 shadow-sm"
-                    : "border-[#D8E2EE] hover:border-[#3973B9] hover:shadow-md"
-                }`}
-              >
-                {/* Cover Preview (R2 or curated business fallback) */}
-                <div className="relative h-[96px] w-full shrink-0 overflow-hidden">
-                  <Link
-                    href={`/industries/${item.code}`}
-                    aria-label={`Buka profil ${item.name}`}
-                    className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
-                  >
-                    <div
-                      className="h-full w-full"
-                      style={{
-                        background: `linear-gradient(135deg, ${theme.from}, ${theme.to})`,
-                      }}
+              return (
+                <article
+                  key={item.code}
+                  className={`group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border bg-white transition-all duration-150 motion-reduce:transition-none ${
+                    isSelected
+                      ? "border-[#3973B9] ring-2 ring-[#3973B9]/25 shadow-sm"
+                      : "border-[#D8E2EE] hover:border-[#3973B9] hover:shadow-md"
+                  }`}
+                >
+                  {/* Cover Preview 16:9 (R2 or curated business fallback) */}
+                  <div className="relative aspect-video w-full shrink-0 overflow-hidden">
+                    <Link
+                      href={`/industries/${item.code}`}
+                      aria-label={`Buka profil ${item.name}`}
+                      className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
                     >
-                      {showPhoto && item.coverUrl ? (
-                        <img
-                          src={item.coverUrl}
-                          alt={`Ilustrasi aktivitas bisnis ${item.name}`}
-                          loading="lazy"
-                          onError={() =>
-                            setFailedImages((prev) => ({ ...prev, [item.code]: true }))
-                          }
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <svg
-                          viewBox="0 0 360 110"
-                          preserveAspectRatio="xMidYMid slice"
-                          aria-hidden="true"
-                          className="h-full w-full"
-                        >
-                          <defs>
-                            <pattern
-                              id={`ind-grid-${item.code}`}
-                              width="18"
-                              height="18"
-                              patternUnits="userSpaceOnUse"
-                            >
-                              <path
-                                d="M 18 0 L 0 0 0 18"
-                                fill="none"
-                                stroke="rgba(255,255,255,0.08)"
-                                strokeWidth="1"
-                              />
-                            </pattern>
-                          </defs>
-                          <rect width="360" height="110" fill={`url(#ind-grid-${item.code})`} />
-                          <circle cx="308" cy="24" r="46" fill="rgba(255,255,255,0.09)" />
-                          <path
-                            d="M0 92 L70 60 L138 78 L210 42 L286 68 L360 36 L360 110 L0 110 Z"
-                            fill="rgba(15,23,42,0.32)"
+                      <div
+                        className="h-full w-full"
+                        style={{
+                          background: `linear-gradient(135deg, ${theme.from}, ${theme.to})`,
+                        }}
+                      >
+                        {showPhoto && resolvedCover ? (
+                          <img
+                            src={resolvedCover}
+                            alt={item.coverAltText || `Ilustrasi aktivitas bisnis ${item.name}`}
+                            loading="lazy"
+                            decoding="async"
+                            onError={() =>
+                              setFailedImages((prev) => ({ ...prev, [item.code]: true }))
+                            }
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                            style={{
+                              objectPosition: focalPointToObjectPosition(
+                                item.coverFocalPoint ?? "center"
+                              ),
+                            }}
                           />
-                        </svg>
-                      )}
-                    </div>
-                    <div
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/20 via-transparent to-slate-950/55"
-                      aria-hidden="true"
-                    />
-                    <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
-                      <span className="rounded border border-white/25 bg-[#0F172A]/80 px-2 py-0.5 font-mono text-[10.5px] font-bold text-white backdrop-blur-[2px]">
-                        {item.code}
-                      </span>
-                      <span className="rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-[#172B4D]">
-                        {item.taxonomyLevel === "sub_industry" ? "Sub-Industri" : "Industri"}
-                      </span>
-                    </div>
-                    <div className="absolute bottom-2 left-2.5 flex items-center gap-1.5 text-[10px] text-white/90">
-                      <Layers className="h-3 w-3" aria-hidden="true" />
-                      <span className="truncate max-w-[200px]">
-                        {item.taxonomyLevel === "sub_industry"
-                          ? item.parentIndustryName
-                          : item.industryGroupName}
-                      </span>
-                    </div>
-                  </Link>
-                </div>
+                        ) : (
+                          <svg
+                            viewBox="0 0 320 180"
+                            preserveAspectRatio="xMidYMid slice"
+                            aria-hidden="true"
+                            className="h-full w-full"
+                          >
+                            <defs>
+                              <pattern
+                                id={`ind-grid-${item.code}`}
+                                width="20"
+                                height="20"
+                                patternUnits="userSpaceOnUse"
+                              >
+                                <path
+                                  d="M 20 0 L 0 0 0 20"
+                                  fill="none"
+                                  stroke="rgba(255,255,255,0.08)"
+                                  strokeWidth="1"
+                                />
+                              </pattern>
+                            </defs>
+                            <rect width="320" height="180" fill={`url(#ind-grid-${item.code})`} />
+                            <circle cx="272" cy="34" r="54" fill="rgba(255,255,255,0.09)" />
+                            <path
+                              d="M0 150 L62 102 L124 128 L188 72 L254 114 L320 62 L320 180 L0 180 Z"
+                              fill="rgba(15,23,42,0.32)"
+                            />
+                          </svg>
+                        )}
+                      </div>
+                      <div
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/20 via-transparent to-slate-950/60"
+                        aria-hidden="true"
+                      />
+                      <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
+                        <span className="rounded border border-white/25 bg-[#0F172A]/80 px-2 py-0.5 font-mono text-[10.5px] font-bold text-white backdrop-blur-[2px]">
+                          {item.code}
+                        </span>
+                        <span className="rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-[#172B4D]">
+                          {item.taxonomyLevel === "sub_industry" ? "Sub-Industri" : "Industri"}
+                        </span>
+                      </div>
+                      <div className="absolute bottom-2 left-2.5 right-2.5 flex items-center gap-1.5 text-[10px] text-white/95">
+                        <Layers className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span className="truncate">
+                          {item.taxonomyLevel === "sub_industry"
+                            ? item.parentIndustryName
+                            : item.industryGroupName}
+                        </span>
+                      </div>
+                    </Link>
 
-                {/* Body */}
-                <div className="flex flex-1 flex-col justify-between p-3.5">
-                  <div>
+                    {/* Admin-only quick photo upload/delete controls */}
+                    {isAdmin && (
+                      <div className="absolute right-2 bottom-2 z-10 flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={uploadingCode === item.code}
+                          onClick={() => handleTriggerUpload(item)}
+                          aria-label={`Unggah foto cover 16:9 untuk ${item.name}`}
+                          className="inline-flex items-center gap-1 rounded border border-white/25 bg-[#172B4D]/90 px-2 py-0.5 text-[10px] font-medium text-white hover:bg-[#3973B9] disabled:opacity-50"
+                        >
+                          <Camera className="h-3 w-3" aria-hidden="true" />
+                          <span>{uploadingCode === item.code ? "..." : "Foto"}</span>
+                        </button>
+                        {showPhoto && (
+                          <button
+                            type="button"
+                            disabled={uploadingCode === item.code}
+                            onClick={() => void handleDeleteCover(item.code)}
+                            aria-label={`Hapus foto cover ${item.name}`}
+                            className="inline-flex items-center rounded border border-white/25 bg-[#991B1B]/90 p-1 text-white hover:bg-[#DC2626] disabled:opacity-50"
+                          >
+                            <Trash2 className="h-3 w-3" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Body (actions pinned to bottom via mt-auto) */}
+                  <div className="flex flex-1 flex-col p-3.5">
                     <div className="flex items-start justify-between gap-2">
                       <Link
                         href={`/industries/${item.code}`}
-                        className="break-words text-[13.5px] font-semibold leading-snug text-[#172B4D] hover:text-[#3973B9] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] rounded"
+                        className="min-w-0 flex-1 break-words text-[13.5px] font-semibold leading-snug text-[#172B4D] hover:text-[#3973B9] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] rounded"
                       >
                         {item.name}
                       </Link>
-                      <ArchetypeBadge archetype={item.accountingArchetype} />
+                      <div className="shrink-0">
+                        <ArchetypeBadge archetype={item.accountingArchetype} />
+                      </div>
                     </div>
 
                     <p className="mt-1.5 line-clamp-2 text-[11.5px] leading-relaxed text-[#64748B]">
                       {item.principalActivities ??
                         "Belum ada ringkasan profil lokal IDX untuk taksonomi ini."}
                     </p>
-                  </div>
 
-                  <div className="mt-3 space-y-2.5">
-                    {/* Emiten unik & Coverage LK */}
-                    <div className="grid grid-cols-2 gap-2 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2 text-[11px] tabular-nums">
-                      <div>
-                        <div className="text-[10px] uppercase text-[#64748B]">Emiten Unik</div>
-                        <div className="font-bold text-[#172B4D]">
-                          {formatTileInteger(item.issuerCount)} emiten
+                    <div className="mt-auto pt-3 space-y-2.5">
+                      {/* Emiten unik & Coverage LK */}
+                      <div className="grid grid-cols-2 gap-2 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2 text-[11px] tabular-nums">
+                        <div className="min-w-0">
+                          <div className="text-[10px] uppercase text-[#64748B]">Emiten Unik</div>
+                          <div className="font-bold text-[#172B4D]">
+                            {formatTileInteger(item.issuerCount)} emiten
+                          </div>
+                        </div>
+                        <div className="min-w-0 text-right">
+                          <div className="text-[10px] uppercase text-[#64748B]">Coverage LK</div>
+                          <div className="font-bold text-[#17202D]">
+                            {item.issuersWithFinancials}/{item.issuerCount} (
+                            {formatTilePct(item.financialCoveragePct, 0)})
+                          </div>
                         </div>
                       </div>
-                      <div className="text-right">
-                        <div className="text-[10px] uppercase text-[#64748B]">Coverage LK</div>
-                        <div className="font-bold text-[#17202D]">
-                          {item.issuersWithFinancials}/{item.issuerCount} (
-                          {formatTilePct(item.financialCoveragePct, 0)})
-                        </div>
-                      </div>
-                    </div>
 
-                    {/* Actions */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2.5 text-[11px]">
-                      <button
-                        type="button"
-                        data-testid={`compare-ind-${item.code}`}
-                        onClick={() => handleToggleCompare(item.code)}
-                        aria-pressed={isSelected}
-                        className={`inline-flex items-center gap-1 rounded px-2 py-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] ${
-                          isSelected
-                            ? "bg-[#EEF4FB] text-[#172B4D]"
-                            : "text-[#475569] hover:bg-[#F5F7FA] hover:text-[#172B4D]"
-                        }`}
-                      >
-                        {isSelected ? (
-                          <CheckSquare className="h-3.5 w-3.5 text-[#3973B9]" aria-hidden="true" />
-                        ) : (
-                          <Square className="h-3.5 w-3.5 text-[#94A3B8]" aria-hidden="true" />
-                        )}
-                        <span>{isSelected ? "Dipilih" : "Bandingkan"}</span>
-                      </button>
-
-                      <div className="flex items-center gap-1.5">
+                      {/* Actions pinned at bottom */}
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-[#F1F5F9] pt-2.5 text-[11px]">
                         <button
                           type="button"
-                          data-testid={`view-issuers-ind-${item.code}`}
-                          onClick={() => onViewIssuersForTaxonomy(item)}
-                          className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 font-medium text-[#172B4D] hover:border-[#3973B9] hover:bg-[#EEF4FB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
+                          data-testid={`compare-ind-${item.code}`}
+                          onClick={() => handleToggleCompare(item.code)}
+                          aria-pressed={isSelected}
+                          className={`inline-flex items-center gap-1 rounded px-2 py-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] ${
+                            isSelected
+                              ? "bg-[#EEF4FB] text-[#172B4D]"
+                              : "text-[#475569] hover:bg-[#F5F7FA] hover:text-[#172B4D]"
+                          }`}
                         >
-                          <Filter className="h-3 w-3 text-[#3973B9]" aria-hidden="true" />
-                          <span>Lihat Emiten</span>
+                          {isSelected ? (
+                            <CheckSquare className="h-3.5 w-3.5 text-[#3973B9]" aria-hidden="true" />
+                          ) : (
+                            <Square className="h-3.5 w-3.5 text-[#94A3B8]" aria-hidden="true" />
+                          )}
+                          <span>{isSelected ? "Dipilih" : "Bandingkan"}</span>
                         </button>
-                        <Link
-                          href={`/industries/${item.code}`}
-                          aria-label={`Detail profil ${item.name}`}
-                          className="inline-flex items-center rounded bg-[#172B4D] p-1.5 text-white hover:bg-[#294765] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
-                        >
-                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Link>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            data-testid={`view-issuers-ind-${item.code}`}
+                            onClick={() => onViewIssuersForTaxonomy(item)}
+                            className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 font-medium text-[#172B4D] hover:border-[#3973B9] hover:bg-[#EEF4FB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
+                          >
+                            <Filter className="h-3 w-3 text-[#3973B9]" aria-hidden="true" />
+                            <span>Lihat Emiten</span>
+                          </button>
+                          <Link
+                            href={`/industries/${item.code}`}
+                            aria-label={`Detail profil ${item.name}`}
+                            className="inline-flex items-center rounded bg-[#172B4D] p-1.5 text-white hover:bg-[#294765] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
+                          >
+                            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Link>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              </article>
-            );
-          })}
+                </article>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

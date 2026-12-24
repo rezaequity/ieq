@@ -37,6 +37,11 @@ export interface ComparisonRow {
   peerMedian: number | null;
   peerMin: number | null;
   peerMax: number | null;
+  validCount?: number;
+  industryMedian?: number | null;
+  industryValidCount?: number;
+  industryTotalCount?: number;
+  industryComparable?: boolean;
 }
 
 export interface ComparisonEntityHeader {
@@ -71,6 +76,13 @@ export interface ComparisonResponse {
     coverageStatus: string;
     suppressedCellCount: number;
     missingCellCount: number;
+    industryBenchmark?: {
+      subIndustryCode: string | null;
+      subIndustryName: string | null;
+      totalPeers: number;
+      comparable: boolean;
+      note: string;
+    };
   };
 }
 
@@ -286,6 +298,85 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
     );
   }
 
+  // Compute comparable sub-industry benchmark when all selected companies share 1 sub-industry
+  const sharedSubCode =
+    distinctSubIndustries.size === 1
+      ? (Array.from(distinctSubIndustries)[0] as string)
+      : null;
+  const sharedSubName = sharedSubCode
+    ? ordered.find((c) => c.subIndustryCode === sharedSubCode)?.subIndustryName ?? sharedSubCode
+    : null;
+
+  let industryPeerSnapshots: typeof ordered = [];
+  const industryRatioMap = new Map<string, Map<string, number>>();
+  if (sharedSubCode) {
+    industryPeerSnapshots = await db
+      .select()
+      .from(companyLatestSnapshots)
+      .where(eq(companyLatestSnapshots.subIndustryCode, sharedSubCode));
+
+    const peerIds = industryPeerSnapshots.map((p) => p.companyId);
+    if (peerIds.length > 0) {
+      const chunks: string[][] = [];
+      for (let i = 0; i < peerIds.length; i += 60) {
+        chunks.push(peerIds.slice(i, i + 60));
+      }
+      const peerPeriods: Array<typeof financialPeriods.$inferSelect> = [];
+      const peerRatios: Array<typeof financialRatios.$inferSelect> = [];
+      for (const chunk of chunks) {
+        const [pp, pr] = await Promise.all([
+          db
+            .select()
+            .from(financialPeriods)
+            .where(inArray(financialPeriods.companyId, chunk))
+            .orderBy(
+              desc(financialPeriods.fiscalYear),
+              desc(financialPeriods.fiscalQuarter),
+              desc(financialPeriods.isRestated)
+            ),
+          db
+            .select()
+            .from(financialRatios)
+            .where(inArray(financialRatios.companyId, chunk)),
+        ]);
+        peerPeriods.push(...pp);
+        peerRatios.push(...pr);
+      }
+
+      const latestPeerPeriod = new Map<string, string>();
+      for (const p of peerPeriods) {
+        if (p.reportingFrequency !== req.frequency) continue;
+        if (!latestPeerPeriod.has(p.companyId)) {
+          latestPeerPeriod.set(p.companyId, p.id);
+        }
+      }
+      for (const r of peerRatios) {
+        if (latestPeerPeriod.get(r.companyId) !== r.periodId) continue;
+        if (r.value === null || r.value === undefined || !Number.isFinite(r.value)) continue;
+        if (!industryRatioMap.has(r.companyId)) {
+          industryRatioMap.set(r.companyId, new Map());
+        }
+        industryRatioMap.get(r.companyId)!.set(r.metricCode, r.value);
+      }
+    }
+  }
+
+  const industryBenchmarkMeta = sharedSubCode
+    ? {
+        subIndustryCode: sharedSubCode,
+        subIndustryName: sharedSubName,
+        totalPeers: industryPeerSnapshots.length,
+        comparable: true,
+        note: `Acuan median Sub-Industri ${sharedSubName} (${industryPeerSnapshots.length} emiten).`,
+      }
+    : {
+        subIndustryCode: null,
+        subIndustryName: null,
+        totalPeers: 0,
+        comparable: false,
+        note: "Lintas sub-industri — median industri tidak sebanding.",
+      };
+
   const distinctPeriods = new Set(
     entities.map((e) => e.latestPeriodLabel).filter(Boolean)
   );
@@ -367,6 +458,16 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
     peerMedian: revStats.median,
     peerMin: revStats.min,
     peerMax: revStats.max,
+    validCount: revNums.length,
+    industryComparable: industryBenchmarkMeta.comparable,
+    industryTotalCount: industryBenchmarkMeta.totalPeers,
+    ...(() => {
+      if (!industryBenchmarkMeta.comparable) return { industryMedian: null, industryValidCount: 0 };
+      const vals = industryPeerSnapshots
+        .map((p) => p.revenueIdrBn)
+        .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+      return { industryMedian: computeStats(vals).median, industryValidCount: vals.length };
+    })(),
   });
 
   const niNums: number[] = [];
@@ -389,6 +490,16 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
     peerMedian: niStats.median,
     peerMin: niStats.min,
     peerMax: niStats.max,
+    validCount: niNums.length,
+    industryComparable: industryBenchmarkMeta.comparable,
+    industryTotalCount: industryBenchmarkMeta.totalPeers,
+    ...(() => {
+      if (!industryBenchmarkMeta.comparable) return { industryMedian: null, industryValidCount: 0 };
+      const vals = industryPeerSnapshots
+        .map((p) => p.netIncomeIdrBn)
+        .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+      return { industryMedian: computeStats(vals).median, industryValidCount: vals.length };
+    })(),
   });
 
   rows.push({
@@ -404,7 +515,18 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
     })),
     ...(() => {
       const s = computeStats(ordered.map((c) => c.dataCompletenessPct / 100));
-      return { peerMedian: s.median, peerMin: s.min, peerMax: s.max };
+      return {
+        peerMedian: s.median,
+        peerMin: s.min,
+        peerMax: s.max,
+        validCount: ordered.length,
+        industryComparable: industryBenchmarkMeta.comparable,
+        industryTotalCount: industryBenchmarkMeta.totalPeers,
+        industryValidCount: industryBenchmarkMeta.comparable ? industryPeerSnapshots.length : 0,
+        industryMedian: industryBenchmarkMeta.comparable
+          ? computeStats(industryPeerSnapshots.map((p) => p.dataCompletenessPct / 100)).median
+          : null,
+      };
     })(),
   });
 
@@ -429,6 +551,16 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
     peerMedian: mcapStats.median,
     peerMin: mcapStats.min,
     peerMax: mcapStats.max,
+    validCount: mcapNums.length,
+    industryComparable: industryBenchmarkMeta.comparable,
+    industryTotalCount: industryBenchmarkMeta.totalPeers,
+    ...(() => {
+      if (!industryBenchmarkMeta.comparable) return { industryMedian: null, industryValidCount: 0 };
+      const vals = industryPeerSnapshots
+        .map((p) => p.marketCapIdrBn)
+        .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+      return { industryMedian: computeStats(vals).median, industryValidCount: vals.length };
+    })(),
   });
 
   // Financial Ratios from financial_ratios / snapshot fallback
@@ -501,6 +633,18 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
     });
 
     const stats = computeStats(nums);
+    const indNums: number[] = [];
+    if (industryBenchmarkMeta.comparable) {
+      for (const p of industryPeerSnapshots) {
+        if (isMetricSuppressedForArchetype(p.accountingArchetype, code)) continue;
+        const rv = industryRatioMap.get(p.companyId)?.get(code) ?? snapshotFallback(p, code);
+        if (rv !== null && rv !== undefined && Number.isFinite(rv)) {
+          indNums.push(rv);
+        }
+      }
+    }
+    const indStats = computeStats(indNums);
+
     rows.push({
       rowKey: code,
       label: mMeta?.metricName ?? code.replace(/_/g, " "),
@@ -526,6 +670,11 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
       peerMedian: stats.median,
       peerMin: stats.min,
       peerMax: stats.max,
+      validCount: nums.length,
+      industryComparable: industryBenchmarkMeta.comparable,
+      industryMedian: indStats.median,
+      industryValidCount: indNums.length,
+      industryTotalCount: industryBenchmarkMeta.totalPeers,
     });
   }
 
@@ -555,6 +704,7 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
       coverageStatus: "PARTIAL / PROVISIONAL",
       suppressedCellCount,
       missingCellCount,
+      industryBenchmark: industryBenchmarkMeta,
     },
   };
 }

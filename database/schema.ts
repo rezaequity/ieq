@@ -1092,3 +1092,14 @@ export const sectorCoverPhotos = sqliteTable("sector_cover_photos", {
   updatedBy: text("updated_by"),
   updatedAt: text("updated_at").notNull(),
 });
+
+export const industryCoverPhotos = sqliteTable("industry_cover_photos", {
+  taxonomyCode: text("taxonomy_code").primaryKey(),
+  r2Key: text("r2_key").notNull(),
+  mimeType: text("mime_type").notNull(),
+  byteSize: integer("byte_size").notNull(),
+  altText: text("alt_text").notNull().default(""),
+  focalPoint: text("focal_point").notNull().default("center"),
+  updatedBy: text("updated_by"),
+  updatedAt: text("updated_at").notNull(),
+});
