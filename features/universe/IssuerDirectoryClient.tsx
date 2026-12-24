@@ -310,7 +310,7 @@ export function IssuerDirectoryClient({
         <GicsTreePicker
           maxDepth="sub_industry"
           placeholder="All Sectors & Industries"
-          className="min-w-[220px]"
+          className="w-full min-w-0"
           value={sector ? { level: "sector", sectorCode: sector } : { level: "all" }}
           onChange={(sel) => {
             setSector(sel.sectorCode ?? "");
