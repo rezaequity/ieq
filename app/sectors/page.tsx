@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Scale } from "lucide-react";
 import { ComparisonBarChart } from "@/components/charts/ComparisonBarChart";
+import { SectorTileGrid } from "@/components/sectors/SectorTileGrid";
 import { listSectorsWithStats } from "@/services/universe-service";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +37,9 @@ export default async function SectorsPage() {
           </Link>
         </div>
       </div>
+
+      {/* Sector Tile Grid (Premium Cards / Compact View / Heatmap View) */}
+      <SectorTileGrid sectors={sortedByIssuers} />
 
       {/* Visual Sector Distribution Bar Chart */}
       <ComparisonBarChart
