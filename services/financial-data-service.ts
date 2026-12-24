@@ -14,13 +14,17 @@ import { getArchetypeMetricPolicy } from "@/lib/archetypes";
 import {
   computeFinancialRatiosForPeriod,
   computeMultiPeriodRatioMatrix,
-  computeTtmFromQuarters,
   formatAccountingValue,
   SCALE_CONFIGS,
   unitScaleToBaseMultiplier,
   type DisplayScale,
-  type PeriodMetricSnapshot,
+  type FlowRatioMode,
 } from "@/lib/financial-engine";
+import {
+  buildUnifiedFinancialPeriods,
+  type RawReportedPeriodInput,
+  type UnifiedPeriodRecord,
+} from "@/lib/financial-periods-engine";
 import {
   evaluateRatioRegistry,
   formatRatioDisplayValue,
@@ -59,17 +63,73 @@ function makeId(prefix: string): string {
   return `${prefix}_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
 }
 
-const FLOW_METRIC_CODES = new Set([
-  "REV_TOTAL", "REV_DEVELOPMENT", "REV_RECURRING", "COGS", "GROSS_PROFIT",
-  "OPEX_TOTAL", "OPEX_SELLING", "OPEX_GA", "EBIT", "EBITDA", "OTHER_INC_EXP",
-  "INTEREST_INCOME_NF", "FINANCE_COST", "EBT", "TAX_EXPENSE", "NET_INCOME",
-  "NCI_INCOME", "NET_INCOME_PARENT", "EPS_BASIC",
-  "BANK_INT_INCOME", "BANK_INT_EXPENSE", "BANK_NII", "BANK_NON_INT_INCOME",
-  "BANK_OPEX", "BANK_PPOP", "BANK_PROVISION",
-  "MF_FINANCING_INCOME", "MF_FUNDING_COST",
-  "INS_REVENUE", "INS_SERVICE_EXP", "INS_INVEST_RESULT",
-  "OCF", "CAPEX", "ICF", "DIVIDENDS_PAID", "CFF", "FCF",
-]);
+let derivedSchemaReady = false;
+
+async function ensureDerivedPeriodsSchema(): Promise<void> {
+  if (derivedSchemaReady) return;
+  try {
+    await env.DB.prepare(
+      `CREATE TABLE IF NOT EXISTS financial_derived_periods (
+        period_id TEXT PRIMARY KEY REFERENCES financial_periods(id) ON DELETE CASCADE,
+        company_id TEXT NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+        origin_type TEXT NOT NULL,
+        origin_badge TEXT NOT NULL,
+        derivation_method TEXT NOT NULL,
+        source_period_ids_json TEXT NOT NULL,
+        source_labels_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`
+    ).run();
+    await env.DB.prepare(
+      `CREATE INDEX IF NOT EXISTS idx_fdp_company ON financial_derived_periods(company_id)`
+    ).run();
+    derivedSchemaReady = true;
+  } catch (err) {
+    console.warn("[financial-data-service] ensureDerivedPeriodsSchema warning:", err);
+  }
+}
+
+function toPeriodMetaContext(
+  p: UnifiedPeriodRecord,
+  overrideCurrency?: string
+): PeriodMetaContext {
+  return {
+    periodId: p.id,
+    label: p.label,
+    reportingFrequency: p.reportingFrequency,
+    periodBasis: p.periodBasis,
+    fiscalYear: p.fiscalYear,
+    fiscalQuarter: p.fiscalQuarter,
+    currencyCode: overrideCurrency ?? p.currencyCode,
+    unitScale: p.unitScale,
+    periodEnd: p.periodEnd,
+    originBadge: p.originBadge,
+  };
+}
+
+function toWorkstationPeriodCol(p: UnifiedPeriodRecord): WorkstationPeriodCol {
+  return {
+    id: p.id,
+    label: p.label,
+    reportingFrequency: p.reportingFrequency,
+    periodBasis: p.periodBasis,
+    fiscalYear: p.fiscalYear,
+    fiscalQuarter: p.fiscalQuarter,
+    periodEnd: p.periodEnd,
+    currencyCode: p.currencyCode,
+    unitScale: p.unitScale,
+    isAudited: p.isAudited,
+    isRestated: p.isRestated,
+    versionNo: p.versionNo,
+    versionType: p.versionType,
+    qualityStatus: p.qualityStatus,
+    sourceName: p.sourceName,
+    origin: p.origin,
+    originBadge: p.originBadge,
+    derivationMethod: p.derivationMethod,
+    sourceLabels: p.sourceLabels,
+  };
+}
 
 import type {
   CompanyFinancialWorkstationPayload,
@@ -161,121 +221,136 @@ export async function getCompanyFinancialWorkstationData(
     frequency?: "annual" | "quarterly" | "ttm" | "ytd";
     view?: "reported" | "standardized";
     currency?: "reported" | "IDR" | "USD";
+    flowMode?: FlowRatioMode;
     limit?: number;
   } = {}
 ): Promise<CompanyFinancialWorkstationPayload | null> {
   const requestedFrequency = options.frequency ?? "quarterly";
   const requestedView = options.view ?? "standardized";
   const requestedCurrency = options.currency ?? "reported";
+  const requestedFlowMode: FlowRatioMode =
+    options.flowMode ??
+    (requestedFrequency === "quarterly" || requestedFrequency === "ytd" ? "ttm" : "raw");
   const limit = options.limit ?? 12;
 
+  await ensureDerivedPeriodsSchema();
   const db = getDb();
   const company = await resolveCompanyByTicker(tickerRaw);
   if (!company) return null;
 
-  const [snapshotRows, allPeriodsRes, versionsRes, dict, fxRes, mcapRes] = await Promise.all([
-    db
-      .select({
-        sectorCode: companyLatestSnapshots.sectorCode,
-        sectorName: companyLatestSnapshots.sectorName,
-        accountingArchetype: companyLatestSnapshots.accountingArchetype,
-      })
-      .from(companyLatestSnapshots)
-      .where(eq(companyLatestSnapshots.companyId, company.id))
-      .limit(1),
-    env.DB.prepare(
-      `SELECT
-        id,
-        reporting_frequency AS reportingFrequency,
-        COALESCE(period_basis, reporting_frequency) AS periodBasis,
-        fiscal_year AS fiscalYear,
-        fiscal_quarter AS fiscalQuarter,
-        period_end AS periodEnd,
-        currency_code AS currencyCode,
-        unit_scale AS unitScale,
-        is_audited AS isAudited,
-        is_restated AS isRestated
-       FROM financial_periods
-       WHERE company_id = ?
-       ORDER BY fiscal_year DESC, COALESCE(fiscal_quarter, 4) DESC, is_restated DESC`
-    )
-      .bind(company.id)
-      .all<{
-        id: string;
-        reportingFrequency: string;
-        periodBasis: string;
-        fiscalYear: number;
-        fiscalQuarter: number | null;
-        periodEnd: string;
-        currencyCode: string;
-        unitScale: string;
-        isAudited: number;
-        isRestated: number;
-      }>(),
-    env.DB.prepare(
-      `SELECT
-        period_id AS periodId,
-        version_no AS versionNo,
-        version_type AS versionType,
-        quality_status AS qualityStatus,
-        source_name AS sourceName,
-        created_at AS createdAt
-       FROM financial_report_versions
-       WHERE company_id = ? AND is_active = 1
-       ORDER BY created_at DESC`
-    )
-      .bind(company.id)
-      .all<{
-        periodId: string;
-        versionNo: number;
-        versionType: string;
-        qualityStatus: string;
-        sourceName: string | null;
-        createdAt: string;
-      }>(),
-    listAccountDictionary(),
-    env.DB.prepare(
-      `SELECT rate_value AS rateValue, rate_date AS rateDate
-       FROM fx_rates
-       WHERE base_currency = 'USD' AND quote_currency = 'IDR'
-       ORDER BY rate_date DESC
-       LIMIT 1`
-    ).all<{ rateValue: number; rateDate: string }>(),
-    env.DB.prepare(
-      `SELECT
-        as_of_date AS asOfDate,
-        close_price_idr AS closePriceIdr,
-        shares_outstanding AS sharesOutstanding,
-        market_cap_idr_bn AS marketCapIdrBn
-       FROM market_capitalization
-       WHERE company_id = ?
-       ORDER BY as_of_date DESC
-       LIMIT 1`
-    )
-      .bind(company.id)
-      .all<{
-        asOfDate: string;
-        closePriceIdr: number | null;
-        sharesOutstanding: number | null;
-        marketCapIdrBn: number | null;
-      }>(),
-  ]);
+  const [snapshotRows, allPeriodsRes, derivedIdsRes, versionsRes, dict, fxRes, mcapRes] =
+    await Promise.all([
+      db
+        .select({
+          sectorCode: companyLatestSnapshots.sectorCode,
+          sectorName: companyLatestSnapshots.sectorName,
+          accountingArchetype: companyLatestSnapshots.accountingArchetype,
+        })
+        .from(companyLatestSnapshots)
+        .where(eq(companyLatestSnapshots.companyId, company.id))
+        .limit(1),
+      env.DB.prepare(
+        `SELECT
+          id,
+          reporting_frequency AS reportingFrequency,
+          COALESCE(period_basis, reporting_frequency) AS periodBasis,
+          fiscal_year AS fiscalYear,
+          fiscal_quarter AS fiscalQuarter,
+          period_end AS periodEnd,
+          currency_code AS currencyCode,
+          unit_scale AS unitScale,
+          is_audited AS isAudited,
+          is_restated AS isRestated
+         FROM financial_periods
+         WHERE company_id = ?
+         ORDER BY fiscal_year DESC, COALESCE(fiscal_quarter, 4) DESC, is_restated DESC`
+      )
+        .bind(company.id)
+        .all<{
+          id: string;
+          reportingFrequency: string;
+          periodBasis: string;
+          fiscalYear: number;
+          fiscalQuarter: number | null;
+          periodEnd: string;
+          currencyCode: string;
+          unitScale: string;
+          isAudited: number;
+          isRestated: number;
+        }>(),
+      env.DB.prepare(
+        `SELECT period_id AS periodId FROM financial_derived_periods WHERE company_id = ?`
+      )
+        .bind(company.id)
+        .all<{ periodId: string }>()
+        .catch(() => ({ results: [] as Array<{ periodId: string }> })),
+      env.DB.prepare(
+        `SELECT
+          period_id AS periodId,
+          version_no AS versionNo,
+          version_type AS versionType,
+          quality_status AS qualityStatus,
+          source_name AS sourceName,
+          created_at AS createdAt
+         FROM financial_report_versions
+         WHERE company_id = ? AND is_active = 1
+         ORDER BY created_at DESC`
+      )
+        .bind(company.id)
+        .all<{
+          periodId: string;
+          versionNo: number;
+          versionType: string;
+          qualityStatus: string;
+          sourceName: string | null;
+          createdAt: string;
+        }>(),
+      listAccountDictionary(),
+      env.DB.prepare(
+        `SELECT rate_value AS rateValue, rate_date AS rateDate
+         FROM fx_rates
+         WHERE base_currency = 'USD' AND quote_currency = 'IDR'
+         ORDER BY rate_date DESC
+         LIMIT 1`
+      ).all<{ rateValue: number; rateDate: string }>(),
+      env.DB.prepare(
+        `SELECT
+          as_of_date AS asOfDate,
+          close_price_idr AS closePriceIdr,
+          shares_outstanding AS sharesOutstanding,
+          market_cap_idr_bn AS marketCapIdrBn
+         FROM market_capitalization
+         WHERE company_id = ?
+         ORDER BY as_of_date DESC
+         LIMIT 1`
+      )
+        .bind(company.id)
+        .all<{
+          asOfDate: string;
+          closePriceIdr: number | null;
+          sharesOutstanding: number | null;
+          marketCapIdrBn: number | null;
+        }>(),
+    ]);
 
   const archetype = snapshotRows[0]?.accountingArchetype ?? "non_financial";
   const archetypePolicy = getArchetypeMetricPolicy(archetype);
   const versionByPeriod = new Map((versionsRes.results ?? []).map((v) => [v.periodId, v]));
+  const derivedIdSet = new Set((derivedIdsRes.results ?? []).map((d) => d.periodId));
   const lastUpdatedAt = versionsRes.results?.[0]?.createdAt ?? null;
 
-  // Deduplicate periods by (freq, fy, fq), keeping highest is_restated
-  const rawPeriods = allPeriodsRes.results ?? [];
-  const dedupedPeriods: WorkstationPeriodCol[] = [];
+  // Keep ONLY official reported periods (exclude previously persisted derived rows) as clean input to the derivation engine
+  const rawPeriods = (allPeriodsRes.results ?? []).filter(
+    (p) => !derivedIdSet.has(p.id) && !p.id.startsWith("fp_drv_")
+  );
+  const reportedPeriodHeaders: Array<Omit<RawReportedPeriodInput, "metrics">> = [];
   const seenKeys = new Set<string>();
   for (const p of rawPeriods) {
-    const key = `${p.reportingFrequency}|${p.fiscalYear}|${p.fiscalQuarter ?? 0}`;
+    const key = `${p.reportingFrequency}|${p.periodBasis}|${p.fiscalYear}|${p.fiscalQuarter ?? 0}`;
     if (seenKeys.has(key)) continue;
     seenKeys.add(key);
     const v = versionByPeriod.get(p.id);
-    dedupedPeriods.push({
+    reportedPeriodHeaders.push({
       id: p.id,
       label: p.fiscalQuarter ? `Q${p.fiscalQuarter} ${p.fiscalYear}` : `FY ${p.fiscalYear}`,
       reportingFrequency: p.reportingFrequency,
@@ -294,7 +369,7 @@ export async function getCompanyFinancialWorkstationData(
     });
   }
 
-  // Load all standardized metrics & reported values for this company (bounded)
+  // Load all standardized reported metrics & As-Reported values for this company (bounded)
   const [stdMetricsRes, reportedValsRes] = await Promise.all([
     env.DB.prepare(
       `SELECT
@@ -306,12 +381,12 @@ export async function getCompanyFinancialWorkstationData(
        INNER JOIN (
          SELECT period_id, metric_code, MAX(version_no) AS max_ver
          FROM financial_metrics
-         WHERE company_id = ? AND verification_status != 'rejected'
+         WHERE company_id = ? AND verification_status != 'rejected' AND data_type != 'calculated'
          GROUP BY period_id, metric_code
        ) latest ON latest.period_id = fm.period_id
                AND latest.metric_code = fm.metric_code
                AND latest.max_ver = fm.version_no
-       WHERE fm.company_id = ? AND fm.verification_status != 'rejected'`
+       WHERE fm.company_id = ? AND fm.verification_status != 'rejected' AND fm.data_type != 'calculated'`
     )
       .bind(company.id, company.id)
       .all<{ periodId: string; metricCode: string; value: number | null; unit: string }>(),
@@ -357,53 +432,47 @@ export async function getCompanyFinancialWorkstationData(
     }
   }
 
-  // Group standardized metrics by periodId (normalized to base currency units!)
-  const periodById = new Map(dedupedPeriods.map((p) => [p.id, p]));
-  const metricsByPeriod = new Map<string, Record<string, number | null>>();
+  // Group standardized metrics by reported periodId (normalized to base currency units!)
+  const headerById = new Map(reportedPeriodHeaders.map((p) => [p.id, p]));
+  const rawMetricsByPeriod = new Map<string, Record<string, number | null>>();
   for (const row of stdMetricsRes.results ?? []) {
-    const p = periodById.get(row.periodId);
-    const mult = unitScaleToBaseMultiplier(row.unit || p?.unitScale);
+    const p = headerById.get(row.periodId);
+    if (!p) continue;
+    const mult = unitScaleToBaseMultiplier(row.unit || p.unitScale);
     const val = row.value !== null ? row.value * mult * fxMultiplier : null;
-    if (!metricsByPeriod.has(row.periodId)) metricsByPeriod.set(row.periodId, {});
-    metricsByPeriod.get(row.periodId)![row.metricCode] = val;
+    if (!rawMetricsByPeriod.has(row.periodId)) rawMetricsByPeriod.set(row.periodId, {});
+    rawMetricsByPeriod.get(row.periodId)![row.metricCode] = val;
   }
 
-  // Compute TTM from quarterly standalone history
-  const quarterlySnapshots: PeriodMetricSnapshot[] = dedupedPeriods
-    .filter((p) => p.reportingFrequency === "quarterly")
-    .map((p) => ({
-      periodId: p.id,
-      label: p.label,
-      fiscalYear: p.fiscalYear,
-      fiscalQuarter: p.fiscalQuarter,
-      reportingFrequency: p.reportingFrequency,
-      periodBasis: p.periodBasis,
-      periodEnd: p.periodEnd,
-      metrics: metricsByPeriod.get(p.id) ?? {},
-    }));
-  const ttmCalc = computeTtmFromQuarters(quarterlySnapshots, FLOW_METRIC_CODES);
+  const reportedPeriods: RawReportedPeriodInput[] = reportedPeriodHeaders.map((p) => ({
+    ...p,
+    metrics: rawMetricsByPeriod.get(p.id) ?? {},
+  }));
 
-  // Select visible periods according to requestedFrequency
-  let visiblePeriods: WorkstationPeriodCol[] = [];
-  if (requestedFrequency === "ttm") {
-    if (ttmCalc.available && quarterlySnapshots[0]) {
-      const ttmCol: WorkstationPeriodCol = {
-        ...dedupedPeriods.find((p) => p.id === quarterlySnapshots[0].periodId)!,
-        id: "TTM_COMPUTED",
-        label: `TTM (${quarterlySnapshots[0].label})`,
-        reportingFrequency: "ttm",
-        periodBasis: "ttm",
-      };
-      metricsByPeriod.set("TTM_COMPUTED", ttmCalc.metrics);
-      visiblePeriods = [ttmCol, ...dedupedPeriods.filter((p) => p.reportingFrequency === "annual").slice(0, limit - 1)];
-    } else {
-      visiblePeriods = [];
-    }
-  } else {
-    visiblePeriods = dedupedPeriods
-      .filter((p) => p.reportingFrequency === requestedFrequency)
-      .slice(0, limit);
-    // Fallback: if quarterly requested and empty, keep empty cleanly so user sees accurate frequency state
+  // Build unified Quarterly Standalone, Cumulative YTD, Annual (Official + Derived 4Q), and Rolling TTM periods
+  const unified = buildUnifiedFinancialPeriods({
+    companyId: company.id,
+    reportedPeriods,
+  });
+
+  const selectedRecords: UnifiedPeriodRecord[] =
+    requestedFrequency === "ttm"
+      ? unified.ttm.slice(0, limit)
+      : requestedFrequency === "annual"
+        ? unified.annual.slice(0, limit)
+        : requestedFrequency === "ytd"
+          ? unified.ytd.slice(0, limit)
+          : unified.quarterly.slice(0, limit);
+
+  const visiblePeriods: WorkstationPeriodCol[] = selectedRecords.map(toWorkstationPeriodCol);
+  const metricsByPeriod = new Map<string, Record<string, number | null>>();
+  for (const rec of [
+    ...unified.quarterly,
+    ...unified.annual,
+    ...unified.ytd,
+    ...unified.ttm,
+  ]) {
+    metricsByPeriod.set(rec.id, rec.metrics);
   }
 
   // Build Standardized hierarchical statements from metric_dictionary
@@ -524,76 +593,95 @@ export async function getCompanyFinancialWorkstationData(
         ? latestFx
         : null;
 
-  const toPeriodContext = (p: WorkstationPeriodCol): PeriodMetaContext => ({
-    periodId: p.id,
-    label: p.label,
-    reportingFrequency: p.reportingFrequency,
-    periodBasis: p.periodBasis,
-    fiscalYear: p.fiscalYear,
-    fiscalQuarter: p.fiscalQuarter,
-    currencyCode: effectiveCurrency,
-    unitScale: p.unitScale,
-  });
+  // Build rolling TTM lookup for quarterly/YTD columns so Flow/Stock & Stock/Flow ratios use TTM by default
+  const rollingTtmByPeriodId = new Map<
+    string,
+    { period: PeriodMetaContext; metrics: Record<string, number | null> }
+  >();
+  for (const [qId, ttmRec] of unified.rollingTtmByQuarterId.entries()) {
+    rollingTtmByPeriodId.set(qId, {
+      period: toPeriodMetaContext(ttmRec, effectiveCurrency),
+      metrics: ttmRec.metrics,
+    });
+  }
+  // Map YTD columns to matching rolling TTM by (fiscalYear, fiscalQuarter) as well
+  for (const yRec of unified.ytd) {
+    if (yRec.fiscalQuarter === null) continue;
+    const matchTtm = unified.ttm.find(
+      (t) => t.fiscalYear === yRec.fiscalYear && t.fiscalQuarter === yRec.fiscalQuarter
+    );
+    if (matchTtm) {
+      rollingTtmByPeriodId.set(yRec.id, {
+        period: toPeriodMetaContext(matchTtm, effectiveCurrency),
+        metrics: matchTtm.metrics,
+      });
+    }
+  }
 
   // Compute full multi-period LK-aligned ratio matrix across ALL visiblePeriods
-  const visiblePeriodContexts = visiblePeriods.map(toPeriodContext);
+  const visiblePeriodContexts = selectedRecords.map((p) =>
+    toPeriodMetaContext(p, effectiveCurrency)
+  );
   const ratioMatrix = computeMultiPeriodRatioMatrix({
     archetype,
     periodsDesc: visiblePeriodContexts,
     metricsByPeriod,
+    rollingTtmByPeriodId,
+    flowMode: requestedFlowMode,
     latestMarketData,
     fxRateToMarketCurrency,
   });
 
-  // Compute ratios, DuPont & Quality of Earnings from latest visible period (or latest available period overall)
-  const latestCol = visiblePeriods[0] ?? dedupedPeriods[0] ?? null;
-  const prevCol = visiblePeriods[1] ?? dedupedPeriods[1] ?? null;
-  const yoyCol = latestCol
-    ? (visiblePeriods.length > 0 ? visiblePeriods : dedupedPeriods).find(
+  // Compute ratios, DuPont & Quality of Earnings from latest visible period (or canonical snapshot period)
+  const latestRec = selectedRecords[0] ?? unified.canonicalSnapshot.period ?? null;
+  const prevRec = selectedRecords[1] ?? unified.canonicalSnapshot.previousPeriod ?? null;
+  const yoyRec = latestRec
+    ? selectedRecords.find(
         (p) =>
-          p.reportingFrequency === latestCol.reportingFrequency &&
-          p.periodBasis === latestCol.periodBasis &&
-          p.fiscalYear === latestCol.fiscalYear - 1 &&
-          (p.fiscalQuarter ?? 0) === (latestCol.fiscalQuarter ?? 0)
+          p.reportingFrequency === latestRec.reportingFrequency &&
+          p.periodBasis === latestRec.periodBasis &&
+          p.fiscalYear === latestRec.fiscalYear - 1 &&
+          (p.fiscalQuarter ?? 0) === (latestRec.fiscalQuarter ?? 0)
       ) ?? null
     : null;
-  const latestMetrics = latestCol ? metricsByPeriod.get(latestCol.id) ?? {} : {};
-  const prevMetrics = prevCol ? metricsByPeriod.get(prevCol.id) ?? {} : {};
-  const yoyMetrics = yoyCol ? metricsByPeriod.get(yoyCol.id) ?? {} : undefined;
+  const latestRollingTtm = latestRec ? rollingTtmByPeriodId.get(latestRec.id) ?? null : null;
   const ratioBundle = computeFinancialRatiosForPeriod({
     archetype,
-    current: latestMetrics,
-    previous: prevMetrics,
-    yoyPrevious: yoyMetrics,
-    currentPeriod: latestCol ? toPeriodContext(latestCol) : null,
-    previousPeriod: prevCol ? toPeriodContext(prevCol) : null,
-    yoyPeriod: yoyCol ? toPeriodContext(yoyCol) : null,
+    current: latestRec ? metricsByPeriod.get(latestRec.id) ?? {} : {},
+    previous: prevRec ? metricsByPeriod.get(prevRec.id) ?? {} : undefined,
+    yoyPrevious: yoyRec ? metricsByPeriod.get(yoyRec.id) ?? {} : undefined,
+    ttmFlow: latestRollingTtm?.metrics ?? null,
+    currentPeriod: latestRec ? toPeriodMetaContext(latestRec, effectiveCurrency) : null,
+    previousPeriod: prevRec ? toPeriodMetaContext(prevRec, effectiveCurrency) : null,
+    yoyPeriod: yoyRec ? toPeriodMetaContext(yoyRec, effectiveCurrency) : null,
+    ttmPeriod: latestRollingTtm?.period ?? null,
+    flowMode: selectedRecords.length > 0 ? requestedFlowMode : unified.canonicalSnapshot.recommendedFlowMode,
     marketData: latestMarketData,
     fxRateToMarketCurrency,
   });
 
-  // Build Valuation auto-prefill inputs from latest available actual period
-  const latestAny = dedupedPeriods[0] ?? null;
-  const latestAnyM = latestAny ? metricsByPeriod.get(latestAny.id) ?? {} : {};
-  const totDebt = latestAnyM.TOTAL_DEBT ?? null;
-  const cashVal = latestAnyM.CASH_AND_EQUIV ?? null;
-  const eqVal = latestAnyM.EQUITY_PARENT ?? latestAnyM.TOTAL_EQUITY ?? null;
-  const sharesVal = latestAnyM.SHARES_OUTSTANDING ?? null;
-  const ocfVal = latestAnyM.OCF ?? null;
-  const capexVal = latestAnyM.CAPEX !== null && latestAnyM.CAPEX !== undefined ? Math.abs(latestAnyM.CAPEX) : null;
+  // Build Valuation auto-prefill inputs from canonical 12M period (TTM -> Latest FY -> latest available)
+  const canonP = unified.canonicalSnapshot.period ?? reportedPeriods[0] ?? null;
+  const canonM = canonP ? canonP.metrics : {};
+  const totDebt = canonM.TOTAL_DEBT ?? null;
+  const cashVal = canonM.CASH_AND_EQUIV ?? null;
+  const eqVal = canonM.EQUITY_PARENT ?? canonM.TOTAL_EQUITY ?? null;
+  const sharesVal = canonM.SHARES_OUTSTANDING ?? null;
+  const ocfVal = canonM.OCF ?? null;
+  const capexVal = canonM.CAPEX !== null && canonM.CAPEX !== undefined ? Math.abs(canonM.CAPEX) : null;
 
   const valuationInputs: ValuationAutofillInputs = {
-    asOfPeriodLabel: latestAny?.label ?? null,
+    asOfPeriodLabel: unified.canonicalSnapshot.displayLabel ?? canonP?.label ?? null,
     currencyCode: company.reportingCurrency,
-    revenue: latestAnyM.REV_TOTAL ?? latestAnyM.BANK_NII ?? null,
-    ebitda: latestAnyM.EBITDA ?? null,
-    netIncome: latestAnyM.NET_INCOME_PARENT ?? latestAnyM.NET_INCOME ?? null,
+    revenue: canonM.REV_TOTAL ?? canonM.BANK_NII ?? null,
+    ebitda: canonM.EBITDA ?? null,
+    netIncome: canonM.NET_INCOME_PARENT ?? canonM.NET_INCOME ?? null,
     totalEquity: eqVal,
     totalDebt: totDebt,
     cash: cashVal,
     netDebt: totDebt !== null && cashVal !== null ? totDebt - cashVal : null,
     sharesOutstanding: sharesVal,
-    fcf: latestAnyM.FCF ?? (ocfVal !== null && capexVal !== null ? ocfVal - capexVal : null),
+    fcf: canonM.FCF ?? (ocfVal !== null && capexVal !== null ? ocfVal - capexVal : null),
     bvps: eqVal !== null && sharesVal && sharesVal > 0 ? eqVal / sharesVal : null,
   };
 
@@ -609,15 +697,20 @@ export async function getCompanyFinancialWorkstationData(
     requestedFrequency,
     requestedView,
     requestedCurrency,
+    requestedFlowMode,
     currencyConversionNote,
     lastUpdatedAt,
-    latestQualityStatus: latestCol?.qualityStatus ?? (dedupedPeriods.length === 0 ? "empty" : "complete"),
+    latestQualityStatus:
+      latestRec?.qualityStatus ?? (reportedPeriods.length === 0 ? "empty" : "complete"),
     periods: visiblePeriods,
-    ttmStatus: {
-      available: ttmCalc.available,
-      includedLabels: ttmCalc.includedLabels,
-      reason: ttmCalc.reason,
+    canonicalSnapshotInfo: {
+      displayLabel: unified.canonicalSnapshot.displayLabel,
+      basis: unified.canonicalSnapshot.basis,
+      basisBadge: unified.canonicalSnapshot.basisBadge,
+      periodEnd: unified.canonicalSnapshot.period?.periodEnd ?? null,
+      note: unified.canonicalSnapshot.note,
     },
+    ttmStatus: unified.ttmStatus,
     statements,
     reportedStatements,
     ratioMatrix,
@@ -1050,8 +1143,10 @@ async function ensureRegistryDictionaryRows(): Promise<void> {
 export async function recomputeCompanyFinancialRatios(companyId: string): Promise<{
   companyId: string;
   periodsProcessed: number;
+  derivedPeriodsCount: number;
   ratiosComputed: number;
   latestPeriodLabel: string | null;
+  canonicalBasis: "ttm" | "annual" | "annualized" | "none";
   latestPeriodRatiosCount: number;
   ratiosPerPeriod: Record<string, number>;
 }> {
@@ -1070,9 +1165,10 @@ export async function recomputeCompanyFinancialRatios(companyId: string): Promis
     throw new Error(`Company ${companyId} tidak ditemukan untuk recompute rasio.`);
   }
 
+  await ensureDerivedPeriodsSchema();
   await ensureRegistryDictionaryRows();
 
-  const [snapRows, periodsRes, metricsRes, mcapRes, fxRes] = await Promise.all([
+  const [snapRows, periodsRes, derivedIdsRes, metricsRes, mcapRes, fxRes] = await Promise.all([
     db
       .select({ accountingArchetype: companyLatestSnapshots.accountingArchetype })
       .from(companyLatestSnapshots)
@@ -1088,6 +1184,7 @@ export async function recomputeCompanyFinancialRatios(companyId: string): Promis
         period_end AS periodEnd,
         currency_code AS currencyCode,
         unit_scale AS unitScale,
+        is_audited AS isAudited,
         is_restated AS isRestated
        FROM financial_periods
        WHERE company_id = ?
@@ -1103,8 +1200,15 @@ export async function recomputeCompanyFinancialRatios(companyId: string): Promis
         periodEnd: string;
         currencyCode: string;
         unitScale: string;
+        isAudited: number;
         isRestated: number;
       }>(),
+    env.DB.prepare(
+      `SELECT period_id AS periodId FROM financial_derived_periods WHERE company_id = ?`
+    )
+      .bind(companyId)
+      .all<{ periodId: string }>()
+      .catch(() => ({ results: [] as Array<{ periodId: string }> })),
     env.DB.prepare(
       `SELECT
         fm.period_id AS periodId,
@@ -1115,12 +1219,12 @@ export async function recomputeCompanyFinancialRatios(companyId: string): Promis
        INNER JOIN (
          SELECT period_id, metric_code, MAX(version_no) AS max_ver
          FROM financial_metrics
-         WHERE company_id = ? AND verification_status != 'rejected'
+         WHERE company_id = ? AND verification_status != 'rejected' AND data_type != 'calculated'
          GROUP BY period_id, metric_code
        ) latest ON latest.period_id = fm.period_id
                AND latest.metric_code = fm.metric_code
                AND latest.max_ver = fm.version_no
-       WHERE fm.company_id = ? AND fm.verification_status != 'rejected'`
+       WHERE fm.company_id = ? AND fm.verification_status != 'rejected' AND fm.data_type != 'calculated'`
     )
       .bind(companyId, companyId)
       .all<{ periodId: string; metricCode: string; value: number | null; unit: string }>(),
@@ -1165,99 +1269,201 @@ export async function recomputeCompanyFinancialRatios(companyId: string): Promis
         }
       : null;
 
-  // Deduplicate periods by (reportingFrequency, fiscalYear, fiscalQuarter), keeping highest isRestated
-  const dedupedPeriods: Array<{
-    id: string;
-    label: string;
-    reportingFrequency: string;
-    periodBasis: string;
-    fiscalYear: number;
-    fiscalQuarter: number | null;
-    periodEnd: string;
-    currencyCode: string;
-    unitScale: string;
-  }> = [];
-  const seenPeriodKeys = new Set<string>();
-  for (const p of periodsRes.results ?? []) {
-    const key = `${p.reportingFrequency}|${p.fiscalYear}|${p.fiscalQuarter ?? 0}`;
-    if (seenPeriodKeys.has(key)) continue;
-    seenPeriodKeys.add(key);
-    dedupedPeriods.push({
-      ...p,
+  const prevDerivedIds = new Set((derivedIdsRes.results ?? []).map((d) => d.periodId));
+  const reportedRows = (periodsRes.results ?? []).filter(
+    (p) => !prevDerivedIds.has(p.id) && !p.id.startsWith("fp_drv_")
+  );
+
+  // Deduplicate official reported periods
+  const reportedHeaderMap = new Map<string, Omit<RawReportedPeriodInput, "metrics">>();
+  const seenKeys = new Set<string>();
+  for (const p of reportedRows) {
+    const key = `${p.reportingFrequency}|${p.periodBasis}|${p.fiscalYear}|${p.fiscalQuarter ?? 0}`;
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    reportedHeaderMap.set(p.id, {
+      id: p.id,
       label: p.fiscalQuarter ? `Q${p.fiscalQuarter} ${p.fiscalYear}` : `FY ${p.fiscalYear}`,
+      reportingFrequency: p.reportingFrequency,
+      periodBasis: p.periodBasis,
+      fiscalYear: p.fiscalYear,
+      fiscalQuarter: p.fiscalQuarter,
+      periodEnd: p.periodEnd,
+      currencyCode: p.currencyCode,
+      unitScale: p.unitScale,
+      isAudited: p.isAudited,
+      isRestated: p.isRestated,
+      versionNo: 1,
+      versionType: p.isRestated ? "restated" : "initial",
+      qualityStatus: "complete",
+      sourceName: "Reported Filing",
     });
   }
 
-  const periodById = new Map(dedupedPeriods.map((p) => [p.id, p]));
-  const metricsByPeriod = new Map<string, Record<string, number | null>>();
+  const rawMetricsByPeriod = new Map<string, Record<string, number | null>>();
   for (const row of metricsRes.results ?? []) {
-    const p = periodById.get(row.periodId);
+    const p = reportedHeaderMap.get(row.periodId);
     if (!p) continue;
     const mult = unitScaleToBaseMultiplier(row.unit || p.unitScale);
     const val = row.value !== null ? row.value * mult : null;
-    if (!metricsByPeriod.has(row.periodId)) metricsByPeriod.set(row.periodId, {});
-    metricsByPeriod.get(row.periodId)![row.metricCode] = val;
+    if (!rawMetricsByPeriod.has(row.periodId)) rawMetricsByPeriod.set(row.periodId, {});
+    rawMetricsByPeriod.get(row.periodId)![row.metricCode] = val;
   }
 
-  // Group periods by (reportingFrequency, periodBasis) so previous & YoY comparisons are strictly aligned
-  const groups = new Map<string, typeof dedupedPeriods>();
-  for (const p of dedupedPeriods) {
-    const gk = `${p.reportingFrequency}|${p.periodBasis}`;
-    const list = groups.get(gk) ?? [];
-    list.push(p);
-    groups.set(gk, list);
-  }
+  const reportedPeriods: RawReportedPeriodInput[] = Array.from(reportedHeaderMap.values()).map(
+    (p) => ({
+      ...p,
+      metrics: rawMetricsByPeriod.get(p.id) ?? {},
+    })
+  );
+
+  // Build unified periods (Official always takes priority; derived stored cleanly with lineage)
+  const unified = buildUnifiedFinancialPeriods({
+    companyId,
+    reportedPeriods,
+  });
 
   const now = nowIso();
+
+  // Persist derived periods (Derived YTD, Derived 4Q Annual, Rolling TTM) WITHOUT touching official reported filings
+  const derivedRecords: UnifiedPeriodRecord[] = [
+    ...unified.quarterly,
+    ...unified.ytd,
+    ...unified.annual,
+    ...unified.ttm,
+  ].filter((p) => p.origin !== "reported");
+
+  const validDerivedIds = new Set(derivedRecords.map((d) => d.id));
+  // Clean up obsolete derived periods only (never delete official reported periods!)
+  for (const oldId of prevDerivedIds) {
+    if (!validDerivedIds.has(oldId)) {
+      await env.DB.prepare(`DELETE FROM financial_derived_periods WHERE period_id = ?`)
+        .bind(oldId)
+        .run();
+      if (oldId.startsWith("fp_drv_")) {
+        await env.DB.prepare(`DELETE FROM financial_periods WHERE id = ? AND company_id = ?`)
+          .bind(oldId, companyId)
+          .run();
+      }
+    }
+  }
+
+  // Track official period keys so we NEVER collide with or overwrite an official filing
+  const officialPeriodKeySet = new Set(
+    reportedPeriods.map(
+      (p) => `${p.reportingFrequency}|${p.fiscalYear}|${p.fiscalQuarter ?? 0}`
+    )
+  );
+
+  let derivedPeriodsPersisted = 0;
+  for (const drv of derivedRecords) {
+    const drvKey = `${drv.reportingFrequency}|${drv.fiscalYear}|${drv.fiscalQuarter ?? 0}`;
+    if (officialPeriodKeySet.has(drvKey)) continue;
+
+    await env.DB.prepare(
+      `INSERT INTO financial_periods
+        (id, company_id, reporting_frequency, period_basis, fiscal_year, fiscal_quarter, period_end, currency_code, unit_scale, is_audited, is_restated, publication_date)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'IDR_FULL', 0, 0, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         period_basis = excluded.period_basis,
+         period_end = excluded.period_end,
+         currency_code = excluded.currency_code`
+    )
+      .bind(
+        drv.id,
+        companyId,
+        drv.reportingFrequency,
+        drv.periodBasis,
+        drv.fiscalYear,
+        drv.fiscalQuarter,
+        drv.periodEnd,
+        drv.currencyCode,
+        now.slice(0, 10)
+      )
+      .run();
+
+    await env.DB.prepare(
+      `INSERT INTO financial_derived_periods
+        (period_id, company_id, origin_type, origin_badge, derivation_method, source_period_ids_json, source_labels_json, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(period_id) DO UPDATE SET
+         origin_type = excluded.origin_type,
+         origin_badge = excluded.origin_badge,
+         derivation_method = excluded.derivation_method,
+         source_period_ids_json = excluded.source_period_ids_json,
+         source_labels_json = excluded.source_labels_json,
+         updated_at = excluded.updated_at`
+    )
+      .bind(
+        drv.id,
+        companyId,
+        drv.origin,
+        drv.originBadge,
+        drv.derivationMethod ?? "",
+        JSON.stringify(drv.sourcePeriodIds),
+        JSON.stringify(drv.sourceLabels),
+        now
+      )
+      .run();
+
+    // Refresh calculated metrics for this derived period
+    await env.DB.prepare(
+      `DELETE FROM financial_metrics WHERE company_id = ? AND period_id = ? AND data_type = 'calculated'`
+    )
+      .bind(companyId, drv.id)
+      .run();
+
+    for (const [mCode, val] of Object.entries(drv.metrics)) {
+      if (val === null || !Number.isFinite(val)) continue;
+      await env.DB.prepare(
+        `INSERT OR IGNORE INTO financial_metrics
+          (company_id, period_id, metric_code, value, unit, currency_code, data_type, version_no, verification_status, publication_date, collected_at)
+         VALUES (?, ?, ?, ?, 'IDR_FULL', ?, 'calculated', 1, 'verified', ?, ?)`
+      )
+        .bind(companyId, drv.id, mCode, val, drv.currencyCode, now.slice(0, 10), now)
+        .run();
+    }
+    derivedPeriodsPersisted++;
+  }
+
+  // Evaluate & persist financial_ratios (v2.0.0) across ALL unified frequency buckets
   let totalRatiosComputed = 0;
   const ratiosPerPeriod: Record<string, number> = {};
   const evaluatedByPeriodId = new Map<string, ReturnType<typeof evaluateRatioRegistry>>();
 
-  for (const groupPeriods of groups.values()) {
-    for (let i = 0; i < groupPeriods.length; i++) {
-      const curr = groupPeriods[i];
-      const prev = groupPeriods[i + 1] ?? null;
+  const buckets: Array<{
+    records: UnifiedPeriodRecord[];
+    flowMode: FlowRatioMode;
+  }> = [
+    { records: unified.ttm, flowMode: "ttm" },
+    { records: unified.annual, flowMode: "raw" },
+    { records: unified.quarterly, flowMode: "ttm" },
+    { records: unified.ytd, flowMode: "annualized" },
+  ];
+
+  const processedIds = new Set<string>();
+  for (const bucket of buckets) {
+    for (let i = 0; i < bucket.records.length; i++) {
+      const curr = bucket.records[i];
+      if (processedIds.has(curr.id)) continue;
+      processedIds.add(curr.id);
+
+      const prev = bucket.records[i + 1] ?? null;
       const yoy =
-        groupPeriods.find(
+        bucket.records.find(
           (cand) =>
             cand.fiscalYear === curr.fiscalYear - 1 &&
             (cand.fiscalQuarter ?? 0) === (curr.fiscalQuarter ?? 0)
         ) ?? null;
 
-      const currCtx: PeriodMetaContext = {
-        periodId: curr.id,
-        label: curr.label,
-        reportingFrequency: curr.reportingFrequency,
-        periodBasis: curr.periodBasis,
-        fiscalYear: curr.fiscalYear,
-        fiscalQuarter: curr.fiscalQuarter,
-        currencyCode: curr.currencyCode,
-        unitScale: curr.unitScale,
-      };
-      const prevCtx: PeriodMetaContext | null = prev
-        ? {
-            periodId: prev.id,
-            label: prev.label,
-            reportingFrequency: prev.reportingFrequency,
-            periodBasis: prev.periodBasis,
-            fiscalYear: prev.fiscalYear,
-            fiscalQuarter: prev.fiscalQuarter,
-            currencyCode: prev.currencyCode,
-            unitScale: prev.unitScale,
-          }
-        : null;
-      const yoyCtx: PeriodMetaContext | null = yoy
-        ? {
-            periodId: yoy.id,
-            label: yoy.label,
-            reportingFrequency: yoy.reportingFrequency,
-            periodBasis: yoy.periodBasis,
-            fiscalYear: yoy.fiscalYear,
-            fiscalQuarter: yoy.fiscalQuarter,
-            currencyCode: yoy.currencyCode,
-            unitScale: yoy.unitScale,
-          }
-        : null;
+      const rollingTtm =
+        curr.reportingFrequency === "quarterly"
+          ? unified.rollingTtmByQuarterId.get(curr.id) ?? null
+          : curr.reportingFrequency === "ytd" && curr.fiscalQuarter !== null
+            ? unified.ttm.find(
+                (t) => t.fiscalYear === curr.fiscalYear && t.fiscalQuarter === curr.fiscalQuarter
+              ) ?? null
+            : null;
 
       const fxRateToMarketCurrency =
         curr.currencyCode === "IDR"
@@ -1266,21 +1472,29 @@ export async function recomputeCompanyFinancialRatios(companyId: string): Promis
             ? latestFx
             : null;
 
+      // For canonical annualized fallback period, ensure its persisted ratios use recommendedFlowMode
+      const isCanonicalPeriod = unified.canonicalSnapshot.period?.id === curr.id;
+      const effectiveFlowMode: FlowRatioMode = isCanonicalPeriod
+        ? unified.canonicalSnapshot.recommendedFlowMode
+        : bucket.flowMode;
+
       const evaluated = evaluateRatioRegistry({
         archetype,
-        current: metricsByPeriod.get(curr.id) ?? {},
-        previous: prev ? metricsByPeriod.get(prev.id) ?? {} : undefined,
-        yoyPrevious: yoy ? metricsByPeriod.get(yoy.id) ?? {} : undefined,
-        currentPeriod: currCtx,
-        previousPeriod: prevCtx,
-        yoyPeriod: yoyCtx,
+        current: curr.metrics,
+        previous: prev ? prev.metrics : undefined,
+        yoyPrevious: yoy ? yoy.metrics : undefined,
+        ttmFlow: rollingTtm ? rollingTtm.metrics : null,
+        currentPeriod: toPeriodMetaContext(curr),
+        previousPeriod: prev ? toPeriodMetaContext(prev) : null,
+        yoyPeriod: yoy ? toPeriodMetaContext(yoy) : null,
+        ttmPeriod: rollingTtm ? toPeriodMetaContext(rollingTtm) : null,
+        flowMode: effectiveFlowMode,
         marketData: i === 0 ? latestMarketData : null,
         fxRateToMarketCurrency,
       });
 
       evaluatedByPeriodId.set(curr.id, evaluated);
 
-      // Remove stale v1.0.0 ratio rows for this period to avoid mixed-version duplicates
       await env.DB.prepare(
         `DELETE FROM financial_ratios WHERE company_id = ? AND period_id = ? AND formula_version != 'v2.0.0'`
       )
@@ -1290,7 +1504,6 @@ export async function recomputeCompanyFinancialRatios(companyId: string): Promis
       let periodAvailCount = 0;
       for (const r of evaluated) {
         if (r.status === "suppressed") continue;
-        // Persist percent ratios as decimal fractions (e.g. 0.185 for 18.5%) to stay 100% consistent with /compare and /sectors
         const dbValue =
           r.status === "available" && r.value !== null && Number.isFinite(r.value)
             ? r.valueFormat === "percent"
@@ -1320,7 +1533,7 @@ export async function recomputeCompanyFinancialRatios(companyId: string): Promis
             curr.currencyCode,
             fxRateToMarketCurrency,
             r.balanceBasis,
-            r.reason ?? r.formula,
+            r.reason ?? `${r.formula} [${r.appliedFlowBasis}]`,
             now,
             r.status,
             JSON.stringify(r.inputs)
@@ -1336,22 +1549,23 @@ export async function recomputeCompanyFinancialRatios(companyId: string): Promis
     }
   }
 
-  // Sync company_latest_snapshots from the newest available period so /companies, /compare, /sectors, /stock-picker stay identical
-  const newestPeriod = dedupedPeriods[0] ?? null;
+  // Sync company_latest_snapshots STRICTLY from canonicalSnapshot (TTM -> Latest FY -> Annualized fallback)
+  // so /companies, /compare, /sectors, and /stock-picker share the exact same 12M-comparable metrics!
+  const canon = unified.canonicalSnapshot;
   let latestPeriodRatiosCount = 0;
-  if (newestPeriod) {
-    const newestMetrics = metricsByPeriod.get(newestPeriod.id) ?? {};
-    const newestRatios = evaluatedByPeriodId.get(newestPeriod.id) ?? [];
-    latestPeriodRatiosCount = newestRatios.filter((r) => r.status === "available").length;
+  if (canon.period) {
+    const canonMetrics = canon.period.metrics;
+    const canonRatios = evaluatedByPeriodId.get(canon.period.id) ?? [];
+    latestPeriodRatiosCount = canonRatios.filter((r) => r.status === "available").length;
     const findRatioVal = (code: string): number | null => {
-      const hit = newestRatios.find((r) => r.metricCode === code);
+      const hit = canonRatios.find((r) => r.metricCode === code);
       return hit && hit.status === "available" ? hit.value : null;
     };
 
     const toIdrMultiplier =
-      newestPeriod.currencyCode === "IDR"
+      canon.period.currencyCode === "IDR"
         ? 1
-        : newestPeriod.currencyCode === "USD" && latestFx
+        : canon.period.currencyCode === "USD" && latestFx
           ? latestFx
           : null;
 
@@ -1362,9 +1576,9 @@ export async function recomputeCompanyFinancialRatios(companyId: string): Promis
       return Number(((baseVal * toIdrMultiplier) / 1_000_000_000).toFixed(2));
     };
 
-    const revBase = newestMetrics.REV_TOTAL ?? newestMetrics.BANK_NII ?? null;
-    const ebitdaBase = newestMetrics.EBITDA ?? null;
-    const niBase = newestMetrics.NET_INCOME_PARENT ?? newestMetrics.NET_INCOME ?? null;
+    const revBase = canonMetrics.REV_TOTAL ?? canonMetrics.BANK_NII ?? null;
+    const ebitdaBase = canonMetrics.EBITDA ?? null;
+    const niBase = canonMetrics.NET_INCOME_PARENT ?? canonMetrics.NET_INCOME ?? null;
 
     await env.DB.prepare(
       `UPDATE company_latest_snapshots
@@ -1388,8 +1602,8 @@ export async function recomputeCompanyFinancialRatios(companyId: string): Promis
        WHERE company_id = ?`
     )
       .bind(
-        newestPeriod.label,
-        newestPeriod.id,
+        canon.displayLabel,
+        canon.period.id,
         toIdrBn(revBase),
         toIdrBn(ebitdaBase),
         toIdrBn(niBase),
@@ -1411,12 +1625,22 @@ export async function recomputeCompanyFinancialRatios(companyId: string): Promis
 
   return {
     companyId,
-    periodsProcessed: dedupedPeriods.length,
+    periodsProcessed: processedIds.size,
+    derivedPeriodsCount: derivedPeriodsPersisted,
     ratiosComputed: totalRatiosComputed,
-    latestPeriodLabel: newestPeriod?.label ?? null,
+    latestPeriodLabel: canon.displayLabel,
+    canonicalBasis: canon.basis,
     latestPeriodRatiosCount,
     ratiosPerPeriod,
   };
+}
+
+/**
+ * Convenience trigger for market data updates (price / market cap / FX changes) to recalculate
+ * valuation ratios (P/E, P/B, P/S, EV/EBITDA, FCF Yield) and refresh cross-page snapshots immediately.
+ */
+export async function recomputeRatiosOnMarketDataChange(companyId: string) {
+  return recomputeCompanyFinancialRatios(companyId);
 }
 
 /**

@@ -35,6 +35,12 @@ export type LegacyRatioGroup =
 
 export type RatioValueFormat = "percent" | "ratio" | "multiple" | "currency";
 
+export type RatioCalcBasis = "flow_flow" | "stock_stock" | "flow_stock" | "stock_flow";
+
+export type FlowRatioMode = "ttm" | "annualized" | "raw";
+
+export type AppliedFlowBasis = "annual" | "ttm" | "annualized" | "raw" | "stock";
+
 export type RatioCalcStatus =
   | "available"
   | "unavailable_missing_input"
@@ -106,6 +112,8 @@ export interface PeriodMetaContext {
   fiscalQuarter: number | null;
   currencyCode: string;
   unitScale?: string;
+  periodEnd?: string;
+  originBadge?: string;
 }
 
 export interface MarketDataContext {
@@ -121,9 +129,14 @@ export interface RatioEvalContext {
   current: Record<string, number | null | undefined>;
   previous?: Record<string, number | null | undefined>;
   yoyPrevious?: Record<string, number | null | undefined>;
+  /** Rolling 4-quarter TTM flow metrics ending at currentPeriod (when 4 consecutive standalone quarters exist) */
+  ttmFlow?: Record<string, number | null | undefined> | null;
   currentPeriod?: PeriodMetaContext | null;
   previousPeriod?: PeriodMetaContext | null;
   yoyPeriod?: PeriodMetaContext | null;
+  ttmPeriod?: PeriodMetaContext | null;
+  /** User-selectable basis for annual-equivalent Flow/Stock and Stock/Flow ratios on quarterly/YTD views */
+  flowMode?: FlowRatioMode;
   marketData?: MarketDataContext | null;
   /** Exchange rate to convert 1 unit of reportingCurrency into marketCurrency (or USD->IDR when needed) */
   fxRateToMarketCurrency?: number | null;
@@ -133,6 +146,8 @@ export interface RatioEvalOutcome {
   value: number | null;
   status: RatioCalcStatus;
   balanceBasis: "average_balance" | "ending_balance" | "na";
+  appliedFlowBasis?: AppliedFlowBasis;
+  annualizationFactor?: number | null;
   inputs: Record<string, number | null>;
   reason?: string;
 }
@@ -144,6 +159,7 @@ export interface RatioDefinition {
   descriptionId: string;
   sectionGroup: RatioSectionGroup;
   legacyGroup: LegacyRatioGroup;
+  calcBasis?: RatioCalcBasis;
   sourceStatements: RatioSourceSection[];
   formulaId: string;
   formulaEn: string;
@@ -160,11 +176,14 @@ export interface EvaluatedRatioResult {
   descriptionId: string;
   sectionGroup: RatioSectionGroup;
   group: LegacyRatioGroup;
+  calcBasis: RatioCalcBasis;
   sourceStatements: RatioSourceSection[];
   value: number | null;
   valueFormat: RatioValueFormat;
   status: RatioCalcStatus;
   balanceBasis: "average_balance" | "ending_balance" | "na";
+  appliedFlowBasis: AppliedFlowBasis;
+  annualizationFactor: number | null;
   formula: string;
   formulaEn: string;
   inputs: Record<string, number | null>;
@@ -369,6 +388,115 @@ function resolveFcf(src: Record<string, number | null | undefined>): number | nu
     return src.OCF - Math.abs(src.CAPEX);
   }
   return null;
+}
+
+export function getAnnualizationFactor(period: PeriodMetaContext | null | undefined): number {
+  if (!period) return 1;
+  if (period.reportingFrequency === "annual" || period.reportingFrequency === "ttm") return 1;
+  if (period.reportingFrequency === "ytd" || period.periodBasis === "ytd") {
+    const q = period.fiscalQuarter ?? 4;
+    if (q === 1) return 4;
+    if (q === 2) return 2;
+    if (q === 3) return 4 / 3;
+    return 1;
+  }
+  return 4;
+}
+
+/**
+ * Resolves the annual-equivalent flow component for Flow/Stock and Stock/Flow ratios.
+ * - Annual / TTM columns are already 12M (no annualization).
+ * - Quarterly / YTD columns respect ctx.flowMode:
+ *   - "ttm": strictly uses ctx.ttmFlow (4 consecutive quarters); returns unavailable_insufficient_periods (N/A) if incomplete.
+ *   - "annualized": multiplies ONLY the relevant flow component by 4 (3M), 2 (6M), 4/3 (9M), or 1 (12M).
+ *   - "raw": uses the period's original flow value untouched.
+ */
+function resolveAnnualizedFlowComponent(
+  ctx: RatioEvalContext,
+  extractFlow: (src: Record<string, number | null | undefined>) => number | null
+): {
+  val: number | null;
+  status?: RatioCalcStatus;
+  appliedFlowBasis: AppliedFlowBasis;
+  annualizationFactor: number | null;
+  note?: string;
+} {
+  const period = ctx.currentPeriod;
+  if (period?.reportingFrequency === "annual") {
+    return {
+      val: extractFlow(ctx.current),
+      appliedFlowBasis: "annual",
+      annualizationFactor: 1,
+    };
+  }
+  if (period?.reportingFrequency === "ttm") {
+    return {
+      val: extractFlow(ctx.current),
+      appliedFlowBasis: "ttm",
+      annualizationFactor: 1,
+    };
+  }
+
+  // Quarterly, YTD, or unspecified period
+  const effectiveMode: FlowRatioMode = ctx.flowMode ?? (ctx.ttmFlow ? "ttm" : "raw");
+  if (effectiveMode === "ttm") {
+    if (!ctx.ttmFlow) {
+      return {
+        val: null,
+        status: "unavailable_insufficient_periods",
+        appliedFlowBasis: "ttm",
+        annualizationFactor: null,
+        note: "TTM membutuhkan 4 kuartal standalone berurutan. Pilih mode Annualized atau Periode Asli untuk melihat nilai estimasi/asli.",
+      };
+    }
+    const v = extractFlow(ctx.ttmFlow);
+    return {
+      val: v,
+      appliedFlowBasis: "ttm",
+      annualizationFactor: 1,
+      note: ctx.ttmPeriod
+        ? `Komponen flow berbasis TTM 4 kuartal (${ctx.ttmPeriod.label}).`
+        : "Komponen flow berbasis TTM 4 kuartal.",
+    };
+  }
+
+  if (effectiveMode === "annualized") {
+    const factor = getAnnualizationFactor(period);
+    const raw = extractFlow(ctx.current);
+    return {
+      val: isFiniteNum(raw) ? raw * factor : null,
+      appliedFlowBasis: factor === 1 ? "annual" : "annualized",
+      annualizationFactor: factor,
+      note:
+        factor !== 1
+          ? `Komponen flow disetahunkan (Annualized ×${Number(factor.toFixed(2))}); saldo neraca & harga pasar tetap posisi aktual.`
+          : undefined,
+    };
+  }
+
+  return {
+    val: extractFlow(ctx.current),
+    appliedFlowBasis: "raw",
+    annualizationFactor: 1,
+  };
+}
+
+function resolveAvgBalanceForFlowBasis(
+  currVal: number | null | undefined,
+  prevVal: number | null | undefined,
+  yoyVal: number | null | undefined,
+  appliedFlowBasis: AppliedFlowBasis,
+  currPeriod?: PeriodMetaContext | null,
+  prevPeriod?: PeriodMetaContext | null,
+  yoyPeriod?: PeriodMetaContext | null
+): { val: number | null; basis: "average_balance" | "ending_balance"; note?: string } {
+  if (appliedFlowBasis === "ttm" && isFiniteNum(currVal) && isFiniteNum(yoyVal)) {
+    const compatYoy = validatePeriodCompatibility(currPeriod, yoyPeriod, "consecutive_balance");
+    if (compatYoy.ok) {
+      return { val: (currVal + yoyVal) / 2, basis: "average_balance" };
+    }
+  }
+  return resolveAvgBalance(currVal, prevVal, currPeriod, prevPeriod);
 }
 
 function resolveAvgBalance(
@@ -688,21 +816,36 @@ export const RATIO_REGISTRY: RatioDefinition[] = [
     descriptionId: "Estimasi berapa tahun EBITDA dibutuhkan untuk melunasi utang bersih.",
     sectionGroup: "balance_liquidity_leverage",
     legacyGroup: "leverage",
+    calcBasis: "stock_flow",
     sourceStatements: ["BS", "IS"],
-    formulaId: "Utang Bersih ÷ EBITDA",
-    formulaEn: "Net Debt / EBITDA",
+    formulaId: "Utang Bersih ÷ EBITDA (TTM / Tahunan)",
+    formulaEn: "Net Debt / EBITDA (TTM / Annual)",
     valueFormat: "multiple",
     archetypeScope: "non_bank",
-    evaluate: (ctx) => {
+    evaluate: (ctx): RatioEvalOutcome => {
       const debt = ctx.current.TOTAL_DEBT ?? null;
       const cash = ctx.current.CASH_AND_EQUIV ?? null;
       const netDebt = isFiniteNum(debt) && isFiniteNum(cash) ? debt - cash : null;
-      const ebitda = ctx.current.EBITDA ?? null;
-      const calc = safeDiv(netDebt, ebitda, 1);
+      const flow = resolveAnnualizedFlowComponent(ctx, (s) => (isFiniteNum(s.EBITDA) ? s.EBITDA : null));
+      if (flow.status) {
+        return {
+          value: null,
+          status: flow.status,
+          balanceBasis: "ending_balance",
+          appliedFlowBasis: flow.appliedFlowBasis,
+          annualizationFactor: flow.annualizationFactor,
+          inputs: { NET_DEBT: netDebt, EBITDA: null },
+          reason: flow.note,
+        };
+      }
+      const calc = safeDiv(netDebt, flow.val, 1);
       return {
         ...calc,
         balanceBasis: "ending_balance",
-        inputs: { NET_DEBT: netDebt, EBITDA: ebitda },
+        appliedFlowBasis: flow.appliedFlowBasis,
+        annualizationFactor: flow.annualizationFactor,
+        inputs: { NET_DEBT: netDebt, EBITDA: flow.val },
+        reason: calc.reason ?? flow.note,
       };
     },
   },
@@ -713,6 +856,7 @@ export const RATIO_REGISTRY: RatioDefinition[] = [
     descriptionId: "Kemampuan laba usaha (EBIT) menutup beban bunga.",
     sectionGroup: "balance_liquidity_leverage",
     legacyGroup: "leverage",
+    calcBasis: "flow_flow",
     sourceStatements: ["IS"],
     formulaId: "Laba Usaha (EBIT) ÷ Biaya Keuangan",
     formulaEn: "EBIT / Finance Cost",
@@ -740,22 +884,45 @@ export const RATIO_REGISTRY: RatioDefinition[] = [
     descriptionId: "Tingkat pengembalian laba bersih terhadap rata-rata ekuitas.",
     sectionGroup: "efficiency_returns",
     legacyGroup: "dupont",
+    calcBasis: "flow_stock",
     sourceStatements: ["IS", "BS"],
-    formulaId: "Laba Bersih ÷ Rata-Rata Ekuitas × 100%",
-    formulaEn: "Net Income / Average Equity × 100%",
+    formulaId: "Laba Bersih (TTM / Tahunan) ÷ Rata-Rata Ekuitas × 100%",
+    formulaEn: "Net Income (TTM / Annual) / Average Equity × 100%",
     valueFormat: "percent",
     archetypeScope: "all",
-    evaluate: (ctx) => {
-      const ni = resolveNetIncome(ctx.current);
+    evaluate: (ctx): RatioEvalOutcome => {
+      const flow = resolveAnnualizedFlowComponent(ctx, resolveNetIncome);
       const eqCurr = resolveEquity(ctx.current);
       const eqPrev = ctx.previous ? resolveEquity(ctx.previous) : null;
-      const avgE = resolveAvgBalance(eqCurr, eqPrev, ctx.currentPeriod, ctx.previousPeriod);
-      const calc = safeDiv(ni, avgE.val, 100);
+      const eqYoy = ctx.yoyPrevious ? resolveEquity(ctx.yoyPrevious) : null;
+      const avgE = resolveAvgBalanceForFlowBasis(
+        eqCurr,
+        eqPrev,
+        eqYoy,
+        flow.appliedFlowBasis,
+        ctx.currentPeriod,
+        ctx.previousPeriod,
+        ctx.yoyPeriod
+      );
+      if (flow.status) {
+        return {
+          value: null,
+          status: flow.status,
+          balanceBasis: avgE.basis,
+          appliedFlowBasis: flow.appliedFlowBasis,
+          annualizationFactor: flow.annualizationFactor,
+          inputs: { NET_INCOME: null, AVG_EQUITY: avgE.val },
+          reason: flow.note,
+        };
+      }
+      const calc = safeDiv(flow.val, avgE.val, 100);
       return {
         ...calc,
         balanceBasis: avgE.basis,
-        inputs: { NET_INCOME: ni, AVG_EQUITY: avgE.val },
-        reason: calc.reason ?? avgE.note,
+        appliedFlowBasis: flow.appliedFlowBasis,
+        annualizationFactor: flow.annualizationFactor,
+        inputs: { NET_INCOME: flow.val, AVG_EQUITY: avgE.val },
+        reason: calc.reason ?? ([flow.note, avgE.note].filter(Boolean).join(" ") || undefined),
       };
     },
   },
@@ -766,25 +933,42 @@ export const RATIO_REGISTRY: RatioDefinition[] = [
     descriptionId: "Efektivitas pemanfaatan total aset untuk menghasilkan laba bersih.",
     sectionGroup: "efficiency_returns",
     legacyGroup: "profitability",
+    calcBasis: "flow_stock",
     sourceStatements: ["IS", "BS"],
-    formulaId: "Laba Bersih ÷ Rata-Rata Aset × 100%",
-    formulaEn: "Net Income / Average Assets × 100%",
+    formulaId: "Laba Bersih (TTM / Tahunan) ÷ Rata-Rata Aset × 100%",
+    formulaEn: "Net Income (TTM / Annual) / Average Assets × 100%",
     valueFormat: "percent",
     archetypeScope: "all",
-    evaluate: (ctx) => {
-      const ni = resolveNetIncome(ctx.current);
-      const avgA = resolveAvgBalance(
+    evaluate: (ctx): RatioEvalOutcome => {
+      const flow = resolveAnnualizedFlowComponent(ctx, resolveNetIncome);
+      const avgA = resolveAvgBalanceForFlowBasis(
         ctx.current.TOTAL_ASSETS,
         ctx.previous?.TOTAL_ASSETS,
+        ctx.yoyPrevious?.TOTAL_ASSETS,
+        flow.appliedFlowBasis,
         ctx.currentPeriod,
-        ctx.previousPeriod
+        ctx.previousPeriod,
+        ctx.yoyPeriod
       );
-      const calc = safeDiv(ni, avgA.val, 100);
+      if (flow.status) {
+        return {
+          value: null,
+          status: flow.status,
+          balanceBasis: avgA.basis,
+          appliedFlowBasis: flow.appliedFlowBasis,
+          annualizationFactor: flow.annualizationFactor,
+          inputs: { NET_INCOME: null, AVG_ASSETS: avgA.val },
+          reason: flow.note,
+        };
+      }
+      const calc = safeDiv(flow.val, avgA.val, 100);
       return {
         ...calc,
         balanceBasis: avgA.basis,
-        inputs: { NET_INCOME: ni, AVG_ASSETS: avgA.val },
-        reason: calc.reason ?? avgA.note,
+        appliedFlowBasis: flow.appliedFlowBasis,
+        annualizationFactor: flow.annualizationFactor,
+        inputs: { NET_INCOME: flow.val, AVG_ASSETS: avgA.val },
+        reason: calc.reason ?? ([flow.note, avgA.note].filter(Boolean).join(" ") || undefined),
       };
     },
   },
@@ -795,25 +979,42 @@ export const RATIO_REGISTRY: RatioDefinition[] = [
     descriptionId: "Efisiensi aset dalam menghasilkan pendapatan.",
     sectionGroup: "efficiency_returns",
     legacyGroup: "dupont",
+    calcBasis: "flow_stock",
     sourceStatements: ["IS", "BS"],
-    formulaId: "Pendapatan ÷ Rata-Rata Aset",
-    formulaEn: "Revenue / Average Assets",
+    formulaId: "Pendapatan (TTM / Tahunan) ÷ Rata-Rata Aset",
+    formulaEn: "Revenue (TTM / Annual) / Average Assets",
     valueFormat: "ratio",
     archetypeScope: "all",
-    evaluate: (ctx) => {
-      const rev = resolveRevenueBase(ctx, ctx.current);
-      const avgA = resolveAvgBalance(
+    evaluate: (ctx): RatioEvalOutcome => {
+      const flow = resolveAnnualizedFlowComponent(ctx, (s) => resolveRevenueBase(ctx, s));
+      const avgA = resolveAvgBalanceForFlowBasis(
         ctx.current.TOTAL_ASSETS,
         ctx.previous?.TOTAL_ASSETS,
+        ctx.yoyPrevious?.TOTAL_ASSETS,
+        flow.appliedFlowBasis,
         ctx.currentPeriod,
-        ctx.previousPeriod
+        ctx.previousPeriod,
+        ctx.yoyPeriod
       );
-      const calc = safeDiv(rev, avgA.val, 1);
+      if (flow.status) {
+        return {
+          value: null,
+          status: flow.status,
+          balanceBasis: avgA.basis,
+          appliedFlowBasis: flow.appliedFlowBasis,
+          annualizationFactor: flow.annualizationFactor,
+          inputs: { REVENUE_BASE: null, AVG_ASSETS: avgA.val },
+          reason: flow.note,
+        };
+      }
+      const calc = safeDiv(flow.val, avgA.val, 1);
       return {
         ...calc,
         balanceBasis: avgA.basis,
-        inputs: { REVENUE_BASE: rev, AVG_ASSETS: avgA.val },
-        reason: calc.reason ?? avgA.note,
+        appliedFlowBasis: flow.appliedFlowBasis,
+        annualizationFactor: flow.annualizationFactor,
+        inputs: { REVENUE_BASE: flow.val, AVG_ASSETS: avgA.val },
+        reason: calc.reason ?? ([flow.note, avgA.note].filter(Boolean).join(" ") || undefined),
       };
     },
   },
@@ -935,40 +1136,59 @@ export const RATIO_REGISTRY: RatioDefinition[] = [
     code: "PE",
     labelId: "Price to Earnings (P/E)",
     labelEn: "Price / Earnings (P/E)",
-    descriptionId: "Valuasi kapitalisasi pasar terhadap laba bersih.",
+    descriptionId: "Valuasi kapitalisasi pasar terhadap laba bersih tahunan / TTM.",
     sectionGroup: "market_valuation",
     legacyGroup: "valuation",
+    calcBasis: "stock_flow",
     sourceStatements: ["MARKET", "IS"],
-    formulaId: "Kapitalisasi Pasar ÷ Laba Bersih",
-    formulaEn: "Market Capitalization / Net Income",
+    formulaId: "Kapitalisasi Pasar ÷ Laba Bersih (TTM / Tahunan)",
+    formulaEn: "Market Capitalization / Net Income (TTM / Annual)",
     valueFormat: "multiple",
     archetypeScope: "all",
-    evaluate: (ctx) => {
+    evaluate: (ctx): RatioEvalOutcome => {
       const mcap = resolveAlignedMarketCap(ctx);
-      const ni = resolveNetIncome(ctx.current);
+      const flow = resolveAnnualizedFlowComponent(ctx, resolveNetIncome);
       if (mcap.marketCapInReportingCurrency === null) {
         return {
           value: null,
           status: mcap.status ?? "unavailable_missing_input",
           balanceBasis: "na",
-          inputs: { MARKET_CAP: null, NET_INCOME: ni },
+          appliedFlowBasis: flow.appliedFlowBasis,
+          annualizationFactor: flow.annualizationFactor,
+          inputs: { MARKET_CAP: null, NET_INCOME: flow.val },
           reason: mcap.reason,
         };
       }
-      if (isFiniteNum(ni) && ni <= 0) {
+      if (flow.status) {
+        return {
+          value: null,
+          status: flow.status,
+          balanceBasis: "na",
+          appliedFlowBasis: flow.appliedFlowBasis,
+          annualizationFactor: flow.annualizationFactor,
+          inputs: { MARKET_CAP: mcap.marketCapInReportingCurrency, NET_INCOME: null },
+          reason: flow.note,
+        };
+      }
+      if (isFiniteNum(flow.val) && flow.val <= 0) {
         return {
           value: null,
           status: "unavailable_zero_denom",
           balanceBasis: "na",
-          inputs: { MARKET_CAP: mcap.marketCapInReportingCurrency, NET_INCOME: ni },
+          appliedFlowBasis: flow.appliedFlowBasis,
+          annualizationFactor: flow.annualizationFactor,
+          inputs: { MARKET_CAP: mcap.marketCapInReportingCurrency, NET_INCOME: flow.val },
           reason: "Laba bersih negatif atau nol sehingga P/E tidak bermakna.",
         };
       }
-      const calc = safeDiv(mcap.marketCapInReportingCurrency, ni, 1);
+      const calc = safeDiv(mcap.marketCapInReportingCurrency, flow.val, 1);
       return {
         ...calc,
         balanceBasis: "na",
-        inputs: { MARKET_CAP: mcap.marketCapInReportingCurrency, NET_INCOME: ni },
+        appliedFlowBasis: flow.appliedFlowBasis,
+        annualizationFactor: flow.annualizationFactor,
+        inputs: { MARKET_CAP: mcap.marketCapInReportingCurrency, NET_INCOME: flow.val },
+        reason: calc.reason ?? flow.note,
       };
     },
   },
@@ -979,6 +1199,7 @@ export const RATIO_REGISTRY: RatioDefinition[] = [
     descriptionId: "Valuasi kapitalisasi pasar terhadap nilai buku ekuitas.",
     sectionGroup: "market_valuation",
     legacyGroup: "valuation",
+    calcBasis: "stock_stock",
     sourceStatements: ["MARKET", "BS"],
     formulaId: "Kapitalisasi Pasar ÷ Total Ekuitas",
     formulaEn: "Market Capitalization / Total Equity",
@@ -992,14 +1213,26 @@ export const RATIO_REGISTRY: RatioDefinition[] = [
           value: null,
           status: mcap.status ?? "unavailable_missing_input",
           balanceBasis: "ending_balance",
+          appliedFlowBasis: "stock",
           inputs: { MARKET_CAP: null, TOTAL_EQUITY: eq },
           reason: mcap.reason,
+        };
+      }
+      if (isFiniteNum(eq) && eq <= 0) {
+        return {
+          value: null,
+          status: "unavailable_zero_denom",
+          balanceBasis: "ending_balance",
+          appliedFlowBasis: "stock",
+          inputs: { MARKET_CAP: mcap.marketCapInReportingCurrency, TOTAL_EQUITY: eq },
+          reason: "Ekuitas negatif atau nol sehingga P/B tidak bermakna.",
         };
       }
       const calc = safeDiv(mcap.marketCapInReportingCurrency, eq, 1);
       return {
         ...calc,
         balanceBasis: "ending_balance",
+        appliedFlowBasis: "stock",
         inputs: { MARKET_CAP: mcap.marketCapInReportingCurrency, TOTAL_EQUITY: eq },
       };
     },
@@ -1008,31 +1241,48 @@ export const RATIO_REGISTRY: RatioDefinition[] = [
     code: "PS",
     labelId: "Price to Sales (P/S)",
     labelEn: "Price / Sales (P/S)",
-    descriptionId: "Valuasi kapitalisasi pasar terhadap total pendapatan.",
+    descriptionId: "Valuasi kapitalisasi pasar terhadap pendapatan tahunan / TTM.",
     sectionGroup: "market_valuation",
     legacyGroup: "valuation",
+    calcBasis: "stock_flow",
     sourceStatements: ["MARKET", "IS"],
-    formulaId: "Kapitalisasi Pasar ÷ Total Pendapatan",
-    formulaEn: "Market Capitalization / Total Revenue",
+    formulaId: "Kapitalisasi Pasar ÷ Pendapatan (TTM / Tahunan)",
+    formulaEn: "Market Capitalization / Revenue (TTM / Annual)",
     valueFormat: "multiple",
     archetypeScope: "all",
-    evaluate: (ctx) => {
+    evaluate: (ctx): RatioEvalOutcome => {
       const mcap = resolveAlignedMarketCap(ctx);
-      const rev = resolveRevenueBase(ctx, ctx.current);
+      const flow = resolveAnnualizedFlowComponent(ctx, (s) => resolveRevenueBase(ctx, s));
       if (mcap.marketCapInReportingCurrency === null) {
         return {
           value: null,
           status: mcap.status ?? "unavailable_missing_input",
           balanceBasis: "na",
-          inputs: { MARKET_CAP: null, REVENUE_BASE: rev },
+          appliedFlowBasis: flow.appliedFlowBasis,
+          annualizationFactor: flow.annualizationFactor,
+          inputs: { MARKET_CAP: null, REVENUE_BASE: flow.val },
           reason: mcap.reason,
         };
       }
-      const calc = safeDiv(mcap.marketCapInReportingCurrency, rev, 1);
+      if (flow.status) {
+        return {
+          value: null,
+          status: flow.status,
+          balanceBasis: "na",
+          appliedFlowBasis: flow.appliedFlowBasis,
+          annualizationFactor: flow.annualizationFactor,
+          inputs: { MARKET_CAP: mcap.marketCapInReportingCurrency, REVENUE_BASE: null },
+          reason: flow.note,
+        };
+      }
+      const calc = safeDiv(mcap.marketCapInReportingCurrency, flow.val, 1);
       return {
         ...calc,
         balanceBasis: "na",
-        inputs: { MARKET_CAP: mcap.marketCapInReportingCurrency, REVENUE_BASE: rev },
+        appliedFlowBasis: flow.appliedFlowBasis,
+        annualizationFactor: flow.annualizationFactor,
+        inputs: { MARKET_CAP: mcap.marketCapInReportingCurrency, REVENUE_BASE: flow.val },
+        reason: calc.reason ?? flow.note,
       };
     },
   },
@@ -1040,25 +1290,28 @@ export const RATIO_REGISTRY: RatioDefinition[] = [
     code: "EV_EBITDA",
     labelId: "EV / EBITDA",
     labelEn: "EV / EBITDA",
-    descriptionId: "Enterprise Value dibagi EBITDA (non-bank).",
+    descriptionId: "Enterprise Value dibagi EBITDA tahunan / TTM (non-bank).",
     sectionGroup: "market_valuation",
     legacyGroup: "valuation",
+    calcBasis: "stock_flow",
     sourceStatements: ["MARKET", "BS", "IS"],
-    formulaId: "(Kapitalisasi Pasar + Total Utang − Kas) ÷ EBITDA",
-    formulaEn: "(Market Cap + Total Debt − Cash) / EBITDA",
+    formulaId: "(Kapitalisasi Pasar + Total Utang − Kas) ÷ EBITDA (TTM / Tahunan)",
+    formulaEn: "(Market Cap + Total Debt − Cash) / EBITDA (TTM / Annual)",
     valueFormat: "multiple",
     archetypeScope: "non_bank",
     evaluate: (ctx): RatioEvalOutcome => {
       const mcap = resolveAlignedMarketCap(ctx);
       const debt = ctx.current.TOTAL_DEBT ?? null;
       const cash = ctx.current.CASH_AND_EQUIV ?? null;
-      const ebitda = ctx.current.EBITDA ?? null;
+      const flow = resolveAnnualizedFlowComponent(ctx, (s) => (isFiniteNum(s.EBITDA) ? s.EBITDA : null));
       if (mcap.marketCapInReportingCurrency === null) {
         return {
           value: null,
           status: mcap.status ?? "unavailable_missing_input",
           balanceBasis: "ending_balance",
-          inputs: { MARKET_CAP: null, TOTAL_DEBT: debt, CASH_AND_EQUIV: cash, EBITDA: ebitda },
+          appliedFlowBasis: flow.appliedFlowBasis,
+          annualizationFactor: flow.annualizationFactor,
+          inputs: { MARKET_CAP: null, TOTAL_DEBT: debt, CASH_AND_EQUIV: cash, EBITDA: flow.val },
           reason: mcap.reason,
         };
       }
@@ -1066,11 +1319,25 @@ export const RATIO_REGISTRY: RatioDefinition[] = [
         isFiniteNum(debt) && isFiniteNum(cash)
           ? mcap.marketCapInReportingCurrency + debt - cash
           : null;
-      const calc = safeDiv(ev, ebitda, 1);
+      if (flow.status) {
+        return {
+          value: null,
+          status: flow.status,
+          balanceBasis: "ending_balance",
+          appliedFlowBasis: flow.appliedFlowBasis,
+          annualizationFactor: flow.annualizationFactor,
+          inputs: { EV: ev, EBITDA: null },
+          reason: flow.note,
+        };
+      }
+      const calc = safeDiv(ev, flow.val, 1);
       return {
         ...calc,
         balanceBasis: "ending_balance",
-        inputs: { EV: ev, EBITDA: ebitda },
+        appliedFlowBasis: flow.appliedFlowBasis,
+        annualizationFactor: flow.annualizationFactor,
+        inputs: { EV: ev, EBITDA: flow.val },
+        reason: calc.reason ?? flow.note,
       };
     },
   },
@@ -1078,31 +1345,48 @@ export const RATIO_REGISTRY: RatioDefinition[] = [
     code: "FCF_YIELD",
     labelId: "Imbal Hasil Arus Kas Bebas (FCF Yield)",
     labelEn: "Free Cash Flow Yield",
-    descriptionId: "Persentase arus kas bebas terhadap kapitalisasi pasar.",
+    descriptionId: "Persentase arus kas bebas tahunan / TTM terhadap kapitalisasi pasar.",
     sectionGroup: "market_valuation",
     legacyGroup: "valuation",
+    calcBasis: "stock_flow",
     sourceStatements: ["MARKET", "CF"],
-    formulaId: "Arus Kas Bebas (FCF) ÷ Kapitalisasi Pasar × 100%",
-    formulaEn: "Free Cash Flow / Market Capitalization × 100%",
+    formulaId: "Arus Kas Bebas (TTM / Tahunan) ÷ Kapitalisasi Pasar × 100%",
+    formulaEn: "Free Cash Flow (TTM / Annual) / Market Capitalization × 100%",
     valueFormat: "percent",
     archetypeScope: "non_bank",
-    evaluate: (ctx) => {
+    evaluate: (ctx): RatioEvalOutcome => {
       const mcap = resolveAlignedMarketCap(ctx);
-      const fcf = resolveFcf(ctx.current);
+      const flow = resolveAnnualizedFlowComponent(ctx, resolveFcf);
       if (mcap.marketCapInReportingCurrency === null) {
         return {
           value: null,
           status: mcap.status ?? "unavailable_missing_input",
           balanceBasis: "na",
-          inputs: { FCF: fcf, MARKET_CAP: null },
+          appliedFlowBasis: flow.appliedFlowBasis,
+          annualizationFactor: flow.annualizationFactor,
+          inputs: { FCF: flow.val, MARKET_CAP: null },
           reason: mcap.reason,
         };
       }
-      const calc = safeDiv(fcf, mcap.marketCapInReportingCurrency, 100);
+      if (flow.status) {
+        return {
+          value: null,
+          status: flow.status,
+          balanceBasis: "na",
+          appliedFlowBasis: flow.appliedFlowBasis,
+          annualizationFactor: flow.annualizationFactor,
+          inputs: { FCF: null, MARKET_CAP: mcap.marketCapInReportingCurrency },
+          reason: flow.note,
+        };
+      }
+      const calc = safeDiv(flow.val, mcap.marketCapInReportingCurrency, 100);
       return {
         ...calc,
         balanceBasis: "na",
-        inputs: { FCF: fcf, MARKET_CAP: mcap.marketCapInReportingCurrency },
+        appliedFlowBasis: flow.appliedFlowBasis,
+        annualizationFactor: flow.annualizationFactor,
+        inputs: { FCF: flow.val, MARKET_CAP: mcap.marketCapInReportingCurrency },
+        reason: calc.reason ?? flow.note,
       };
     },
   },
@@ -1112,28 +1396,47 @@ export const RATIO_REGISTRY: RatioDefinition[] = [
     code: "BANK_NIM",
     labelId: "Margin Bunga Bersih (NIM)",
     labelEn: "Net Interest Margin (NIM)",
-    descriptionId: "Pendapatan bunga bersih terhadap rata-rata aset produktif.",
+    descriptionId: "Pendapatan bunga bersih tahunan / TTM terhadap rata-rata aset produktif.",
     sectionGroup: "banking_kpis",
     legacyGroup: "banking",
+    calcBasis: "flow_stock",
     sourceStatements: ["IS", "BS"],
-    formulaId: "Pendapatan Bunga Bersih (NII) ÷ Rata-Rata Aset Produktif × 100%",
-    formulaEn: "Net Interest Income / Average Earning Assets × 100%",
+    formulaId: "Pendapatan Bunga Bersih (TTM / Tahunan) ÷ Rata-Rata Aset Produktif × 100%",
+    formulaEn: "Net Interest Income (TTM / Annual) / Average Earning Assets × 100%",
     valueFormat: "percent",
     archetypeScope: "bank",
-    evaluate: (ctx) => {
-      const nii = ctx.current.BANK_NII ?? null;
-      const avgEA = resolveAvgBalance(
+    evaluate: (ctx): RatioEvalOutcome => {
+      const flow = resolveAnnualizedFlowComponent(ctx, (s) =>
+        isFiniteNum(s.BANK_NII) ? s.BANK_NII : null
+      );
+      const avgEA = resolveAvgBalanceForFlowBasis(
         ctx.current.BANK_EARNING_ASSETS ?? ctx.current.TOTAL_ASSETS,
         ctx.previous?.BANK_EARNING_ASSETS ?? ctx.previous?.TOTAL_ASSETS,
+        ctx.yoyPrevious?.BANK_EARNING_ASSETS ?? ctx.yoyPrevious?.TOTAL_ASSETS,
+        flow.appliedFlowBasis,
         ctx.currentPeriod,
-        ctx.previousPeriod
+        ctx.previousPeriod,
+        ctx.yoyPeriod
       );
-      const calc = safeDiv(nii, avgEA.val, 100);
+      if (flow.status) {
+        return {
+          value: null,
+          status: flow.status,
+          balanceBasis: avgEA.basis,
+          appliedFlowBasis: flow.appliedFlowBasis,
+          annualizationFactor: flow.annualizationFactor,
+          inputs: { BANK_NII: null, AVG_EARNING_ASSETS: avgEA.val },
+          reason: flow.note,
+        };
+      }
+      const calc = safeDiv(flow.val, avgEA.val, 100);
       return {
         ...calc,
         balanceBasis: avgEA.basis,
-        inputs: { BANK_NII: nii, AVG_EARNING_ASSETS: avgEA.val },
-        reason: calc.reason ?? avgEA.note,
+        appliedFlowBasis: flow.appliedFlowBasis,
+        annualizationFactor: flow.annualizationFactor,
+        inputs: { BANK_NII: flow.val, AVG_EARNING_ASSETS: avgEA.val },
+        reason: calc.reason ?? ([flow.note, avgEA.note].filter(Boolean).join(" ") || undefined),
       };
     },
   },
@@ -1208,6 +1511,30 @@ export const RATIO_REGISTRY: RatioDefinition[] = [
   },
 ];
 
+function inferDefaultCalcBasis(def: RatioDefinition): RatioCalcBasis {
+  if (def.calcBasis) return def.calcBasis;
+  if (
+    def.sourceStatements.includes("BS") &&
+    !def.sourceStatements.includes("IS") &&
+    !def.sourceStatements.includes("CF")
+  ) {
+    return "stock_stock";
+  }
+  if (def.sectionGroup === "market_valuation") return "stock_flow";
+  if (def.sectionGroup === "efficiency_returns") return "flow_stock";
+  return "flow_flow";
+}
+
+function inferDefaultAppliedFlowBasis(
+  calcBasis: RatioCalcBasis,
+  period: PeriodMetaContext | null | undefined
+): AppliedFlowBasis {
+  if (calcBasis === "stock_stock") return "stock";
+  if (period?.reportingFrequency === "annual") return "annual";
+  if (period?.reportingFrequency === "ttm") return "ttm";
+  return "raw";
+}
+
 /**
  * Evaluates any list of declarative RatioDefinitions against a period context.
  * Extensible: custom or newly appended definitions work with zero changes to this function.
@@ -1224,6 +1551,9 @@ export function evaluateRatioDefinitions(
       continue;
     }
 
+    const calcBasis = inferDefaultCalcBasis(def);
+    const defaultAppliedFlowBasis = inferDefaultAppliedFlowBasis(calcBasis, ctx.currentPeriod);
+
     const suppressed =
       isMetricSuppressedForArchetype(ctx.archetype, def.code) ||
       (def.archetypeScope === "non_bank" && isBank);
@@ -1236,11 +1566,14 @@ export function evaluateRatioDefinitions(
         descriptionId: def.descriptionId,
         sectionGroup: def.sectionGroup,
         group: def.legacyGroup,
+        calcBasis,
         sourceStatements: def.sourceStatements,
         value: null,
         valueFormat: def.valueFormat,
         status: "suppressed",
         balanceBasis: "na",
+        appliedFlowBasis: defaultAppliedFlowBasis,
+        annualizationFactor: null,
         formula: def.formulaId,
         formulaEn: def.formulaEn,
         inputs: {},
@@ -1257,11 +1590,14 @@ export function evaluateRatioDefinitions(
       descriptionId: def.descriptionId,
       sectionGroup: def.sectionGroup,
       group: def.legacyGroup,
+      calcBasis,
       sourceStatements: def.sourceStatements,
       value: out.status === "available" ? out.value : null,
       valueFormat: def.valueFormat,
       status: out.status,
       balanceBasis: out.balanceBasis,
+      appliedFlowBasis: out.appliedFlowBasis ?? defaultAppliedFlowBasis,
+      annualizationFactor: out.annualizationFactor ?? null,
       formula: def.formulaId,
       formulaEn: def.formulaEn,
       inputs: out.inputs,

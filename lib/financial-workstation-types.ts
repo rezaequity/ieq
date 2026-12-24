@@ -1,10 +1,12 @@
 import type { getArchetypeMetricPolicy } from "@/lib/archetypes";
 import type {
   computeFinancialRatiosForPeriod,
+  FlowRatioMode,
   WorkstationRatioRow,
 } from "@/lib/financial-engine";
+import type { PeriodOriginType } from "@/lib/financial-periods-engine";
 
-export type { WorkstationRatioRow };
+export type { FlowRatioMode, PeriodOriginType, WorkstationRatioRow };
 
 export interface DictionaryAccountRow {
   metricCode: string;
@@ -39,6 +41,10 @@ export interface WorkstationPeriodCol {
   versionType: string;
   qualityStatus: string;
   sourceName: string | null;
+  origin?: PeriodOriginType;
+  originBadge?: string;
+  derivationMethod?: string | null;
+  sourceLabels?: string[];
 }
 
 export interface WorkstationLineItem {
@@ -86,10 +92,18 @@ export interface CompanyFinancialWorkstationPayload {
   requestedFrequency: "annual" | "quarterly" | "ttm" | "ytd";
   requestedView: "reported" | "standardized";
   requestedCurrency: "reported" | "IDR" | "USD";
+  requestedFlowMode: FlowRatioMode;
   currencyConversionNote: string | null;
   lastUpdatedAt: string | null;
   latestQualityStatus: string;
   periods: WorkstationPeriodCol[];
+  canonicalSnapshotInfo: {
+    displayLabel: string | null;
+    basis: "ttm" | "annual" | "annualized" | "none";
+    basisBadge: string;
+    periodEnd: string | null;
+    note: string;
+  };
   ttmStatus: {
     available: boolean;
     includedLabels: string[];

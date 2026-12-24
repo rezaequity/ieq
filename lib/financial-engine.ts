@@ -1,9 +1,12 @@
 import {
   evaluateRatioRegistry,
   unitScaleToBaseMultiplier,
+  type AppliedFlowBasis,
   type EvaluatedRatioResult,
+  type FlowRatioMode,
   type MarketDataContext,
   type PeriodMetaContext,
+  type RatioCalcBasis,
   type RatioCalcStatus,
   type RatioSectionGroup,
   type RatioSourceSection,
@@ -13,7 +16,7 @@ import {
 export { unitScaleToBaseMultiplier };
 
 export type DisplayScale = "full" | "M" | "B" | "T";
-export type { RatioCalcStatus };
+export type { AppliedFlowBasis, FlowRatioMode, RatioCalcBasis, RatioCalcStatus };
 
 export interface ScaleDivisorInfo {
   scale: DisplayScale;
@@ -238,6 +241,8 @@ export interface WorkstationRatioCell {
   value: number | null;
   status: RatioCalcStatus;
   balanceBasis: "average_balance" | "ending_balance" | "na";
+  appliedFlowBasis: AppliedFlowBasis;
+  annualizationFactor: number | null;
   inputs: Record<string, number | null>;
   reason?: string;
 }
@@ -248,6 +253,7 @@ export interface WorkstationRatioRow {
   labelEn: string;
   descriptionId: string;
   sectionGroup: RatioSectionGroup;
+  calcBasis: RatioCalcBasis;
   sourceStatements: RatioSourceSection[];
   formulaId: string;
   formulaEn: string;
@@ -259,16 +265,19 @@ export interface WorkstationRatioRow {
 /**
  * Pure Financial Ratio & DuPont Engine backed by the central declarative RATIO_REGISTRY.
  * Supports all 5 archetypes (Non-Financial, Banking, Multifinance, Property, Insurance),
- * period-consistency validation, unit/currency validation, and market data ratios.
+ * period-consistency validation, TTM/Annualized/Raw flow basis, unit/currency validation, and market data ratios.
  */
 export function computeFinancialRatiosForPeriod(params: {
   archetype: string;
   current: Record<string, number | null | undefined>;
   previous?: Record<string, number | null | undefined>;
   yoyPrevious?: Record<string, number | null | undefined>;
+  ttmFlow?: Record<string, number | null | undefined> | null;
   currentPeriod?: PeriodMetaContext | null;
   previousPeriod?: PeriodMetaContext | null;
   yoyPeriod?: PeriodMetaContext | null;
+  ttmPeriod?: PeriodMetaContext | null;
+  flowMode?: FlowRatioMode;
   marketData?: MarketDataContext | null;
   fxRateToMarketCurrency?: number | null;
 }): {
@@ -370,16 +379,27 @@ export function computeMultiPeriodRatioMatrix(params: {
   archetype: string;
   periodsDesc: PeriodMetaContext[];
   metricsByPeriod: Map<string, Record<string, number | null>>;
+  rollingTtmByPeriodId?: Map<string, { period: PeriodMetaContext; metrics: Record<string, number | null> }>;
+  flowMode?: FlowRatioMode;
   latestMarketData?: MarketDataContext | null;
   fxRateToMarketCurrency?: number | null;
 }): WorkstationRatioRow[] {
-  const { archetype, periodsDesc, metricsByPeriod, latestMarketData, fxRateToMarketCurrency } = params;
+  const {
+    archetype,
+    periodsDesc,
+    metricsByPeriod,
+    rollingTtmByPeriodId,
+    flowMode,
+    latestMarketData,
+    fxRateToMarketCurrency,
+  } = params;
 
   // Even when no periods exist yet, return empty-cell rows so the LK-aligned structure renders cleanly with N/A
   if (periodsDesc.length === 0) {
     const emptyEval = evaluateRatioRegistry({
       archetype,
       current: {},
+      flowMode,
       marketData: latestMarketData ?? null,
       fxRateToMarketCurrency,
     });
@@ -389,6 +409,7 @@ export function computeMultiPeriodRatioMatrix(params: {
       labelEn: r.labelEn,
       descriptionId: r.descriptionId,
       sectionGroup: r.sectionGroup,
+      calcBasis: r.calcBasis,
       sourceStatements: r.sourceStatements,
       formulaId: r.formula,
       formulaEn: r.formulaEn,
@@ -412,14 +433,19 @@ export function computeMultiPeriodRatioMatrix(params: {
           (p.fiscalQuarter ?? 0) === (currPeriod.fiscalQuarter ?? 0)
       ) ?? null;
 
+    const rollingTtm = rollingTtmByPeriodId?.get(currPeriod.periodId) ?? null;
+
     const evaluated = evaluateRatioRegistry({
       archetype,
       current: metricsByPeriod.get(currPeriod.periodId) ?? {},
       previous: prevPeriod ? metricsByPeriod.get(prevPeriod.periodId) ?? {} : undefined,
       yoyPrevious: yoyPeriod ? metricsByPeriod.get(yoyPeriod.periodId) ?? {} : undefined,
+      ttmFlow: rollingTtm?.metrics ?? null,
       currentPeriod: currPeriod,
       previousPeriod: prevPeriod,
       yoyPeriod,
+      ttmPeriod: rollingTtm?.period ?? null,
+      flowMode,
       // Only attach latest spot market cap to the latest period column (index 0) to avoid look-ahead distortion on historical quarters
       marketData: i === 0 ? latestMarketData ?? null : null,
       fxRateToMarketCurrency,
@@ -433,6 +459,7 @@ export function computeMultiPeriodRatioMatrix(params: {
           labelEn: r.labelEn,
           descriptionId: r.descriptionId,
           sectionGroup: r.sectionGroup,
+          calcBasis: r.calcBasis,
           sourceStatements: r.sourceStatements,
           formulaId: r.formula,
           formulaEn: r.formulaEn,
@@ -447,6 +474,8 @@ export function computeMultiPeriodRatioMatrix(params: {
         value: r.status === "available" ? r.value : null,
         status: r.status,
         balanceBasis: r.balanceBasis,
+        appliedFlowBasis: r.appliedFlowBasis,
+        annualizationFactor: r.annualizationFactor,
         inputs: r.inputs,
         reason: r.reason,
       };

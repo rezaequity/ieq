@@ -26,6 +26,11 @@ export async function GET(
     | "BS"
     | "CF"
     | "RATIOS";
+  const flowModeRaw = url.searchParams.get("flowMode");
+  const flowMode =
+    flowModeRaw === "ttm" || flowModeRaw === "annualized" || flowModeRaw === "raw"
+      ? flowModeRaw
+      : undefined;
   const scale = (url.searchParams.get("scale") ?? "B") as DisplayScale;
   const lang = (url.searchParams.get("lang") ?? "id") === "en" ? "en" : "id";
 
@@ -33,6 +38,7 @@ export async function GET(
     frequency,
     view,
     currency,
+    flowMode,
     limit: 24,
   });
   if (!payload) {

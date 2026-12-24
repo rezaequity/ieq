@@ -169,6 +169,18 @@ export async function getSectorWorkstationData(
       allRatios.push(...rRows);
     }
 
+    // Prioritize canonical snapshot period (TTM -> Latest FY -> Annualized) so /sectors matches /companies & /compare identically
+    const periodById = new Map(allPeriods.map((p) => [p.id, p]));
+    for (const iss of base.issuers) {
+      if (iss.latestPeriodId && periodById.has(iss.latestPeriodId)) {
+        const cp = periodById.get(iss.latestPeriodId)!;
+        latestPeriodByCompany.set(iss.companyId, {
+          id: cp.id,
+          label: iss.latestPeriodLabel ?? formatPeriodLabel(cp),
+          periodEnd: cp.periodEnd,
+        });
+      }
+    }
     for (const p of allPeriods) {
       if (!latestPeriodByCompany.has(p.companyId)) {
         latestPeriodByCompany.set(p.companyId, {
@@ -186,7 +198,10 @@ export async function getSectorWorkstationData(
       if (!ratiosByCompany.has(r.companyId)) {
         ratiosByCompany.set(r.companyId, new Map());
       }
-      ratiosByCompany.get(r.companyId)!.set(r.metricCode, r.value);
+      const existing = ratiosByCompany.get(r.companyId)!.get(r.metricCode);
+      if (existing === undefined || r.formulaVersion === "v2.0.0") {
+        ratiosByCompany.get(r.companyId)!.set(r.metricCode, r.value);
+      }
     }
   }
 

@@ -245,7 +245,8 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
         ])
       : [[], [], []];
 
-  // Pick latest period per company matching requested frequency
+  // Pick latest period per company matching requested frequency (with canonical snapshot fallback if unavailable)
+  const periodById = new Map(periods.map((p) => [p.id, p]));
   const latestPeriodByCompany = new Map<string, (typeof periods)[number]>();
   for (const p of periods) {
     if (p.reportingFrequency !== req.frequency) continue;
@@ -253,27 +254,48 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
       latestPeriodByCompany.set(p.companyId, p);
     }
   }
+  // Fallback to canonical snapshot period (TTM -> Latest FY -> Annualized) when exact frequency is missing
+  for (const c of ordered) {
+    if (!latestPeriodByCompany.has(c.companyId) && c.latestPeriodId) {
+      const canonP = periodById.get(c.latestPeriodId);
+      if (canonP) latestPeriodByCompany.set(c.companyId, canonP);
+    }
+  }
 
-  // Map ratio lookup (companyId -> metricCode -> ratio row)
+  // Map ratio lookup (companyId -> metricCode -> ratio row, preferring v2.0.0)
   const ratioMap = new Map<string, Map<string, (typeof ratios)[number]>>();
   for (const r of ratios) {
     const targetPeriod = latestPeriodByCompany.get(r.companyId);
     if (!targetPeriod || r.periodId !== targetPeriod.id) continue;
     if (!ratioMap.has(r.companyId)) ratioMap.set(r.companyId, new Map());
-    ratioMap.get(r.companyId)!.set(r.metricCode, r);
+    const existing = ratioMap.get(r.companyId)!.get(r.metricCode);
+    if (!existing || r.formulaVersion === "v2.0.0") {
+      ratioMap.get(r.companyId)!.set(r.metricCode, r);
+    }
   }
 
   const metaByCode = new Map(metricsMeta.map((m) => [m.metricCode, m]));
 
+  const entityPeriodEnds = new Set<string>();
+  const entityBases = new Set<string>();
   const entities: ComparisonEntityHeader[] = ordered.map((c) => {
     const p = latestPeriodByCompany.get(c.companyId);
-    const pLabel = p
-      ? p.reportingFrequency === "quarterly" && p.fiscalQuarter
-        ? `Q${p.fiscalQuarter} FY${p.fiscalYear}`
-        : p.reportingFrequency === "ttm"
-          ? `TTM ${p.fiscalYear}`
-          : `FY${p.fiscalYear}`
-      : c.latestPeriodLabel;
+    let pLabel: string | null = c.latestPeriodLabel;
+    if (p) {
+      const baseTag =
+        p.reportingFrequency === "ttm"
+          ? `TTM Q${p.fiscalQuarter ?? 4} ${p.fiscalYear}`
+          : p.reportingFrequency === "annual"
+            ? p.id.startsWith("fp_drv_")
+              ? `FY ${p.fiscalYear} (Derived 4Q)`
+              : `FY ${p.fiscalYear}`
+            : p.reportingFrequency === "quarterly" && p.fiscalQuarter
+              ? `Q${p.fiscalQuarter} ${p.fiscalYear}`
+              : `FY ${p.fiscalYear}`;
+      pLabel = `${baseTag} · ${p.periodEnd}`;
+      entityPeriodEnds.add(p.periodEnd);
+      entityBases.add(p.reportingFrequency);
+    }
     return {
       id: c.primaryTicker,
       code: c.primaryTicker,
@@ -288,6 +310,17 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
       href: `/companies/${c.primaryTicker}`,
     };
   });
+
+  if (entityBases.size > 1) {
+    warnings.push(
+      `Perbedaan Basis Periode (${Array.from(entityBases).join(" vs ")}): Sebagian emiten memakai fallback periode kanonis karena basis ${req.frequency.toUpperCase()} belum tersedia.`
+    );
+  }
+  if (entityPeriodEnds.size > 1) {
+    warnings.push(
+      `Perbedaan Tanggal Akhir Periode (${Array.from(entityPeriodEnds).join(" vs ")}): Perhatikan perbedaan tanggal cut-off laporan keuangan saat membandingkan rasio.`
+    );
+  }
 
   const distinctSubIndustries = new Set(
     ordered.map((c) => c.subIndustryCode).filter(Boolean)
@@ -343,11 +376,17 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
         peerRatios.push(...pr);
       }
 
+      const peerPeriodById = new Map(peerPeriods.map((p) => [p.id, p]));
       const latestPeerPeriod = new Map<string, string>();
       for (const p of peerPeriods) {
         if (p.reportingFrequency !== req.frequency) continue;
         if (!latestPeerPeriod.has(p.companyId)) {
           latestPeerPeriod.set(p.companyId, p.id);
+        }
+      }
+      for (const snap of industryPeerSnapshots) {
+        if (!latestPeerPeriod.has(snap.companyId) && snap.latestPeriodId && peerPeriodById.has(snap.latestPeriodId)) {
+          latestPeerPeriod.set(snap.companyId, snap.latestPeriodId);
         }
       }
       for (const r of peerRatios) {
@@ -356,7 +395,10 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
         if (!industryRatioMap.has(r.companyId)) {
           industryRatioMap.set(r.companyId, new Map());
         }
-        industryRatioMap.get(r.companyId)!.set(r.metricCode, r.value);
+        const curr = industryRatioMap.get(r.companyId)!.get(r.metricCode);
+        if (curr === undefined || r.formulaVersion === "v2.0.0") {
+          industryRatioMap.get(r.companyId)!.set(r.metricCode, r.value);
+        }
       }
     }
   }

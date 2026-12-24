@@ -16,6 +16,11 @@ export async function GET(
   const frequency = (url.searchParams.get("frequency") ?? "quarterly") as "annual" | "quarterly" | "ttm" | "ytd";
   const view = (url.searchParams.get("view") ?? "standardized") as "reported" | "standardized";
   const currency = (url.searchParams.get("currency") ?? "reported") as "reported" | "IDR" | "USD";
+  const flowModeRaw = url.searchParams.get("flowMode");
+  const flowMode =
+    flowModeRaw === "ttm" || flowModeRaw === "annualized" || flowModeRaw === "raw"
+      ? flowModeRaw
+      : undefined;
   const limitRaw = Number(url.searchParams.get("limit"));
   const limit = Number.isFinite(limitRaw) && limitRaw > 0 ? Math.min(40, limitRaw) : 12;
 
@@ -24,6 +29,7 @@ export async function GET(
       frequency,
       view,
       currency,
+      flowMode,
       limit,
     });
     if (!data) {

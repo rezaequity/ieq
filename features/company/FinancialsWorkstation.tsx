@@ -47,6 +47,8 @@ import {
 import {
   formatRatioDisplayValue,
   RATIO_SECTIONS,
+  type FlowRatioMode,
+  type RatioCalcBasis,
   type RatioSectionGroup,
   type RatioSourceSection,
 } from "@/lib/ratio-registry";
@@ -85,6 +87,27 @@ function qualityBadge(status: string): { label: string; cls: string } {
   }
 }
 
+function originBadgeStyle(badge?: string): string {
+  if (!badge) return "border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]";
+  if (badge === "TTM") return "border-[#BFDBFE] bg-[#EFF6FF] text-[#1E40AF]";
+  if (badge.startsWith("Derived")) return "border-[#DDD6FE] bg-[#F5F3FF] text-[#5B21B6]";
+  if (badge.startsWith("Annualized")) return "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]";
+  return "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]";
+}
+
+function calcBasisLabel(basis: RatioCalcBasis): string {
+  switch (basis) {
+    case "flow_flow":
+      return "Flow / Flow";
+    case "stock_stock":
+      return "Stock / Stock";
+    case "flow_stock":
+      return "Flow / Stock";
+    case "stock_flow":
+      return "Stock / Flow";
+  }
+}
+
 export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: Props) {
   const router = useRouter();
   const tableScrollRef = useRef<HTMLDivElement | null>(null);
@@ -99,6 +122,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
   const [frequency, setFrequency] = useState<"quarterly" | "annual" | "ttm" | "ytd">(initialData.requestedFrequency);
   const [view, setView] = useState<"standardized" | "reported">(initialData.requestedView);
   const [currency, setCurrency] = useState<"reported" | "IDR" | "USD">(initialData.requestedCurrency);
+  const [flowMode, setFlowMode] = useState<FlowRatioMode>(initialData.requestedFlowMode ?? "ttm");
   const [scale, setScale] = useState<DisplayScale>("B");
   const [lang, setLang] = useState<"id" | "en">("id");
   const [mode, setMode] = useState<DisplayMode>("nominal");
@@ -174,18 +198,27 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
     freq?: "quarterly" | "annual" | "ttm" | "ytd";
     vw?: "standardized" | "reported";
     curr?: "reported" | "IDR" | "USD";
+    fm?: FlowRatioMode;
   }) => {
     const nextFreq = opts?.freq ?? frequency;
     const nextView = opts?.vw ?? view;
     const nextCurr = opts?.curr ?? currency;
+    const nextFlowMode =
+      opts?.fm ??
+      (opts?.freq && opts.freq !== frequency
+        ? opts.freq === "quarterly" || opts.freq === "ytd"
+          ? "ttm"
+          : "raw"
+        : flowMode);
     setFrequency(nextFreq);
     setView(nextView);
     setCurrency(nextCurr);
+    setFlowMode(nextFlowMode);
     setLoading(true);
     setFetchError(null);
     try {
       const res = await fetch(
-        `/api/v1/companies/${encodeURIComponent(data.company.primaryTicker)}/financials/workstation?frequency=${nextFreq}&view=${nextView}&currency=${nextCurr}`
+        `/api/v1/companies/${encodeURIComponent(data.company.primaryTicker)}/financials/workstation?frequency=${nextFreq}&view=${nextView}&currency=${nextCurr}&flowMode=${nextFlowMode}`
       );
       if (!res.ok) throw new Error("Gagal memuat laporan keuangan.");
       const json = (await res.json()) as { data: CompanyFinancialWorkstationPayload };
@@ -538,11 +571,22 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
               </span>
             </div>
             <div className="text-[11px] text-[#64748B]">
-              Periode terakhir: <strong className="text-[#172B4D]">{data.periods[0]?.label ?? "—"}</strong>
-              {data.lastUpdatedAt && <> · Diperbarui: <span className="font-mono">{data.lastUpdatedAt.slice(0, 10)}</span></>}
-              {data.archetypePolicy.suppressedMetricCodes.length > 0 && (
-                <> · Non-applicable metrics suppressed ({data.company.archetypeLabel})</>
+              Periode aktif: <strong className="text-[#172B4D]">{data.periods[0]?.label ?? "—"}</strong>
+              {data.periods[0]?.periodEnd && (
+                <> (<span className="font-mono">{data.periods[0].periodEnd}</span>)</>
               )}
+              {data.canonicalSnapshotInfo?.displayLabel && (
+                <>
+                  {" "}· Snapshot Lintas Halaman:{" "}
+                  <span
+                    title={data.canonicalSnapshotInfo.note}
+                    className={`inline-flex items-center rounded border px-1.5 py-0 text-[10px] font-semibold ${originBadgeStyle(data.canonicalSnapshotInfo.basisBadge)}`}
+                  >
+                    {data.canonicalSnapshotInfo.displayLabel}
+                  </span>
+                </>
+              )}
+              {data.lastUpdatedAt && <> · Diperbarui: <span className="font-mono">{data.lastUpdatedAt.slice(0, 10)}</span></>}
             </div>
           </div>
 
@@ -807,7 +851,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
               />
 
               <a
-                href={`/api/v1/companies/${encodeURIComponent(data.company.primaryTicker)}/financials/export?frequency=${frequency}&view=${view}&currency=${currency}&statement=${statement === "RATIOS" ? "RATIOS" : activeStatementKey}&scale=${scale}&lang=${lang}`}
+                href={`/api/v1/companies/${encodeURIComponent(data.company.primaryTicker)}/financials/export?frequency=${frequency}&view=${view}&currency=${currency}&statement=${statement === "RATIOS" ? "RATIOS" : activeStatementKey}&scale=${scale}&lang=${lang}&flowMode=${flowMode}`}
                 className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-semibold text-[#172B4D] hover:bg-[#F1F5F9]"
               >
                 <Download className="h-3 w-3 text-[#3973B9]" /> CSV
@@ -915,46 +959,82 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
               </div>
             ) : (
               <div>
-                {/* LK Section Filter Pills */}
-                <div className="flex flex-wrap items-center gap-1.5 border-b border-[#E2E8F0] bg-[#FAFBFD] px-3 py-2 text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => setRatioSectionFilter("all")}
-                    className={`rounded-full px-2.5 py-0.5 font-semibold transition-colors ${
-                      ratioSectionFilter === "all"
-                        ? "bg-[#172B4D] text-white"
-                        : "border border-[#CBD5E1] bg-white text-[#475569] hover:border-[#3973B9]"
-                    }`}
-                  >
-                    {lang === "id" ? "Semua Bagian LK" : "All LK Sections"} ({(data.ratioMatrix ?? []).filter((r) => data.company.archetype === "bank" || r.sectionGroup !== "banking_kpis").length})
-                  </button>
-                  {RATIO_SECTIONS.filter(
-                    (s) => data.company.archetype === "bank" || s.id !== "banking_kpis"
-                  ).map((sec) => {
-                    const active = ratioSectionFilter === sec.id;
-                    const shortLbl: Record<RatioSectionGroup, string> = {
-                      income_profitability: lang === "id" ? "Laba Rugi (IS)" : "Income (IS)",
-                      balance_liquidity_leverage: lang === "id" ? "Neraca (BS)" : "Balance (BS)",
-                      efficiency_returns: lang === "id" ? "Efisiensi (IS×BS)" : "Returns (IS×BS)",
-                      cash_flow_quality: lang === "id" ? "Arus Kas (CF)" : "Cash Flow (CF)",
-                      market_valuation: lang === "id" ? "Valuasi Pasar" : "Market Valuation",
-                      banking_kpis: lang === "id" ? "KPI Perbankan" : "Banking KPIs",
-                    };
-                    return (
-                      <button
-                        key={sec.id}
-                        type="button"
-                        onClick={() => setRatioSectionFilter(sec.id)}
-                        className={`rounded-full px-2.5 py-0.5 font-semibold transition-colors ${
-                          active
-                            ? "bg-[#172B4D] text-white"
-                            : "border border-[#CBD5E1] bg-white text-[#475569] hover:border-[#3973B9]"
-                        }`}
+                {/* LK Section Filter Pills + Flow Basis Mode Selector (TTM / Annualized / Periode Asli) */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#FAFBFD] px-3 py-2 text-[11px]">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setRatioSectionFilter("all")}
+                      className={`rounded-full px-2.5 py-0.5 font-semibold transition-colors ${
+                        ratioSectionFilter === "all"
+                          ? "bg-[#172B4D] text-white"
+                          : "border border-[#CBD5E1] bg-white text-[#475569] hover:border-[#3973B9]"
+                      }`}
+                    >
+                      {lang === "id" ? "Semua Bagian LK" : "All LK Sections"} ({(data.ratioMatrix ?? []).filter((r) => data.company.archetype === "bank" || r.sectionGroup !== "banking_kpis").length})
+                    </button>
+                    {RATIO_SECTIONS.filter(
+                      (s) => data.company.archetype === "bank" || s.id !== "banking_kpis"
+                    ).map((sec) => {
+                      const active = ratioSectionFilter === sec.id;
+                      const shortLbl: Record<RatioSectionGroup, string> = {
+                        income_profitability: lang === "id" ? "Laba Rugi (IS)" : "Income (IS)",
+                        balance_liquidity_leverage: lang === "id" ? "Neraca (BS)" : "Balance (BS)",
+                        efficiency_returns: lang === "id" ? "Efisiensi (IS×BS)" : "Returns (IS×BS)",
+                        cash_flow_quality: lang === "id" ? "Arus Kas (CF)" : "Cash Flow (CF)",
+                        market_valuation: lang === "id" ? "Valuasi Pasar" : "Market Valuation",
+                        banking_kpis: lang === "id" ? "KPI Perbankan" : "Banking KPIs",
+                      };
+                      return (
+                        <button
+                          key={sec.id}
+                          type="button"
+                          onClick={() => setRatioSectionFilter(sec.id)}
+                          className={`rounded-full px-2.5 py-0.5 font-semibold transition-colors ${
+                            active
+                              ? "bg-[#172B4D] text-white"
+                              : "border border-[#CBD5E1] bg-white text-[#475569] hover:border-[#3973B9]"
+                          }`}
+                        >
+                          {shortLbl[sec.id]}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {(frequency === "quarterly" || frequency === "ytd") && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10.5px] font-medium text-[#64748B]">
+                        {lang === "id" ? "Basis Flow Tahunan:" : "Annual Flow Basis:"}
+                      </span>
+                      <div
+                        role="group"
+                        aria-label="Pilih basis flow rasio"
+                        className="inline-flex rounded border border-[#CBD5E1] bg-white p-0.5 text-[10.5px] font-semibold"
                       >
-                        {shortLbl[sec.id]}
-                      </button>
-                    );
-                  })}
+                        {(
+                          [
+                            ["ttm", "TTM"],
+                            ["annualized", "Annualized"],
+                            ["raw", lang === "id" ? "Periode Asli" : "Raw Period"],
+                          ] as Array<[FlowRatioMode, string]>
+                        ).map(([fm, lbl]) => (
+                          <button
+                            key={fm}
+                            type="button"
+                            onClick={() => reloadWorkstation({ fm })}
+                            className={`rounded px-2 py-0.5 transition-colors ${
+                              flowMode === fm
+                                ? "bg-[#172B4D] text-white"
+                                : "text-[#64748B] hover:text-[#172B4D]"
+                            }`}
+                          >
+                            {lbl}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Multi-Period Ratio Table + Unified Inline Chart Panel (1:1 identical structure to LK tables!) */}
@@ -974,12 +1054,25 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                           {orderedPeriods.map((p) => (
                             <th
                               key={p.id}
-                              className="min-w-[104px] px-3 py-2.5 text-right font-mono font-bold text-[#172B4D] tabular-nums"
+                              title={p.derivationMethod ?? `${p.label} (${p.periodEnd})`}
+                              className="min-w-[116px] px-3 py-2 text-right font-mono font-bold text-[#172B4D] tabular-nums align-top"
                             >
                               <div>{p.label}</div>
-                              {p.isRestated === 1 && (
-                                <span className="text-[9px] font-semibold text-[#3973B9]">Restated v{p.versionNo}</span>
-                              )}
+                              <div className="text-[9.5px] font-normal text-[#64748B]">{p.periodEnd}</div>
+                              <div className="mt-0.5 flex flex-wrap justify-end gap-1">
+                                {p.originBadge && (
+                                  <span
+                                    className={`inline-block rounded border px-1 py-0 font-sans text-[9px] font-semibold ${originBadgeStyle(p.originBadge)}`}
+                                  >
+                                    {p.originBadge}
+                                  </span>
+                                )}
+                                {p.isRestated === 1 && (
+                                  <span className="inline-block rounded border border-[#BFDBFE] bg-[#EFF6FF] px-1 py-0 font-sans text-[9px] font-semibold text-[#1E40AF]">
+                                    Restated v{p.versionNo}
+                                  </span>
+                                )}
+                              </div>
                             </th>
                           ))}
                         </tr>
@@ -1139,10 +1232,23 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                                                 {lang === "id" ? "Rumus:" : "Formula:"}{" "}
                                                 {lang === "id" ? row.formulaId : row.formulaEn}
                                               </div>
-                                              <div className="mt-0.5 text-[#64748B]">
-                                                Sumber LK: {row.sourceStatements.join(" + ")} · Basis:{" "}
-                                                {latestCell?.balanceBasis ?? "na"}
+                                              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[#64748B]">
+                                                <span>Tipe: <strong className="text-[#172B4D]">{calcBasisLabel(row.calcBasis)}</strong></span>
+                                                <span>· Sumber LK: {row.sourceStatements.join(" + ")}</span>
+                                                <span>· Saldo: {latestCell?.balanceBasis ?? "na"}</span>
+                                                {latestCell?.appliedFlowBasis && (
+                                                  <span className="rounded border border-[#CBD5E1] bg-white px-1 py-0 text-[9.5px] font-semibold text-[#172B4D]">
+                                                    {latestCell.appliedFlowBasis === "annualized" && latestCell.annualizationFactor
+                                                      ? `Annualized ×${Number(latestCell.annualizationFactor.toFixed(2))}`
+                                                      : latestCell.appliedFlowBasis.toUpperCase()}
+                                                  </span>
+                                                )}
                                               </div>
+                                              {data.periods[0]?.derivationMethod && (
+                                                <div className="mt-0.5 text-[#5B21B6]">
+                                                  Periode ({data.periods[0].originBadge}): {data.periods[0].derivationMethod}
+                                                </div>
+                                              )}
                                               {latestCell && Object.keys(latestCell.inputs).length > 0 && (
                                                 <div className="mt-0.5 break-words text-[#475569]">
                                                   Input ({data.periods[0]?.label}):{" "}
@@ -1180,7 +1286,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                                             !isNa && cell?.value !== null && cell?.value !== undefined && cell.value < 0;
                                           const cellTitle =
                                             status === "available"
-                                              ? `${label} (${p.label}): ${displayVal} · Basis: ${cell?.balanceBasis ?? "na"}`
+                                              ? `${label} (${p.label}): ${displayVal} · Tipe: ${calcBasisLabel(row.calcBasis)} · Flow: ${cell?.appliedFlowBasis ?? "raw"}${cell?.annualizationFactor && cell.appliedFlowBasis === "annualized" ? ` (×${Number(cell.annualizationFactor.toFixed(2))})` : ""} · Saldo: ${cell?.balanceBasis ?? "na"}`
                                               : cell?.reason ?? "Data tidak mencukupi untuk menghitung rasio.";
 
                                           return (
@@ -1195,7 +1301,17 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                                                     : "text-[#172B4D] font-medium"
                                               }`}
                                             >
-                                              {displayVal}
+                                              <div>{displayVal}</div>
+                                              {!isNa &&
+                                                (row.calcBasis === "flow_stock" || row.calcBasis === "stock_flow") &&
+                                                (frequency === "quarterly" || frequency === "ytd") &&
+                                                (cell?.appliedFlowBasis === "ttm" || cell?.appliedFlowBasis === "annualized") && (
+                                                  <div className="font-sans text-[9px] font-medium text-[#64748B]">
+                                                    {cell.appliedFlowBasis === "ttm"
+                                                      ? "TTM"
+                                                      : `Ann. ×${Number((cell.annualizationFactor ?? 1).toFixed(2))}`}
+                                                  </div>
+                                                )}
                                             </td>
                                           );
                                         })}
@@ -1471,12 +1587,25 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                       {orderedPeriods.map((p) => (
                         <th
                           key={p.id}
-                          className="min-w-[104px] px-3 py-2.5 text-right font-mono font-bold text-[#172B4D] tabular-nums"
+                          title={p.derivationMethod ?? `${p.label} (${p.periodEnd})`}
+                          className="min-w-[116px] px-3 py-2 text-right font-mono font-bold text-[#172B4D] tabular-nums align-top"
                         >
                           <div>{p.label}</div>
-                          {p.isRestated === 1 && (
-                            <span className="text-[9px] font-semibold text-[#3973B9]">Restated v{p.versionNo}</span>
-                          )}
+                          <div className="text-[9.5px] font-normal text-[#64748B]">{p.periodEnd}</div>
+                          <div className="mt-0.5 flex flex-wrap justify-end gap-1">
+                            {p.originBadge && (
+                              <span
+                                className={`inline-block rounded border px-1 py-0 font-sans text-[9px] font-semibold ${originBadgeStyle(p.originBadge)}`}
+                              >
+                                {p.originBadge}
+                              </span>
+                            )}
+                            {p.isRestated === 1 && (
+                              <span className="inline-block rounded border border-[#BFDBFE] bg-[#EFF6FF] px-1 py-0 font-sans text-[9px] font-semibold text-[#1E40AF]">
+                                Restated v{p.versionNo}
+                              </span>
+                            )}
+                          </div>
                         </th>
                       ))}
                     </tr>
