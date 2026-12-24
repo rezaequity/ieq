@@ -3,12 +3,22 @@
  * Works identically in Browser, Cloudflare Workers, and Node/Vitest with zero external dependencies.
  */
 
+import {
+  buildExchangeCsvTemplate,
+  isValidMultiExchangeTicker,
+  normalizeIsin,
+  resolveExchangeConfig,
+} from "@/lib/exchange-registry";
+
 export interface NormalizedGicsImportRow {
   rowNumber: number;
   ticker: string;
   officialName: string;
   exchangeCode: string;
   countryName: string;
+  isin: string | null;
+  indexCode: string | null;
+  localIndustryName: string | null;
   subIndustryCode: string | null;
   subIndustryName: string | null;
   sectorCode: string | null;
@@ -21,6 +31,11 @@ export interface NormalizedGicsImportRow {
   isActive: boolean;
   validationErrors: string[];
   duplicateInFile: boolean;
+}
+
+export interface GicsImportParseDefaults {
+  exchangeCode?: string;
+  indexCode?: string;
 }
 
 export interface ParsedSpreadsheetResult {
@@ -360,7 +375,8 @@ function normalizeWebsite(raw: string | undefined): { value: string | null; vali
 
 export function normalizeGicsMatrix(
   matrix: string[][],
-  format: "csv" | "xlsx"
+  format: "csv" | "xlsx",
+  defaults?: GicsImportParseDefaults
 ): ParsedSpreadsheetResult {
   if (matrix.length === 0) {
     return {
@@ -374,13 +390,23 @@ export function normalizeGicsMatrix(
     };
   }
 
-  // Find header row (first row containing ticker/kode/nama)
+  // Find header row (first row containing ticker/symbol/kode/security_code)
   let headerRowIdx = 0;
   for (let i = 0; i < Math.min(matrix.length, 5); i++) {
     const norm = matrix[i].map(normalizeHeaderKey);
     if (
       norm.some((h) =>
-        ["ticker", "kode", "symbol", "stock_symbol", "kode_saham", "primary_ticker"].includes(h)
+        [
+          "ticker",
+          "kode",
+          "symbol",
+          "stock_symbol",
+          "kode_saham",
+          "primary_ticker",
+          "security_code",
+          "scrip_code",
+          "stock_code",
+        ].includes(h)
       )
     ) {
       headerRowIdx = i;
@@ -396,12 +422,17 @@ export function normalizeGicsMatrix(
     "primary_ticker",
     "stock_symbol",
     "symbol",
+    "security_code",
+    "scrip_code",
+    "stock_code",
     "kode",
     "kode_saham",
     "emiten",
   ]);
   const idxName = findColumnIndex(normHeaders, [
     "company_name",
+    "security_name",
+    "counter_name",
     "nama_perusahaan",
     "official_name",
     "nama_emiten",
@@ -415,6 +446,27 @@ export function normalizeGicsMatrix(
     "bursa",
   ]);
   const idxCountry = findColumnIndex(normHeaders, ["country_name", "country", "negara"]);
+  const idxIsin = findColumnIndex(normHeaders, [
+    "isin",
+    "isin_code",
+    "isin_no",
+    "isin_number",
+  ]);
+  const idxIndexCode = findColumnIndex(normHeaders, [
+    "index_code",
+    "index",
+    "market_index",
+    "indeks",
+    "benchmark",
+  ]);
+  const idxLocalIndustry = findColumnIndex(normHeaders, [
+    "local_industry",
+    "local_industry_name",
+    "basic_industry",
+    "industry_new_name",
+    "industry",
+    "sub_sector",
+  ]);
   const idxSubCode = findColumnIndex(normHeaders, [
     "gics_sub_industry_code",
     "sub_industry_code",
@@ -488,10 +540,21 @@ export function normalizeGicsMatrix(
     if (!rawRow.some((cell) => cell.trim().length > 0)) continue;
 
     const getCell = (idx: number) => (idx >= 0 && idx < rawRow.length ? rawRow[idx].trim() : "");
-    const rawTicker = getCell(idxTicker).toUpperCase().replace(/\.JK$/i, "");
+    const rawTicker = getCell(idxTicker)
+      .toUpperCase()
+      .replace(/\.(JK|NS|BO|BK|KL)$/i, "");
     const officialName = getCell(idxName);
-    const exchangeCode = (getCell(idxExchange) || "IDX").toUpperCase();
-    const countryName = getCell(idxCountry) || "Indonesia";
+    const rawEx = getCell(idxExchange) || defaults?.exchangeCode || "IDX";
+    const exCfg = resolveExchangeConfig(rawEx);
+    const exchangeCode = exCfg.code;
+    const countryName = getCell(idxCountry) || exCfg.countryName;
+    const rawIsin = getCell(idxIsin);
+    const isin = normalizeIsin(rawIsin);
+    const rawIndexCode = (getCell(idxIndexCode) || defaults?.indexCode || "")
+      .trim()
+      .toUpperCase();
+    const indexCode = rawIndexCode || null;
+    const localIndustryName = getCell(idxLocalIndustry) || null;
     const subIndustryCodeRaw = getCell(idxSubCode).replace(/\.0$/, "");
     const subIndustryCode = subIndustryCodeRaw || null;
     const subIndustryName = getCell(idxSubName) || null;
@@ -505,11 +568,14 @@ export function normalizeGicsMatrix(
     const isActive = parseActiveStatus(getCell(idxStatus));
 
     const errors: string[] = [];
-    if (!rawTicker || !/^[A-Z0-9.-]{2,12}$/.test(rawTicker)) {
-      errors.push("Ticker wajib diisi (2–12 karakter alfanumerik).");
+    if (!rawTicker || !isValidMultiExchangeTicker(rawTicker)) {
+      errors.push("Ticker wajib diisi (1–16 karakter alfanumerik/simbol bursa).");
     }
     if (!officialName || officialName.length < 2) {
       errors.push("Nama perusahaan wajib diisi.");
+    }
+    if (rawIsin && !isin) {
+      errors.push(`Format ISIN '${rawIsin}' tidak valid (harus 12 karakter ISO 6166).`);
     }
     if (subIndustryCode && !/^\d{8}$/.test(subIndustryCode)) {
       errors.push(`Kode GICS Sub-Industry '${subIndustryCode}' harus 8 digit numerik.`);
@@ -538,6 +604,9 @@ export function normalizeGicsMatrix(
       officialName,
       exchangeCode,
       countryName,
+      isin,
+      indexCode,
+      localIndustryName,
       subIndustryCode,
       subIndustryName,
       sectorCode,
@@ -566,58 +635,23 @@ export function normalizeGicsMatrix(
 
 export async function parseGicsImportFile(
   filename: string,
-  buffer: ArrayBuffer | Uint8Array
+  buffer: ArrayBuffer | Uint8Array,
+  defaults?: GicsImportParseDefaults
 ): Promise<ParsedSpreadsheetResult> {
   const lower = filename.toLowerCase();
   if (lower.endsWith(".xlsx")) {
     const matrix = await parseXlsxMatrix(buffer);
-    return normalizeGicsMatrix(matrix, "xlsx");
+    return normalizeGicsMatrix(matrix, "xlsx", defaults);
   }
   if (lower.endsWith(".csv") || lower.endsWith(".txt")) {
     const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
     const text = new TextDecoder("utf-8").decode(bytes);
     const matrix = parseCsvMatrix(text);
-    return normalizeGicsMatrix(matrix, "csv");
+    return normalizeGicsMatrix(matrix, "csv", defaults);
   }
   throw new Error("Format file tidak didukung. Gunakan file .csv atau .xlsx.");
 }
 
-export function buildGicsCsvTemplate(): string {
-  const header = [
-    "Ticker",
-    "Company Name",
-    "Stock Exchange",
-    "Country",
-    "GICS Sub-Industry Code",
-    "Website",
-    "Listing Board",
-    "Data Source",
-    "Status",
-  ].join(",");
-
-  const sample1 = [
-    "BBCA",
-    '"Bank Central Asia Tbk."',
-    "IDX",
-    "Indonesia",
-    "40101010",
-    "https://www.bca.co.id",
-    "Utama",
-    '"IDX Official + MSCI GICS Review"',
-    "Active",
-  ].join(",");
-
-  const sample2 = [
-    "TLKM",
-    '"Telkom Indonesia (Persero) Tbk."',
-    "IDX",
-    "Indonesia",
-    "50101020",
-    "https://www.telkom.co.id",
-    "Utama",
-    '"IDX Official + MSCI GICS Review"',
-    "Active",
-  ].join(",");
-
-  return `${header}\n${sample1}\n${sample2}\n`;
+export function buildGicsCsvTemplate(exchangeCode = "IDX"): string {
+  return buildExchangeCsvTemplate(exchangeCode);
 }

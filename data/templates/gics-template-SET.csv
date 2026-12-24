@@ -1,0 +1,3 @@
+Ticker,Company Name,Stock Exchange,Country,ISIN,Index,Local Industry,GICS Sub-Industry Code,Website,Listing Board,Data Source,Status
+PTT,"PTT Public Company Limited",SET,Thailand,TH0646010Z00,SET50,"Energy & Utilities",10102010,https://www.pttplc.com,SET,"SET50 Official CSV",Active
+BBL,"Bangkok Bank Public Company Limited",SET,Thailand,TH0001010006,SET50,"Banking",40101010,https://www.bangkokbank.com,SET,"SET50 Official CSV",Active

@@ -159,6 +159,11 @@ export const companies = sqliteTable("companies", {
   logoHeight: integer("logo_height"),
   dataSourceLabel: text("data_source_label").default("IDX Daftar Saham (2026-12-22)"),
   isActive: integer("is_active").notNull().default(1),
+  canonicalSymbol: text("canonical_symbol"),
+  isin: text("isin"),
+  countryCode: text("country_code").notNull().default("ID"),
+  accountingStandard: text("accounting_standard").notNull().default("PSAK"),
+  fiscalYearEndMonth: integer("fiscal_year_end_month").notNull().default(12),
   createdAt: text("created_at"),
   updatedAt: text("updated_at"),
 });
@@ -247,6 +252,15 @@ export const companyLatestSnapshots = sqliteTable("company_latest_snapshots", {
   logoUrl: text("logo_url"),
   dataSourceLabel: text("data_source_label").default("IDX Daftar Saham (2026-12-22)"),
   isActive: integer("is_active").notNull().default(1),
+  canonicalSymbol: text("canonical_symbol"),
+  isin: text("isin"),
+  countryCode: text("country_code").notNull().default("ID"),
+  accountingStandard: text("accounting_standard").notNull().default("PSAK"),
+  fiscalYearEndMonth: integer("fiscal_year_end_month").notNull().default(12),
+  indexMembershipsCsv: text("index_memberships_csv"),
+  revenueUsdMn: real("revenue_usd_mn"),
+  netIncomeUsdMn: real("net_income_usd_mn"),
+  marketCapUsdMn: real("market_cap_usd_mn"),
   updatedAt: text("updated_at"),
 });
 
@@ -1101,5 +1115,76 @@ export const industryCoverPhotos = sqliteTable("industry_cover_photos", {
   altText: text("alt_text").notNull().default(""),
   focalPoint: text("focal_point").notNull().default("center"),
   updatedBy: text("updated_by"),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const exchanges = sqliteTable("exchanges", {
+  code: text("code").primaryKey(),
+  micCode: text("mic_code").notNull(),
+  name: text("name").notNull(),
+  countryCode: text("country_code").notNull(),
+  countryName: text("country_name").notNull(),
+  region: text("region").notNull(),
+  currencyCode: text("currency_code").notNull(),
+  timezone: text("timezone").notNull(),
+  defaultAccountingStandard: text("default_accounting_standard").notNull(),
+  defaultFyEndMonth: integer("default_fy_end_month").notNull().default(12),
+  yahooSuffix: text("yahoo_suffix").notNull().default(""),
+  priorityOrder: integer("priority_order").notNull().default(50),
+  isActive: integer("is_active").notNull().default(1),
+  createdAt: text("created_at").notNull(),
+});
+
+export const marketIndices = sqliteTable("market_indices", {
+  code: text("code").primaryKey(),
+  exchangeCode: text("exchange_code").notNull(),
+  name: text("name").notNull(),
+  description: text("description"),
+  targetConstituents: integer("target_constituents"),
+  priorityOrder: integer("priority_order").notNull().default(50),
+  isActive: integer("is_active").notNull().default(1),
+});
+
+export const companyListings = sqliteTable("company_listings", {
+  id: text("id").primaryKey(),
+  companyId: text("company_id").notNull(),
+  exchangeCode: text("exchange_code").notNull(),
+  ticker: text("ticker").notNull(),
+  securityType: text("security_type").notNull().default("common_equity"),
+  listingBoard: text("listing_board"),
+  listingStatus: text("listing_status").notNull().default("active"),
+  currencyCode: text("currency_code").notNull().default("IDR"),
+  isPrimaryListing: integer("is_primary_listing").notNull().default(1),
+  isin: text("isin"),
+  externalSymbol: text("external_symbol"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const indexConstituents = sqliteTable("index_constituents", {
+  indexCode: text("index_code").notNull(),
+  companyId: text("company_id").notNull(),
+  weightPct: real("weight_pct"),
+  asOfDate: text("as_of_date"),
+  sourceName: text("source_name"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const exchangeTaxonomyCrosswalk = sqliteTable("exchange_taxonomy_crosswalk", {
+  id: text("id").primaryKey(),
+  exchangeCode: text("exchange_code").notNull(),
+  localSectorName: text("local_sector_name"),
+  localIndustryName: text("local_industry_name").notNull(),
+  targetSubIndustryCode: text("target_sub_industry_code").notNull(),
+  mappingConfidence: text("mapping_confidence").notNull().default("medium"),
+  mappingNotes: text("mapping_notes"),
+  sourceName: text("source_name"),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const marketSectorNotes = sqliteTable("market_sector_notes", {
+  sectorCode: text("sector_code").notNull(),
+  countryCode: text("country_code").notNull(),
+  marketNotes: text("market_notes").notNull(),
   updatedAt: text("updated_at").notNull(),
 });

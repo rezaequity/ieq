@@ -1,0 +1,2 @@
+Ticker,Company Name,Stock Exchange,Country,ISIN,Index,Local Industry,GICS Sub-Industry Code,Website,Listing Board,Data Source,Status
+BBCA,"Bank Central Asia Tbk.",IDX,Indonesia,ID1000109507,LQ45,"Banks",40101010,https://www.bca.co.id,Utama,"IDX LQ45 Official CSV",Active

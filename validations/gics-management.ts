@@ -27,7 +27,10 @@ export const gicsCompanyUpsertSchema = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .regex(/^[A-Z0-9.-]{2,12}$/, "Ticker harus 2–12 karakter huruf/angka (contoh: BBCA)."),
+    .regex(
+      /^[A-Z0-9.:&-]{1,24}$/,
+      "Ticker harus 1–24 karakter huruf/angka/simbol bursa (contoh: BBCA, NSE:TCS, AAPL)."
+    ),
   officialName: z
     .string()
     .trim()
@@ -83,6 +86,9 @@ export const gicsBulkImportRowSchema = z.object({
   officialName: z.string().trim(),
   exchangeCode: z.string().trim().toUpperCase().default("IDX"),
   countryName: z.string().trim().default("Indonesia"),
+  isin: z.string().trim().toUpperCase().nullable().optional(),
+  indexCode: z.string().trim().toUpperCase().nullable().optional(),
+  localIndustryName: z.string().trim().nullable().optional(),
   subIndustryCode: z.string().trim().nullable().optional(),
   officialWebsite: z.string().trim().nullable().optional(),
   listingBoard: z.string().trim().nullable().optional(),
@@ -93,7 +99,9 @@ export const gicsBulkImportRowSchema = z.object({
 export const gicsBulkImportRequestSchema = z.object({
   mode: z.enum(["preview", "commit"]),
   sourceName: z.string().trim().min(2).max(160).default("Bulk CSV/Excel Import"),
-  rows: z.array(gicsBulkImportRowSchema).min(1, "Minimal 1 baris data diperlukan.").max(2500),
+  defaultExchangeCode: z.string().trim().toUpperCase().optional(),
+  defaultIndexCode: z.string().trim().toUpperCase().nullable().optional(),
+  rows: z.array(gicsBulkImportRowSchema).min(1, "Minimal 1 baris data diperlukan.").max(3000),
 });
 
 export const gicsSyncConfigSchema = z.object({

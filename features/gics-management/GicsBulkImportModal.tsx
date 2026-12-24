@@ -1,7 +1,12 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Upload, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Globe2, Upload, X } from "lucide-react";
+import {
+  EXCHANGE_BY_CODE,
+  SUPPORTED_EXCHANGES,
+  type SupportedExchangeCode,
+} from "@/lib/exchange-registry";
 import {
   buildGicsCsvTemplate,
   parseGicsImportFile,
@@ -35,6 +40,8 @@ interface PreviewResponseData {
 export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModalProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [targetExchange, setTargetExchange] = useState<SupportedExchangeCode>("NSE");
+  const [targetIndex, setTargetIndex] = useState<string>("NIFTY50");
   const [fileName, setFileName] = useState<string | null>(null);
   const [sourceName, setSourceName] = useState("Bulk CSV/Excel Import");
   const [parsedRows, setParsedRows] = useState<NormalizedGicsImportRow[]>([]);
@@ -43,13 +50,21 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
   const [committing, setCommitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function handleDownloadTemplate() {
-    const csv = buildGicsCsvTemplate();
+  const activeExchangeCfg = EXCHANGE_BY_CODE[targetExchange] ?? SUPPORTED_EXCHANGES[0];
+
+  function handleExchangeChange(nextEx: SupportedExchangeCode) {
+    setTargetExchange(nextEx);
+    const cfg = EXCHANGE_BY_CODE[nextEx];
+    setTargetIndex(cfg?.defaultIndices[0]?.code ?? "");
+  }
+
+  function handleDownloadTemplate(exCode: SupportedExchangeCode = targetExchange) {
+    const csv = buildGicsCsvTemplate(exCode);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "gics_database_import_template.csv";
+    a.download = `gics-template-${exCode}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -59,11 +74,14 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
     setPreview(null);
     setLoadingPreview(true);
     setFileName(file.name);
-    setSourceName(`Import File: ${file.name}`);
+    setSourceName(`Import ${targetExchange}${targetIndex ? ` (${targetIndex})` : ""}: ${file.name}`);
 
     try {
       const buffer = await file.arrayBuffer();
-      const parsed = await parseGicsImportFile(file.name, buffer);
+      const parsed = await parseGicsImportFile(file.name, buffer, {
+        exchangeCode: targetExchange,
+        indexCode: targetIndex || undefined,
+      });
       if (parsed.rows.length === 0) {
         setError("File tidak berisi baris data perusahaan yang dapat dibaca.");
         setParsedRows([]);
@@ -76,13 +94,18 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode: "preview",
-          sourceName: `Import File: ${file.name}`,
+          sourceName: `Import ${targetExchange}${targetIndex ? ` (${targetIndex})` : ""}: ${file.name}`,
+          defaultExchangeCode: targetExchange,
+          defaultIndexCode: targetIndex || null,
           rows: parsed.rows.map((r) => ({
             rowNumber: r.rowNumber,
             ticker: r.ticker,
             officialName: r.officialName,
             exchangeCode: r.exchangeCode,
             countryName: r.countryName,
+            isin: r.isin,
+            indexCode: r.indexCode,
+            localIndustryName: r.localIndustryName,
             subIndustryCode: r.subIndustryCode,
             officialWebsite: r.officialWebsite,
             listingBoard: r.listingBoard,
@@ -118,12 +141,17 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
         body: JSON.stringify({
           mode: "commit",
           sourceName: sourceName.trim() || `Import File: ${fileName ?? "Spreadsheet"}`,
+          defaultExchangeCode: targetExchange,
+          defaultIndexCode: targetIndex || null,
           rows: parsedRows.map((r) => ({
             rowNumber: r.rowNumber,
             ticker: r.ticker,
             officialName: r.officialName,
             exchangeCode: r.exchangeCode,
             countryName: r.countryName,
+            isin: r.isin,
+            indexCode: r.indexCode,
+            localIndustryName: r.localIndustryName,
             subIndustryCode: r.subIndustryCode,
             officialWebsite: r.officialWebsite,
             listingBoard: r.listingBoard,
@@ -189,6 +217,87 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
             </div>
           )}
 
+          {/* Multi-Exchange Target & Index Selector + Official Templates */}
+          <div className="rounded-lg border border-[#BFDBFE] bg-[#EEF4FB]/60 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#172B4D]">
+                <Globe2 className="h-4 w-4 text-[#3973B9]" aria-hidden="true" />
+                <span>Target Bursa &amp; Indeks Utama (Auto-ISIN Dedup + Crosswalk GICS)</span>
+              </div>
+              <span className="text-[10.5px] text-[#475569]">
+                Mata Uang: <strong>{activeExchangeCfg.currencyCode}</strong> · Standar:{" "}
+                <strong>{activeExchangeCfg.accountingStandard}</strong> · FY Akhir Bulan{" "}
+                <strong>{activeExchangeCfg.fiscalYearEndMonth}</strong>
+              </span>
+            </div>
+
+            <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold uppercase text-[#475569]">
+                  Bursa Default (jika kolom CSV kosong)
+                </label>
+                <select
+                  data-testid="import-target-exchange"
+                  value={targetExchange}
+                  onChange={(e) => handleExchangeChange(e.target.value as SupportedExchangeCode)}
+                  className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#172B4D] focus:border-[#3973B9] focus:outline-none"
+                >
+                  {SUPPORTED_EXCHANGES.map((ex) => (
+                    <option key={ex.code} value={ex.code}>
+                      {ex.code} — {ex.countryName} ({ex.currencyCode})
+                      {ex.code === "NSE" || ex.code === "NASDAQ" ? " ★ PRIO" : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[10.5px] font-semibold uppercase text-[#475569]">
+                  Tag Indeks Utama (Opsional)
+                </label>
+                <select
+                  data-testid="import-target-index"
+                  value={targetIndex}
+                  onChange={(e) => setTargetIndex(e.target.value)}
+                  className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+                >
+                  <option value="">Tanpa Tag Indeks Default</option>
+                  {activeExchangeCfg.defaultIndices.map((idx) => (
+                    <option key={idx.code} value={idx.code}>
+                      {idx.code} — {idx.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col justify-end">
+                <button
+                  type="button"
+                  data-testid="download-exchange-template-btn"
+                  onClick={() => handleDownloadTemplate(targetExchange)}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded bg-[#172B4D] px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#294765]"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Unduh Template CSV {targetExchange}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-[#475569]">
+              <span>Template cepat:</span>
+              {SUPPORTED_EXCHANGES.map((ex) => (
+                <button
+                  key={ex.code}
+                  type="button"
+                  onClick={() => handleDownloadTemplate(ex.code)}
+                  className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-[#172B4D] hover:border-[#3973B9] hover:bg-[#EBF2FA]"
+                >
+                  {ex.code}.csv
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Upload Dropzone */}
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <div
@@ -246,11 +355,11 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
               </div>
               <button
                 type="button"
-                onClick={handleDownloadTemplate}
+                onClick={() => handleDownloadTemplate(targetExchange)}
                 className="mt-3 inline-flex items-center justify-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[11px] font-medium text-[#172B4D] hover:bg-[#EBF2FA]"
               >
                 <Download className="h-3.5 w-3.5 text-[#3973B9]" />
-                Unduh Template CSV
+                Unduh Template {targetExchange}
               </button>
             </div>
           </div>

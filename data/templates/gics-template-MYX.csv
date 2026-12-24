@@ -1,0 +1,3 @@
+Ticker,Company Name,Stock Exchange,Country,ISIN,Index,Local Industry,GICS Sub-Industry Code,Website,Listing Board,Data Source,Status
+1155,"Malayan Banking Berhad",MYX,Malaysia,MYL1155OO000,KLCI,"Financial Services",40101010,https://www.maybank.com,Main Market,"FBM KLCI Official CSV",Active
+1295,"Public Bank Berhad",MYX,Malaysia,MYL1295OO004,KLCI,"Financial Services",40101010,https://www.publicbankgroup.com,Main Market,"FBM KLCI Official CSV",Active

@@ -1,0 +1,4 @@
+Ticker,Company Name,Stock Exchange,Country,ISIN,Index,Local Industry,GICS Sub-Industry Code,Website,Listing Board,Data Source,Status
+RELIANCE,"Reliance Industries Limited",NSE,India,INE002A01018,NIFTY50,"Integrated Oil & Gas",10102010,https://www.ril.com,EQ,"NSE NIFTY 50 Official CSV",Active
+TCS,"Tata Consultancy Services Limited",NSE,India,INE467B01029,NIFTY50,"Computers - Software & Consulting",45102010,https://www.tcs.com,EQ,"NSE NIFTY 50 Official CSV",Active
+HDFCBANK,"HDFC Bank Limited",NSE,India,INE040A01034,NIFTY50,"Private Sector Bank",40101010,https://www.hdfcbank.com,EQ,"NSE NIFTY 50 Official CSV",Active

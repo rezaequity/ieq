@@ -1,0 +1,4 @@
+Ticker,Company Name,Stock Exchange,Country,ISIN,Index,Local Industry,GICS Sub-Industry Code,Website,Listing Board,Data Source,Status
+AAPL,"Apple Inc.",NASDAQ,United States,US0378331005,NDX100,"Computer Manufacturing",45202030,https://www.apple.com,Global Select,"NASDAQ-100 Constituents CSV",Active
+MSFT,"Microsoft Corporation",NASDAQ,United States,US5949181045,NDX100,"Computer Software: Prepackaged Software",45103020,https://www.microsoft.com,Global Select,"NASDAQ-100 Constituents CSV",Active
+NVDA,"NVIDIA Corporation",NASDAQ,United States,US67066G1040,NDX100,"Semiconductors",45301020,https://www.nvidia.com,Global Select,"NASDAQ-100 Constituents CSV",Active

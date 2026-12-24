@@ -13,6 +13,12 @@ import {
   platformSettings,
 } from "@/database/schema";
 import {
+  buildStorageKeys,
+  isValidMultiExchangeTicker,
+  normalizeIsin,
+  resolveExchangeConfig,
+} from "@/lib/exchange-registry";
+import {
   normalizeGicsMatrix,
   parseCsvMatrix,
 } from "@/lib/gics-import-parser";
@@ -134,6 +140,9 @@ export interface GicsBulkImportInputRow {
   officialName: string;
   exchangeCode: string;
   countryName: string;
+  isin?: string | null;
+  indexCode?: string | null;
+  localIndustryName?: string | null;
   subIndustryCode?: string | null;
   officialWebsite?: string | null;
   listingBoard?: string | null;
@@ -147,6 +156,8 @@ export interface GicsBulkPreviewRow {
   officialName: string;
   exchangeCode: string;
   countryName: string;
+  isin: string | null;
+  indexCode: string | null;
   subIndustryCode: string | null;
   sectorLabel: string | null;
   industryLabel: string | null;
@@ -1036,36 +1047,66 @@ export async function deleteGicsCompany(
 export async function previewOrCommitBulkImport(params: {
   mode: "preview" | "commit";
   sourceName: string;
+  defaultExchangeCode?: string;
+  defaultIndexCode?: string | null;
   rows: GicsBulkImportInputRow[];
   actorUserId: string;
   ipAddress?: string | null;
 }) {
-  // Load existing companies and official GICS sub-industries for fast O(1) validation & dedupe
-  const [existingRes, subRes] = await Promise.all([
+  // Load existing companies, listings, crosswalks, and official GICS sub-industries for fast O(1) validation & ISIN deduplication
+  const [existingRes, subRes, listingsRes, crosswalkRes] = await Promise.all([
     env.DB.prepare(
       `SELECT
          c.id AS companyId,
          c.primary_ticker AS primaryTicker,
+         c.canonical_symbol AS canonicalSymbol,
+         c.isin AS isin,
          c.official_name AS officialName,
          c.exchange_code AS exchangeCode,
          c.country_name AS countryName,
          c.official_website AS officialWebsite,
          c.listing_board AS listingBoard,
          c.is_active AS isActiveInt,
-         s.sub_industry_code AS subIndustryCode
+         s.sub_industry_code AS subIndustryCode,
+         s.index_memberships_csv AS indexMembershipsCsv
        FROM companies c
        LEFT JOIN company_latest_snapshots s ON s.company_id = c.id`
-    ).all<{
-      companyId: string;
-      primaryTicker: string;
-      officialName: string;
-      exchangeCode: string;
-      countryName: string;
-      officialWebsite: string | null;
-      listingBoard: string | null;
-      isActiveInt: number;
-      subIndustryCode: string | null;
-    }>(),
+    )
+      .all<{
+        companyId: string;
+        primaryTicker: string;
+        canonicalSymbol: string | null;
+        isin: string | null;
+        officialName: string;
+        exchangeCode: string;
+        countryName: string;
+        officialWebsite: string | null;
+        listingBoard: string | null;
+        isActiveInt: number;
+        subIndustryCode: string | null;
+        indexMembershipsCsv: string | null;
+      }>()
+      .catch(async () => {
+        // Fallback if migration 0010 columns are not present yet
+        const fb = await env.DB.prepare(
+          `SELECT
+             c.id AS companyId,
+             c.primary_ticker AS primaryTicker,
+             NULL AS canonicalSymbol,
+             NULL AS isin,
+             c.official_name AS officialName,
+             c.exchange_code AS exchangeCode,
+             c.country_name AS countryName,
+             c.official_website AS officialWebsite,
+             c.listing_board AS listingBoard,
+             c.is_active AS isActiveInt,
+             s.sub_industry_code AS subIndustryCode,
+             NULL AS indexMembershipsCsv
+           FROM companies c
+           LEFT JOIN company_latest_snapshots s ON s.company_id = c.id`
+        ).all();
+        return fb as { results: Array<any> };
+      }),
     env.DB.prepare(
       `SELECT
          sub.code AS subCode,
@@ -1089,27 +1130,46 @@ export async function previewOrCommitBulkImport(params: {
       secName: string;
       archetype: string;
     }>(),
+    env.DB.prepare(
+      `SELECT company_id AS companyId, exchange_code AS exchangeCode, ticker, isin
+       FROM company_listings`
+    )
+      .all<{ companyId: string; exchangeCode: string; ticker: string; isin: string | null }>()
+      .catch(() => ({ results: [] })),
+    env.DB.prepare(
+      `SELECT exchange_code AS exchangeCode, LOWER(TRIM(local_industry_name)) AS localKey, target_sub_industry_code AS subCode
+       FROM exchange_taxonomy_crosswalk`
+    )
+      .all<{ exchangeCode: string; localKey: string; subCode: string }>()
+      .catch(() => ({ results: [] })),
   ]);
 
-  const byTicker = new Map<
-    string,
-    {
-      companyId: string;
-      primaryTicker: string;
-      officialName: string;
-      exchangeCode: string;
-      countryName: string;
-      officialWebsite: string | null;
-      listingBoard: string | null;
-      isActive: boolean;
-      subIndustryCode: string | null;
-    }
-  >();
+  type ExistingCompanyRec = {
+    companyId: string;
+    primaryTicker: string;
+    canonicalSymbol: string | null;
+    isin: string | null;
+    officialName: string;
+    exchangeCode: string;
+    countryName: string;
+    officialWebsite: string | null;
+    listingBoard: string | null;
+    isActive: boolean;
+    subIndustryCode: string | null;
+    indexMembershipsCsv: string | null;
+  };
+
+  const byCompanyId = new Map<string, ExistingCompanyRec>();
+  const byPrimaryKey = new Map<string, ExistingCompanyRec>();
+  const byIsin = new Map<string, ExistingCompanyRec>();
+  const byListingKey = new Map<string, ExistingCompanyRec>();
+
   for (const r of existingRes.results ?? []) {
-    const key = r.primaryTicker.toUpperCase();
-    byTicker.set(key, {
+    const rec: ExistingCompanyRec = {
       companyId: r.companyId,
-      primaryTicker: key,
+      primaryTicker: String(r.primaryTicker).toUpperCase(),
+      canonicalSymbol: r.canonicalSymbol ? String(r.canonicalSymbol).toUpperCase() : null,
+      isin: normalizeIsin(r.isin),
       officialName: r.officialName,
       exchangeCode: (r.exchangeCode || "IDX").toUpperCase(),
       countryName: r.countryName || "Indonesia",
@@ -1117,7 +1177,25 @@ export async function previewOrCommitBulkImport(params: {
       listingBoard: r.listingBoard ?? null,
       isActive: Number(r.isActiveInt ?? 1) === 1,
       subIndustryCode: r.subIndustryCode ?? null,
-    });
+      indexMembershipsCsv: r.indexMembershipsCsv ?? null,
+    };
+    byCompanyId.set(rec.companyId, rec);
+    byPrimaryKey.set(rec.primaryTicker, rec);
+    if (rec.canonicalSymbol) byPrimaryKey.set(rec.canonicalSymbol, rec);
+    if (rec.isin) byIsin.set(rec.isin, rec);
+  }
+
+  for (const l of listingsRes.results ?? []) {
+    const rec = byCompanyId.get(l.companyId);
+    if (!rec) continue;
+    byListingKey.set(`${String(l.exchangeCode).toUpperCase()}::${String(l.ticker).toUpperCase()}`, rec);
+    const normLIsin = normalizeIsin(l.isin);
+    if (normLIsin && !byIsin.has(normLIsin)) byIsin.set(normLIsin, rec);
+  }
+
+  const crosswalkMap = new Map<string, string>();
+  for (const x of crosswalkRes.results ?? []) {
+    crosswalkMap.set(`${String(x.exchangeCode).toUpperCase()}::${x.localKey}`, x.subCode);
   }
 
   const subMap = new Map(
@@ -1137,17 +1215,36 @@ export async function previewOrCommitBulkImport(params: {
   const commitErrors: string[] = [];
 
   for (const row of params.rows) {
-    const ticker = row.ticker.trim().toUpperCase().replace(/\.JK$/i, "");
-    const exchange = (row.exchangeCode || "IDX").trim().toUpperCase();
-    const country = (row.countryName || "Indonesia").trim();
-    const subCode = row.subIndustryCode?.trim() || null;
+    const exCfg = resolveExchangeConfig(row.exchangeCode || params.defaultExchangeCode || "IDX");
+    const keys = buildStorageKeys(exCfg.code, row.ticker);
+    const ticker = keys.bareTicker;
+    const exchange = keys.exchangeCode;
+    const country = (row.countryName || exCfg.countryName).trim();
+    const isin = normalizeIsin(row.isin);
+    const indexCode = (row.indexCode || params.defaultIndexCode || "").trim().toUpperCase() || null;
+
+    let subCode = row.subIndustryCode?.trim() || null;
+    let crosswalkApplied = false;
+    if (!subCode && row.localIndustryName) {
+      const matchedSub = crosswalkMap.get(
+        `${exchange}::${row.localIndustryName.trim().toLowerCase()}`
+      );
+      if (matchedSub && subMap.has(matchedSub)) {
+        subCode = matchedSub;
+        crosswalkApplied = true;
+      }
+    }
+
     const errors: string[] = [];
 
-    if (!ticker || !/^[A-Z0-9.-]{2,12}$/.test(ticker)) {
-      errors.push("Ticker tidak valid (wajib 2–12 karakter alfanumerik).");
+    if (!ticker || !isValidMultiExchangeTicker(ticker)) {
+      errors.push("Ticker tidak valid (wajib 1–16 karakter alfanumerik/simbol bursa).");
     }
     if (!row.officialName || row.officialName.trim().length < 2) {
       errors.push("Nama perusahaan wajib diisi.");
+    }
+    if (row.isin && !isin) {
+      errors.push(`Format ISIN '${row.isin}' tidak valid (harus 12 karakter ISO 6166).`);
     }
     if (subCode && !subMap.has(subCode)) {
       errors.push(`Kode GICS Sub-Industry '${subCode}' tidak terdaftar di taksonomi.`);
@@ -1174,6 +1271,8 @@ export async function previewOrCommitBulkImport(params: {
         officialName: row.officialName,
         exchangeCode: exchange,
         countryName: country,
+        isin,
+        indexCode,
         subIndustryCode: subCode,
         sectorLabel: subCode && subMap.get(subCode) ? `${subMap.get(subCode)!.secCode} ${subMap.get(subCode)!.secName}` : null,
         industryLabel: subCode && subMap.get(subCode) ? `${subMap.get(subCode)!.indCode} ${subMap.get(subCode)!.indName}` : null,
@@ -1197,6 +1296,8 @@ export async function previewOrCommitBulkImport(params: {
         officialName: row.officialName,
         exchangeCode: exchange,
         countryName: country,
+        isin,
+        indexCode,
         subIndustryCode: subCode,
         sectorLabel,
         industryLabel,
@@ -1207,31 +1308,53 @@ export async function previewOrCommitBulkImport(params: {
       continue;
     }
 
-    const existing = byTicker.get(ticker);
+    // 3-tier deduplication: (exchange, ticker) -> ISIN (merges NSE+BSE!) -> primaryTicker/canonical
+    const matchedByListing = byListingKey.get(`${exchange}::${ticker}`);
+    const matchedByIsin = !matchedByListing && isin ? byIsin.get(isin) : undefined;
+    const existing =
+      matchedByListing ??
+      matchedByIsin ??
+      byPrimaryKey.get(keys.primaryTickerKey) ??
+      byPrimaryKey.get(keys.canonicalSymbol);
+
     if (!existing) {
       newCount++;
+      const createNotes = [`Emiten baru (${keys.canonicalSymbol}, ${exCfg.currencyCode})`];
+      if (crosswalkApplied && subCode) createNotes.push(`Auto-Crosswalk GICS: ${subCode}`);
+      if (indexCode) createNotes.push(`Indeks: ${indexCode}`);
+
       previewRows.push({
         rowNumber: row.rowNumber,
-        ticker,
+        ticker: keys.primaryTickerKey,
         officialName: row.officialName.trim(),
         exchangeCode: exchange,
         countryName: country,
+        isin,
+        indexCode,
         subIndustryCode: subCode,
         sectorLabel,
         industryLabel,
         action: "create",
-        changes: ["Perusahaan baru akan ditambahkan"],
+        changes: createNotes,
         errors: [],
       });
 
       if (params.mode === "commit") {
         try {
-          await createGicsCompanyWithoutRunLog(
+          const createdId = await createGicsCompanyWithoutRunLog(
             {
-              primaryTicker: ticker,
+              primaryTicker: keys.primaryTickerKey,
+              bareTicker: ticker,
+              canonicalSymbol: keys.canonicalSymbol,
               officialName: row.officialName.trim(),
               exchangeCode: exchange,
+              countryCode: exCfg.countryCode,
               countryName: country,
+              currencyCode: exCfg.currencyCode,
+              accountingStandard: exCfg.accountingStandard,
+              fiscalYearEndMonth: exCfg.fiscalYearEndMonth,
+              isin,
+              indexCode,
               subIndustryCode: subCode,
               officialWebsite: row.officialWebsite
                 ? /^https?:\/\//i.test(row.officialWebsite)
@@ -1244,6 +1367,25 @@ export async function previewOrCommitBulkImport(params: {
             },
             tax ?? null
           );
+          // Register newly created record in memory maps so same-batch BSE row merges via ISIN!
+          const createdRec: ExistingCompanyRec = {
+            companyId: createdId,
+            primaryTicker: keys.primaryTickerKey,
+            canonicalSymbol: keys.canonicalSymbol,
+            isin,
+            officialName: row.officialName.trim(),
+            exchangeCode: exchange,
+            countryName: country,
+            officialWebsite: row.officialWebsite ?? null,
+            listingBoard: row.listingBoard ?? null,
+            isActive: row.isActive,
+            subIndustryCode: subCode,
+            indexMembershipsCsv: indexCode,
+          };
+          byCompanyId.set(createdId, createdRec);
+          byPrimaryKey.set(keys.primaryTickerKey, createdRec);
+          byListingKey.set(`${exchange}::${ticker}`, createdRec);
+          if (isin) byIsin.set(isin, createdRec);
           inserted++;
         } catch (err) {
           failed++;
@@ -1252,11 +1394,20 @@ export async function previewOrCommitBulkImport(params: {
       }
     } else {
       const changes: string[] = [];
-      if (row.officialName.trim() !== existing.officialName) {
+      const isDualListingMerge = Boolean(matchedByIsin && existing.exchangeCode !== exchange);
+      if (isDualListingMerge) {
+        changes.push(`Gabung dual-listing via ISIN (${isin}) ke ${existing.primaryTicker}`);
+      }
+      if (row.officialName.trim() !== existing.officialName && !isDualListingMerge) {
         changes.push(`Nama: ${existing.officialName} -> ${row.officialName.trim()}`);
       }
       if (subCode && subCode !== existing.subIndustryCode) {
-        changes.push(`Sub-Industry: ${existing.subIndustryCode ?? "Pending"} -> ${subCode}`);
+        changes.push(
+          `${crosswalkApplied ? "Auto-Crosswalk " : ""}Sub-Industry: ${existing.subIndustryCode ?? "Pending"} -> ${subCode}`
+        );
+      }
+      if (indexCode) {
+        changes.push(`Tautkan indeks: ${indexCode}`);
       }
       if (row.officialWebsite && row.officialWebsite !== existing.officialWebsite) {
         changes.push(`Website diperbarui`);
@@ -1271,10 +1422,12 @@ export async function previewOrCommitBulkImport(params: {
       updateCount++;
       previewRows.push({
         rowNumber: row.rowNumber,
-        ticker,
+        ticker: isDualListingMerge ? `${exchange}:${ticker} → ${existing.primaryTicker}` : existing.primaryTicker,
         officialName: row.officialName.trim(),
         exchangeCode: exchange,
         countryName: country,
+        isin: isin ?? existing.isin,
+        indexCode,
         subIndustryCode: subCode ?? existing.subIndustryCode,
         sectorLabel,
         industryLabel,
@@ -1285,15 +1438,21 @@ export async function previewOrCommitBulkImport(params: {
 
       if (params.mode === "commit") {
         try {
-          // Non-destructive merge: preserve existing subIndustryCode, website, board, logo if CSV leaves them empty
           const effectiveSubCode = subCode ?? existing.subIndustryCode;
           const effectiveTax = effectiveSubCode ? subMap.get(effectiveSubCode) ?? null : null;
           await updateGicsCompanyNonDestructive(
             existing.companyId,
             {
-              officialName: row.officialName.trim(),
-              exchangeCode: exchange,
-              countryName: country,
+              officialName: isDualListingMerge ? existing.officialName : row.officialName.trim(),
+              exchangeCode: isDualListingMerge ? existing.exchangeCode : exchange,
+              listingExchangeCode: exchange,
+              listingBareTicker: ticker,
+              listingCurrencyCode: exCfg.currencyCode,
+              isDualListingMerge,
+              isin: isin ?? existing.isin,
+              indexCode,
+              prevIndexMembershipsCsv: existing.indexMembershipsCsv,
+              countryName: isDualListingMerge ? existing.countryName : country,
               subIndustryCode: effectiveSubCode,
               prevSubIndustryCode: existing.subIndustryCode,
               officialWebsite: row.officialWebsite
@@ -1375,12 +1534,55 @@ export async function previewOrCommitBulkImport(params: {
   };
 }
 
+function mergeIndexCsv(existingCsv: string | null | undefined, nextCode: string | null | undefined): string | null {
+  const parts = new Set<string>();
+  for (const raw of String(existingCsv ?? "").split(",")) {
+    const clean = raw.trim().toUpperCase();
+    if (clean) parts.add(clean);
+  }
+  for (const raw of String(nextCode ?? "").split(/[,;]/)) {
+    const clean = raw.trim().toUpperCase();
+    if (clean) parts.add(clean);
+  }
+  return parts.size > 0 ? Array.from(parts).join(",") : null;
+}
+
+async function linkCompanyIndices(
+  companyId: string,
+  indexCodeRaw: string | null | undefined,
+  sourceName: string,
+  now: string
+) {
+  if (!indexCodeRaw) return;
+  const codes = indexCodeRaw
+    .split(/[,;]/)
+    .map((c) => c.trim().toUpperCase())
+    .filter(Boolean);
+  for (const idxCode of codes) {
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO index_constituents (index_code, company_id, as_of_date, source_name, created_at)
+       SELECT code, ?, ?, ?, ? FROM market_indices WHERE code = ?`
+    )
+      .bind(companyId, now.slice(0, 10), sourceName, now, idxCode)
+      .run()
+      .catch(() => {});
+  }
+}
+
 async function createGicsCompanyWithoutRunLog(
   input: {
     primaryTicker: string;
+    bareTicker: string;
+    canonicalSymbol: string;
     officialName: string;
     exchangeCode: string;
+    countryCode: string;
     countryName: string;
+    currencyCode: string;
+    accountingStandard: string;
+    fiscalYearEndMonth: number;
+    isin: string | null;
+    indexCode: string | null;
     subIndustryCode: string | null;
     officialWebsite: string | null;
     listingBoard: string | null;
@@ -1396,7 +1598,7 @@ async function createGicsCompanyWithoutRunLog(
     secName: string;
     archetype: string;
   } | null
-) {
+): Promise<string> {
   const companyId = newId("cmp");
   const now = new Date().toISOString();
   const today = now.slice(0, 10);
@@ -1404,21 +1606,28 @@ async function createGicsCompanyWithoutRunLog(
   const listingStatus = input.isActive ? "active" : "delisted";
   const classificationStatus = tax ? "provisional" : "pending";
   const confidenceLevel = tax ? "medium" : "low";
+  const indexCsv = mergeIndexCsv(null, input.indexCode);
 
   await env.DB.prepare(
     `INSERT INTO companies (
-       id, primary_ticker, official_name, listing_board, listing_status,
-       official_website, reporting_currency, is_operating_equity, is_synthetic,
-       exchange_code, country_name, data_source_label, is_active, created_at, updated_at
-     ) VALUES (?, ?, ?, ?, ?, ?, 'IDR', 1, 0, ?, ?, ?, ?, ?, ?)`
+       id, primary_ticker, canonical_symbol, isin, official_name, listing_board, listing_status,
+       official_website, reporting_currency, country_code, accounting_standard, fiscal_year_end_month,
+       is_operating_equity, is_synthetic, exchange_code, country_name, data_source_label, is_active, created_at, updated_at
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       companyId,
       input.primaryTicker,
+      input.canonicalSymbol,
+      input.isin,
       input.officialName,
       board,
       listingStatus,
       input.officialWebsite,
+      input.currencyCode,
+      input.countryCode,
+      input.accountingStandard,
+      input.fiscalYearEndMonth,
       input.exchangeCode,
       input.countryName,
       input.dataSourceLabel,
@@ -1429,10 +1638,31 @@ async function createGicsCompanyWithoutRunLog(
     .run();
 
   await env.DB.prepare(
+    `INSERT OR IGNORE INTO company_listings (
+       id, company_id, exchange_code, ticker, security_type, listing_board,
+       listing_status, currency_code, is_primary_listing, isin, created_at, updated_at
+     ) VALUES (?, ?, ?, ?, 'common_equity', ?, ?, ?, 1, ?, ?, ?)`
+  )
+    .bind(
+      newId("lst"),
+      companyId,
+      input.exchangeCode,
+      input.bareTicker,
+      board,
+      listingStatus,
+      input.currencyCode,
+      input.isin,
+      now,
+      now
+    )
+    .run()
+    .catch(() => {});
+
+  await env.DB.prepare(
     `INSERT OR IGNORE INTO company_tickers (id, company_id, exchange_code, ticker, share_class, is_primary, effective_from)
      VALUES (?, ?, ?, ?, 'common', 1, ?)`
   )
-    .bind(newId("tkr"), companyId, input.exchangeCode, input.primaryTicker, today)
+    .bind(newId("tkr"), companyId, input.exchangeCode, input.bareTicker, today)
     .run();
 
   await env.DB.prepare(
@@ -1459,19 +1689,22 @@ async function createGicsCompanyWithoutRunLog(
 
   await env.DB.prepare(
     `INSERT INTO company_latest_snapshots (
-       company_id, primary_ticker, official_name,
+       company_id, primary_ticker, canonical_symbol, isin, official_name,
        sector_code, sector_name, industry_group_code, industry_code,
        sub_industry_code, sub_industry_name, accounting_archetype,
        classification_status, confidence_level, is_official_gics, special_case_flag,
        review_status, listing_board, listing_status, reporting_currency,
+       country_code, accounting_standard, fiscal_year_end_month, index_memberships_csv,
        has_financials, has_segments, has_operating_kpis, data_completeness_pct,
        refreshed_at, exchange_code, country_name, official_website, logo_url,
        data_source_label, is_active, updated_at
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, 'IDR', 0, 0, 0, 0, ?, ?, ?, ?, NULL, ?, ?, ?)`
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, ?, ?, ?, ?, NULL, ?, ?, ?)`
   )
     .bind(
       companyId,
       input.primaryTicker,
+      input.canonicalSymbol,
+      input.isin,
       input.officialName,
       tax?.secCode ?? null,
       tax?.secName ?? null,
@@ -1485,6 +1718,11 @@ async function createGicsCompanyWithoutRunLog(
       tax ? "Bulk Imported" : "Pending Review",
       board,
       listingStatus,
+      input.currencyCode,
+      input.countryCode,
+      input.accountingStandard,
+      input.fiscalYearEndMonth,
+      indexCsv,
       now,
       input.exchangeCode,
       input.countryName,
@@ -1494,6 +1732,9 @@ async function createGicsCompanyWithoutRunLog(
       now
     )
     .run();
+
+  await linkCompanyIndices(companyId, input.indexCode, input.dataSourceLabel, now);
+  return companyId;
 }
 
 async function updateGicsCompanyNonDestructive(
@@ -1501,6 +1742,13 @@ async function updateGicsCompanyNonDestructive(
   input: {
     officialName: string;
     exchangeCode: string;
+    listingExchangeCode: string;
+    listingBareTicker: string;
+    listingCurrencyCode: string;
+    isDualListingMerge: boolean;
+    isin: string | null;
+    indexCode: string | null;
+    prevIndexMembershipsCsv: string | null;
     countryName: string;
     subIndustryCode: string | null;
     prevSubIndustryCode: string | null;
@@ -1522,12 +1770,14 @@ async function updateGicsCompanyNonDestructive(
   const now = new Date().toISOString();
   const today = now.slice(0, 10);
   const listingStatus = input.isActive ? "active" : "delisted";
+  const mergedIndexCsv = mergeIndexCsv(input.prevIndexMembershipsCsv, input.indexCode);
 
   await env.DB.prepare(
     `UPDATE companies
      SET official_name = ?,
          exchange_code = ?,
          country_name = ?,
+         isin = COALESCE(?, isin),
          listing_board = ?,
          listing_status = ?,
          official_website = ?,
@@ -1540,6 +1790,7 @@ async function updateGicsCompanyNonDestructive(
       input.officialName,
       input.exchangeCode,
       input.countryName,
+      input.isin,
       input.listingBoard,
       listingStatus,
       input.officialWebsite,
@@ -1549,6 +1800,29 @@ async function updateGicsCompanyNonDestructive(
       companyId
     )
     .run();
+
+  // Upsert listing in company_listings (supports dual-listing e.g. BSE merged onto NSE company via ISIN!)
+  await env.DB.prepare(
+    `INSERT OR IGNORE INTO company_listings (
+       id, company_id, exchange_code, ticker, security_type, listing_board,
+       listing_status, currency_code, is_primary_listing, isin, created_at, updated_at
+     ) VALUES (?, ?, ?, ?, 'common_equity', ?, ?, ?, ?, ?, ?, ?)`
+  )
+    .bind(
+      newId("lst"),
+      companyId,
+      input.listingExchangeCode,
+      input.listingBareTicker,
+      input.listingBoard,
+      listingStatus,
+      input.listingCurrencyCode,
+      input.isDualListingMerge ? 0 : 1,
+      input.isin,
+      now,
+      now
+    )
+    .run()
+    .catch(() => {});
 
   if (input.subIndustryCode && input.subIndustryCode !== input.prevSubIndustryCode && tax) {
     await env.DB.prepare(
@@ -1582,6 +1856,8 @@ async function updateGicsCompanyNonDestructive(
   await env.DB.prepare(
     `UPDATE company_latest_snapshots
      SET official_name = ?,
+         isin = COALESCE(?, isin),
+         index_memberships_csv = ?,
          sector_code = COALESCE(?, sector_code),
          sector_name = COALESCE(?, sector_name),
          industry_group_code = COALESCE(?, industry_group_code),
@@ -1603,6 +1879,8 @@ async function updateGicsCompanyNonDestructive(
   )
     .bind(
       input.officialName,
+      input.isin,
+      mergedIndexCsv,
       tax?.secCode ?? null,
       tax?.secName ?? null,
       tax?.igCode ?? null,
@@ -1623,6 +1901,8 @@ async function updateGicsCompanyNonDestructive(
       companyId
     )
     .run();
+
+  await linkCompanyIndices(companyId, input.indexCode, input.dataSourceLabel, now);
 }
 
 export async function uploadCompanyLogoToR2(params: {

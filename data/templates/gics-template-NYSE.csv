@@ -1,0 +1,3 @@
+Ticker,Company Name,Stock Exchange,Country,ISIN,Index,Local Industry,GICS Sub-Industry Code,Website,Listing Board,Data Source,Status
+JPM,"JPMorgan Chase & Co.",NYSE,United States,US46625H1005,SP500,"Major Banks",40101010,https://www.jpmorganchase.com,Main,"NYSE S&P 500 Constituents CSV",Active
+XOM,"Exxon Mobil Corporation",NYSE,United States,US30231G1022,SP500,"Integrated oil Companies",10102010,https://corporate.exxonmobil.com,Main,"NYSE S&P 500 Constituents CSV",Active

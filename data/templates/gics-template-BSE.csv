@@ -1,0 +1,3 @@
+Ticker,Company Name,Stock Exchange,Country,ISIN,Index,Local Industry,GICS Sub-Industry Code,Website,Listing Board,Data Source,Status
+500325,"Reliance Industries Limited",BSE,India,INE002A01018,SENSEX,"Integrated Oil & Gas",10102010,https://www.ril.com,Group A,"BSE SENSEX CSV (Auto-Merge ISIN w/ NSE)",Active
+532540,"Tata Consultancy Services Limited",BSE,India,INE467B01029,SENSEX,"Computers - Software & Consulting",45102010,https://www.tcs.com,Group A,"BSE SENSEX CSV (Auto-Merge ISIN w/ NSE)",Active

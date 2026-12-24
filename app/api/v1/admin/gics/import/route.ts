@@ -46,6 +46,8 @@ export async function POST(request: Request) {
     const result = await previewOrCommitBulkImport({
       mode: parsed.data.mode,
       sourceName: parsed.data.sourceName,
+      defaultExchangeCode: parsed.data.defaultExchangeCode,
+      defaultIndexCode: parsed.data.defaultIndexCode ?? null,
       rows: parsed.data.rows,
       actorUserId: user.id,
       ipAddress: getClientIp(request),
