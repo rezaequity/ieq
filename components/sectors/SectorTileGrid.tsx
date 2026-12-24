@@ -2,68 +2,61 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, Flame, LayoutGrid, Rows3, X } from "lucide-react";
+import { ArrowUpRight, Camera, LayoutGrid, List } from "lucide-react";
+import {
+  focalPointToObjectPosition,
+  getSectorPlaceholderPalette,
+  type SectorCoverMeta,
+} from "@/lib/sector-cover";
 import {
   computeSectorTileSummary,
   formatTileInteger,
   formatTilePct,
-  getHeatmapVisualStyle,
-  HEATMAP_LEGEND_STEPS,
-  HEATMAP_NA_STYLE,
-  type HeatmapMetricMode,
   type SectorTileInput,
   type SectorTileMetricItem,
-  type SectorTileViewMode,
 } from "@/lib/sector-tiles";
+import { SectorCoverAdminModal } from "@/components/sectors/SectorCoverAdminModal";
 
-const STORAGE_KEY = "ieq_sectors_tile_view_v1";
+const STORAGE_KEY = "ieq_sectors_card_view_v2";
+
+export type SectorCardDisplayMode = "cards" | "list";
 
 interface SectorTileGridProps {
   sectors: SectorTileInput[];
+  initialCovers?: Record<string, SectorCoverMeta>;
+  isAdmin?: boolean;
 }
 
-const VIEW_OPTIONS: {
-  id: SectorTileViewMode;
-  label: string;
-  shortLabel: string;
-  icon: typeof LayoutGrid;
-}[] = [
-  { id: "premium", label: "Premium Cards", shortLabel: "Premium", icon: LayoutGrid },
-  { id: "compact", label: "Compact View", shortLabel: "Compact", icon: Rows3 },
-  { id: "heatmap", label: "Heatmap View", shortLabel: "Heatmap", icon: Flame },
-];
+function getCoverageDotClass(pct: number | null): string {
+  if (pct === null) return "bg-[#94A3B8]";
+  if (pct >= 80) return "bg-[#23856D]";
+  if (pct >= 60) return "bg-[#D69B32]";
+  return "bg-[#64748B]";
+}
 
-export function SectorTileGrid({ sectors }: SectorTileGridProps) {
-  const [viewMode, setViewMode] = useState<SectorTileViewMode>("premium");
-  const [heatmapMetric, setHeatmapMetric] = useState<HeatmapMetricMode>("issuers");
-  const [selectedCode, setSelectedCode] = useState<string | null>(null);
-  const [activeTooltipCode, setActiveTooltipCode] = useState<string | null>(null);
+export function SectorTileGrid({
+  sectors,
+  initialCovers = {},
+  isAdmin = false,
+}: SectorTileGridProps) {
+  const [displayMode, setDisplayMode] = useState<SectorCardDisplayMode>("cards");
+  const [covers, setCovers] = useState<Record<string, SectorCoverMeta>>(initialCovers);
+  const [failedCoverUrls, setFailedCoverUrls] = useState<Record<string, boolean>>({});
+  const [editingSector, setEditingSector] = useState<SectorTileMetricItem | null>(null);
 
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved === "premium" || saved === "compact" || saved === "heatmap") {
-        setViewMode(saved);
+      if (saved === "cards" || saved === "list") {
+        setDisplayMode(saved);
       }
     } catch {
-      // Ignore storage access errors in restricted browsers
+      // Ignore storage access errors
     }
   }, []);
 
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setSelectedCode(null);
-        setActiveTooltipCode(null);
-      }
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-
-  const handleViewChange = (next: SectorTileViewMode) => {
-    setViewMode(next);
-    setActiveTooltipCode(null);
+  const handleModeChange = (next: SectorCardDisplayMode) => {
+    setDisplayMode(next);
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
     } catch {
@@ -72,20 +65,16 @@ export function SectorTileGrid({ sectors }: SectorTileGridProps) {
   };
 
   const summary = useMemo(() => computeSectorTileSummary(sectors), [sectors]);
-  const selectedSector = useMemo(
-    () => summary.items.find((s) => s.code === selectedCode) ?? null,
-    [summary.items, selectedCode]
-  );
 
-  const handleTileToggle = (code: string) => {
-    setSelectedCode((prev) => (prev === code ? null : code));
+  const markImageFailed = (url: string) => {
+    setFailedCoverUrls((prev) => (prev[url] ? prev : { ...prev, [url]: true }));
   };
 
   if (summary.items.length === 0) {
     return (
       <section
-        aria-label="Ringkasan Tile Sektor GICS"
-        className="rounded-md border border-[#E2E8F0] bg-white p-5 text-center text-[12px] text-[#64748B]"
+        aria-label="Kartu Sektor GICS"
+        className="rounded-xl border border-[#E2E8F0] bg-white p-5 text-center text-[12px] text-[#64748B]"
       >
         Data sektor GICS belum tersedia.
       </section>
@@ -93,574 +82,391 @@ export function SectorTileGrid({ sectors }: SectorTileGridProps) {
   }
 
   return (
-    <section aria-label="Ringkasan Tile Sektor GICS" className="space-y-3">
-      {/* Kontrol kecil di atas grid */}
+    <section aria-label="Kartu Sektor GICS" className="space-y-3">
+      {/* Bar kontrol kecil di atas grid */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2 text-[12px]">
-          <span className="font-semibold text-[#172B4D]">
-            11 Sektor GICS
-          </span>
+          <span className="font-semibold text-[#172B4D]">11 Sektor GICS</span>
           <span className="text-[#CBD5E1]" aria-hidden="true">
             •
           </span>
           <span className="text-[#64748B] tabular-nums">
-            Total terpetakan:{" "}
+            Populasi terpetakan:{" "}
             <strong className="font-semibold text-[#17202D]">
-              {formatTileInteger(summary.totalMappedIssuers)} emiten
+              {formatTileInteger(summary.totalMappedIssuers)} emiten unik
             </strong>
           </span>
+          {isAdmin && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#BFDBFE] bg-[#EEF4FB] px-2 py-0.5 text-[10.5px] font-semibold text-[#172B4D]">
+              Mode Admin: Kelola Cover Foto
+            </span>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {viewMode === "heatmap" && (
-            <div
-              role="group"
-              aria-label="Metrik Heatmap"
-              className="inline-flex items-center rounded-md border border-[#CBD5E1] bg-white p-0.5 text-[11px]"
-            >
-              <button
-                type="button"
-                onClick={() => setHeatmapMetric("issuers")}
-                aria-pressed={heatmapMetric === "issuers"}
-                className={`rounded px-2 py-1 font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] ${
-                  heatmapMetric === "issuers"
-                    ? "bg-[#EEF4FB] text-[#172B4D]"
-                    : "text-[#64748B] hover:text-[#172B4D]"
-                }`}
-              >
-                Jumlah Emiten
-              </button>
-              <button
-                type="button"
-                onClick={() => setHeatmapMetric("coverage")}
-                aria-pressed={heatmapMetric === "coverage"}
-                className={`rounded px-2 py-1 font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] ${
-                  heatmapMetric === "coverage"
-                    ? "bg-[#EEF4FB] text-[#172B4D]"
-                    : "text-[#64748B] hover:text-[#172B4D]"
-                }`}
-              >
-                Coverage Industri
-              </button>
-            </div>
-          )}
-
-          <div
-            role="group"
-            aria-label="Pilihan tampilan tile sektor"
-            className="inline-flex items-center rounded-md border border-[#CBD5E1] bg-white p-0.5 shadow-xs"
+        <div
+          role="group"
+          aria-label="Pilihan tampilan kartu sektor"
+          className="inline-flex items-center rounded-lg border border-[#CBD5E1] bg-white p-0.5 shadow-2xs"
+        >
+          <button
+            type="button"
+            onClick={() => handleModeChange("cards")}
+            aria-pressed={displayMode === "cards"}
+            data-testid="sector-view-cards"
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] focus-visible:ring-offset-1 ${
+              displayMode === "cards"
+                ? "bg-[#172B4D] text-white shadow-2xs"
+                : "text-[#475569] hover:bg-[#F5F7FA] hover:text-[#172B4D]"
+            }`}
           >
-            {VIEW_OPTIONS.map((opt) => {
-              const Icon = opt.icon;
-              const isActive = viewMode === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => handleViewChange(opt.id)}
-                  aria-pressed={isActive}
-                  data-testid={`sector-view-${opt.id}`}
-                  className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[11px] font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] focus-visible:ring-offset-1 ${
-                    isActive
-                      ? "bg-[#172B4D] text-white shadow-xs"
-                      : "text-[#475569] hover:bg-[#F5F7FA] hover:text-[#172B4D]"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="hidden sm:inline">{opt.label}</span>
-                  <span className="sm:hidden">{opt.shortLabel}</span>
-                </button>
-              );
-            })}
-          </div>
+            <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Photo Cards</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleModeChange("list")}
+            aria-pressed={displayMode === "list"}
+            data-testid="sector-view-list"
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] focus-visible:ring-offset-1 ${
+              displayMode === "list"
+                ? "bg-[#172B4D] text-white shadow-2xs"
+                : "text-[#475569] hover:bg-[#F5F7FA] hover:text-[#172B4D]"
+            }`}
+          >
+            <List className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Compact List</span>
+          </button>
         </div>
       </div>
 
-      {/* Bar aksi cepat saat ada sektor dipilih */}
-      {selectedSector && (
+      {/* Mode 1: Photo Cards (5-6 desktop besar, 4-5 desktop, 2-3 tablet, 1-2 mobile) */}
+      {displayMode === "cards" && (
         <div
-          role="status"
-          aria-live="polite"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#3973B9]/40 bg-[#EEF4FB] px-3.5 py-2 text-[12px] text-[#172B4D]"
+          data-testid="sector-grid-cards"
+          className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
         >
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="inline-flex items-center gap-1.5 font-semibold">
-              <span className="rounded bg-[#172B4D] px-1.5 py-0.5 font-mono text-[10px] text-white">
-                {selectedSector.code}
-              </span>
-              <span>{selectedSector.name}</span>
-            </span>
-            <span className="text-[#475569] tabular-nums">
-              {formatTileInteger(selectedSector.issuerCount)} emiten (
-              {formatTilePct(selectedSector.issuerSharePct)} share) · Industri{" "}
-              {formatTileInteger(selectedSector.representedIndustries)}/
-              {formatTileInteger(selectedSector.totalIndustries)} (
-              {formatTilePct(selectedSector.industryCoveragePct)} coverage)
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link
-              href={`/sectors/${selectedSector.code}`}
-              className="inline-flex items-center gap-1 rounded bg-[#172B4D] px-2.5 py-1 text-[11px] font-medium text-white transition-colors duration-150 hover:bg-[#294765] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
-            >
-              <span>Buka Detail Sektor</span>
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-            <button
-              type="button"
-              onClick={() => setSelectedCode(null)}
-              aria-label="Batalkan pilihan sektor"
-              className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-medium text-[#475569] hover:bg-[#F5F7FA] hover:text-[#172B4D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
-            >
-              <X className="h-3 w-3" aria-hidden="true" />
-              <span>Reset</span>
-            </button>
-          </div>
-        </div>
-      )}
+          {summary.items.map((sector) => {
+            const cover = covers[sector.code] ?? null;
+            const showPhoto = Boolean(cover?.coverUrl && !failedCoverUrls[cover.coverUrl]);
+            const palette = getSectorPlaceholderPalette(sector.code);
+            const shareWidth =
+              sector.issuerSharePct !== null
+                ? Math.min(100, Math.max(3, sector.issuerSharePct))
+                : 0;
 
-      {/* A. Premium Cards */}
-      {viewMode === "premium" && (
-        <div
-          data-testid="sector-grid-premium"
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]"
-        >
-          {summary.items.map((sector) => (
-            <PremiumSectorCard
-              key={sector.code}
-              sector={sector}
-              totalMappedIssuers={summary.totalMappedIssuers}
-              isSelected={selectedCode === sector.code}
-              onSelect={() => handleTileToggle(sector.code)}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* B. Compact View */}
-      {viewMode === "compact" && (
-        <div
-          data-testid="sector-grid-compact"
-          className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(230px,1fr))]"
-        >
-          {summary.items.map((sector) => (
-            <CompactSectorTile
-              key={sector.code}
-              sector={sector}
-              isSelected={selectedCode === sector.code}
-              onSelect={() => handleTileToggle(sector.code)}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* C. Heatmap View */}
-      {viewMode === "heatmap" && (
-        <div className="space-y-2.5">
-          {/* Legenda warna Heatmap */}
-          <div
-            aria-label="Legenda intensitas warna heatmap"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#E2E8F0] bg-white px-3 py-2 text-[11px] text-[#475569]"
-          >
-            <span className="font-medium text-[#172B4D]">
-              Legenda Intensitas (
-              {heatmapMetric === "issuers" ? "Jumlah Emiten" : "Coverage Industri %"}):
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] text-[#64748B]">Rendah</span>
-              <div className="flex items-center gap-1" aria-hidden="true">
-                {HEATMAP_LEGEND_STEPS.map((step) => (
-                  <span
-                    key={step.level}
-                    title={step.label}
-                    className={`h-3 w-6 rounded-xs border ${step.bgClass} ${step.borderClass}`}
-                  />
-                ))}
-              </div>
-              <span className="text-[10px] text-[#64748B]">
-                Tinggi (
-                {heatmapMetric === "issuers"
-                  ? `${formatTileInteger(summary.maxIssuers)} emiten`
-                  : formatTilePct(summary.maxIndustryCoveragePct)}
-                )
-              </span>
-              <span className="ml-1 inline-flex items-center gap-1 border-l border-[#E2E8F0] pl-2 text-[10px] text-[#64748B]">
-                <span
-                  className={`inline-block h-3 w-3 rounded-xs border ${HEATMAP_NA_STYLE.bgClass} ${HEATMAP_NA_STYLE.borderClass}`}
-                  aria-hidden="true"
-                />
-                N/A
-              </span>
-            </div>
-          </div>
-
-          <div
-            data-testid="sector-grid-heatmap"
-            className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(195px,1fr))]"
-          >
-            {summary.items.map((sector, idx) => (
-              <HeatmapSectorTile
+            return (
+              <article
                 key={sector.code}
-                sector={sector}
-                tileIndex={idx}
-                metricMode={heatmapMetric}
-                maxValue={
-                  heatmapMetric === "issuers"
-                    ? summary.maxIssuers
-                    : summary.maxIndustryCoveragePct
-                }
-                isSelected={selectedCode === sector.code}
-                isTooltipVisible={activeTooltipCode === sector.code}
-                onTooltipChange={(open) =>
-                  setActiveTooltipCode(open ? sector.code : null)
-                }
-                onSelect={() => handleTileToggle(sector.code)}
-              />
-            ))}
-          </div>
+                className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[11px] border border-[#D8E2EE] bg-white shadow-2xs transition-all duration-150 hover:border-[#3973B9] hover:shadow-md focus-within:border-[#3973B9] focus-within:ring-2 focus-within:ring-[#3973B9]/30 motion-reduce:transition-none"
+              >
+                <Link
+                  href={`/sectors/${sector.code}`}
+                  aria-label={`Buka detail sektor ${sector.code} ${sector.name}`}
+                  className="flex h-full flex-col focus:outline-none"
+                >
+                  {/* Cover Photo 92px */}
+                  <div
+                    className="relative h-[86px] w-full shrink-0 overflow-hidden sm:h-[94px]"
+                    style={{
+                      background: `linear-gradient(135deg, ${palette.from}, ${palette.to})`,
+                    }}
+                  >
+                    {showPhoto && cover ? (
+                      <img
+                        src={cover.coverUrl}
+                        alt={cover.altText || `Cover foto sektor ${sector.name}`}
+                        loading="lazy"
+                        decoding="async"
+                        onError={() => markImageFailed(cover.coverUrl)}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                        style={{ objectPosition: focalPointToObjectPosition(cover.focalPoint) }}
+                      />
+                    ) : (
+                      <SectorCoverPlaceholderSvg code={sector.code} />
+                    )}
+
+                    {/* Contrast scrim */}
+                    <div
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/20 via-transparent to-slate-950/50"
+                      aria-hidden="true"
+                    />
+
+                    {/* Top overlay: Badge GICS + Arrow */}
+                    <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-1">
+                      <span className="inline-flex items-center rounded-md border border-white/25 bg-[#0F172A]/75 px-1.5 py-0.5 font-mono text-[10.5px] font-bold text-white backdrop-blur-[2px]">
+                        {sector.code}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-white/90 text-[#172B4D] shadow-2xs transition-colors duration-150 group-hover:bg-[#3973B9] group-hover:text-white motion-reduce:transition-none"
+                      >
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Card Body */}
+                  <div className="flex flex-1 flex-col justify-between p-3 sm:p-3.5">
+                    <h2 className="break-words text-[12.5px] font-semibold leading-snug text-[#172B4D] transition-colors duration-150 group-hover:text-[#3973B9] motion-reduce:transition-none sm:text-[13px]">
+                      {sector.name}
+                    </h2>
+
+                    <div className="mt-2.5">
+                      {/* Jumlah emiten sejajar persentase distribusi */}
+                      <div className="flex items-baseline justify-between gap-1.5 tabular-nums">
+                        <span className="text-[14px] font-bold leading-none text-[#17202D] sm:text-[15px]">
+                          {formatTileInteger(sector.issuerCount)}{" "}
+                          <span className="text-[10.5px] font-normal text-[#64748B]">emiten</span>
+                        </span>
+                        <span className="text-[11.5px] font-semibold text-[#3973B9]">
+                          {formatTilePct(sector.issuerSharePct)}
+                        </span>
+                      </div>
+
+                      {/* Progress bar tipis proporsi sektor */}
+                      <div
+                        className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]"
+                        role="progressbar"
+                        aria-label={`Distribusi emiten sektor ${sector.name}`}
+                        aria-valuenow={
+                          sector.issuerSharePct !== null
+                            ? Math.round(sector.issuerSharePct)
+                            : undefined
+                        }
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                      >
+                        <div
+                          className="h-full rounded-full bg-[#3973B9] transition-all duration-200 motion-reduce:transition-none"
+                          style={{ width: `${shareWidth}%` }}
+                        />
+                      </div>
+
+                      {/* Footer: Industri rep/total & Coverage dalam satu baris */}
+                      <div className="mt-2.5 flex items-center justify-between gap-1 border-t border-[#F1F5F9] pt-2 text-[10px] text-[#64748B] tabular-nums sm:text-[10.5px]">
+                        <span className="truncate">
+                          {formatTileInteger(sector.representedIndustries)}/
+                          {formatTileInteger(sector.totalIndustries)} industri
+                        </span>
+                        <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#172B4D]">
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${getCoverageDotClass(
+                              sector.industryCoveragePct
+                            )}`}
+                            aria-hidden="true"
+                          />
+                          {sector.industryCoveragePct !== null
+                            ? `${Math.round(sector.industryCoveragePct)}% cover`
+                            : "N/A"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </Link>
+
+                {/* Admin-only Edit Foto trigger positioned cleanly on cover photo */}
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setEditingSector(sector)}
+                    data-testid={`edit-cover-${sector.code}`}
+                    aria-label={`Edit cover foto sektor ${sector.name}`}
+                    className="absolute top-[56px] right-2 z-10 inline-flex items-center gap-1 rounded border border-white/25 bg-[#172B4D]/90 px-2 py-0.5 text-[10px] font-medium text-white shadow-xs transition-colors hover:bg-[#3973B9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:top-[64px]"
+                  >
+                    <Camera className="h-3 w-3" aria-hidden="true" />
+                    <span>Edit Foto</span>
+                  </button>
+                )}
+              </article>
+            );
+          })}
         </div>
+      )}
+
+      {/* Mode 2: Compact List (thumbnail 44x44px + 1 baris informatif) */}
+      {displayMode === "list" && (
+        <div data-testid="sector-grid-list" className="space-y-2">
+          {summary.items.map((sector) => {
+            const cover = covers[sector.code] ?? null;
+            const showPhoto = Boolean(cover?.coverUrl && !failedCoverUrls[cover.coverUrl]);
+            const palette = getSectorPlaceholderPalette(sector.code);
+            const shareWidth =
+              sector.issuerSharePct !== null
+                ? Math.min(100, Math.max(3, sector.issuerSharePct))
+                : 0;
+
+            return (
+              <div
+                key={sector.code}
+                className="group flex items-center gap-2.5 rounded-[10px] border border-[#D8E2EE] bg-white px-3 py-2 transition-all duration-150 hover:border-[#3973B9] hover:shadow-xs focus-within:border-[#3973B9] focus-within:ring-2 focus-within:ring-[#3973B9]/30 motion-reduce:transition-none"
+              >
+                <Link
+                  href={`/sectors/${sector.code}`}
+                  aria-label={`Buka detail sektor ${sector.code} ${sector.name}`}
+                  className="flex min-w-0 flex-1 items-center gap-3 focus:outline-none"
+                >
+                  {/* Thumbnail 44x44 px */}
+                  <div
+                    className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-[#CBD5E1]"
+                    style={{
+                      background: `linear-gradient(135deg, ${palette.from}, ${palette.to})`,
+                    }}
+                  >
+                    {showPhoto && cover ? (
+                      <img
+                        src={cover.coverUrl}
+                        alt={cover.altText || `Thumbnail sektor ${sector.name}`}
+                        loading="lazy"
+                        decoding="async"
+                        onError={() => markImageFailed(cover.coverUrl)}
+                        className="h-full w-full object-cover"
+                        style={{ objectPosition: focalPointToObjectPosition(cover.focalPoint) }}
+                      />
+                    ) : (
+                      <SectorCoverPlaceholderSvg code={sector.code} compact />
+                    )}
+                  </div>
+
+                  {/* Sector Name + Code + Thin Share Bar */}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex shrink-0 rounded bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#3973B9]">
+                        {sector.code}
+                      </span>
+                      <span className="break-words text-[12.5px] font-semibold text-[#172B4D] group-hover:text-[#3973B9] sm:text-[13px]">
+                        {sector.name}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <div className="h-1.5 w-full max-w-[160px] overflow-hidden rounded-full bg-[#E2E8F0]">
+                        <div
+                          className="h-full rounded-full bg-[#3973B9]"
+                          style={{ width: `${shareWidth}%` }}
+                        />
+                      </div>
+                      <span className="text-[10.5px] text-[#64748B] tabular-nums sm:hidden">
+                        {formatTileInteger(sector.issuerCount)} ({formatTilePct(sector.issuerSharePct)})
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Issuers + Share (Desktop/Tablet) */}
+                  <div className="hidden shrink-0 text-right tabular-nums sm:block sm:min-w-[92px]">
+                    <div className="text-[13px] font-bold text-[#17202D]">
+                      {formatTileInteger(sector.issuerCount)}{" "}
+                      <span className="text-[10.5px] font-normal text-[#64748B]">emiten</span>
+                    </div>
+                    <div className="text-[10.5px] font-semibold text-[#3973B9]">
+                      {formatTilePct(sector.issuerSharePct)} share
+                    </div>
+                  </div>
+
+                  {/* Industry Coverage */}
+                  <div className="hidden shrink-0 text-right text-[11px] text-[#64748B] tabular-nums md:block md:min-w-[108px]">
+                    <div>
+                      {formatTileInteger(sector.representedIndustries)}/
+                      {formatTileInteger(sector.totalIndustries)} industri
+                    </div>
+                    <div className="inline-flex items-center gap-1 font-semibold text-[#172B4D]">
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${getCoverageDotClass(
+                          sector.industryCoveragePct
+                        )}`}
+                        aria-hidden="true"
+                      />
+                      {sector.industryCoveragePct !== null
+                        ? `${Math.round(sector.industryCoveragePct)}% cover`
+                        : "N/A"}
+                    </div>
+                  </div>
+
+                  <ArrowUpRight
+                    className="h-4 w-4 shrink-0 text-[#64748B] transition-colors group-hover:text-[#3973B9]"
+                    aria-hidden="true"
+                  />
+                </Link>
+
+                {/* Admin-only Edit Foto button */}
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setEditingSector(sector)}
+                    data-testid={`edit-cover-${sector.code}`}
+                    aria-label={`Edit cover foto sektor ${sector.name}`}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#CBD5E1] bg-[#F8FAFC] px-2 py-1 text-[10.5px] font-medium text-[#475569] hover:border-[#3973B9] hover:bg-[#EEF4FB] hover:text-[#172B4D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
+                  >
+                    <Camera className="h-3 w-3" aria-hidden="true" />
+                    <span className="hidden sm:inline">Foto</span>
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Admin Cover Photo Modal */}
+      {isAdmin && editingSector && (
+        <SectorCoverAdminModal
+          sector={editingSector}
+          currentCover={covers[editingSector.code] ?? null}
+          onClose={() => setEditingSector(null)}
+          onSaved={(meta) => {
+            setCovers((prev) => ({ ...prev, [meta.sectorCode]: meta }));
+            setFailedCoverUrls((prev) => {
+              const next = { ...prev };
+              delete next[meta.coverUrl];
+              return next;
+            });
+          }}
+          onDeleted={(sectorCode) => {
+            setCovers((prev) => {
+              const next = { ...prev };
+              delete next[sectorCode];
+              return next;
+            });
+          }}
+        />
       )}
     </section>
   );
 }
 
-interface TileCardProps {
-  sector: SectorTileMetricItem;
-  isSelected: boolean;
-  onSelect: () => void;
-}
-
-function PremiumSectorCard({
-  sector,
-  totalMappedIssuers,
-  isSelected,
-  onSelect,
-}: TileCardProps & { totalMappedIssuers: number }) {
-  const shareWidth =
-    sector.issuerSharePct !== null ? Math.min(100, Math.max(2, sector.issuerSharePct)) : 0;
-
-  return (
-    <article
-      className={`group relative flex h-full min-w-0 flex-col justify-between rounded-lg border bg-white p-4 transition-all duration-150 motion-reduce:transition-none ${
-        isSelected
-          ? "border-[#3973B9] ring-2 ring-[#3973B9]/30 shadow-sm"
-          : "border-[#CBD5E1] hover:border-[#3973B9] hover:shadow-md"
-      }`}
-    >
-      {/* Tombol pilih sektor membungkus area utama */}
-      <button
-        type="button"
-        onClick={onSelect}
-        aria-pressed={isSelected}
-        aria-label={`Pilih sektor ${sector.code} ${sector.name}, ${formatTileInteger(sector.issuerCount)} emiten`}
-        className="flex flex-1 flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] focus-visible:ring-offset-2 rounded"
-      >
-        {/* Header: Badge GICS + Nama Sektor */}
-        <div className="flex w-full items-start justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-              <span className="inline-flex shrink-0 items-center rounded border border-[#CBD5E1] bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#3973B9]">
-                {sector.code}
-              </span>
-              {isSelected && (
-                <span className="inline-flex shrink-0 items-center rounded bg-[#3973B9] px-1.5 py-0.5 text-[10px] font-medium text-white">
-                  Dipilih
-                </span>
-              )}
-            </div>
-            <h2 className="mt-1.5 break-words text-[14px] font-semibold leading-snug text-[#172B4D] group-hover:text-[#3973B9] transition-colors duration-150 motion-reduce:transition-none">
-              {sector.name}
-            </h2>
-          </div>
-        </div>
-
-        {/* Angka utama 32–36px */}
-        <div className="mt-3 flex items-baseline gap-1.5">
-          <span className="text-[34px] font-bold leading-none tracking-tight text-[#172B4D] tabular-nums">
-            {formatTileInteger(sector.issuerCount)}
-          </span>
-          <span className="text-[12px] font-medium text-[#64748B]">emiten</span>
-        </div>
-
-        {/* Progress bar proporsi emiten (Share) */}
-        <div className="mt-3 w-full">
-          <div className="flex items-center justify-between gap-2 text-[11px]">
-            <span className="text-[#64748B]">
-              Share emiten
-              {totalMappedIssuers > 0 ? ` (dr ${formatTileInteger(totalMappedIssuers)})` : ""}
-            </span>
-            <span className="font-semibold text-[#17202D] tabular-nums">
-              {formatTilePct(sector.issuerSharePct)}
-            </span>
-          </div>
-          <div
-            className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#E2E8F0]"
-            role="progressbar"
-            aria-label={`Proporsi emiten ${sector.name}`}
-            aria-valuenow={
-              sector.issuerSharePct !== null ? Math.round(sector.issuerSharePct) : undefined
-            }
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <div
-              className="h-full rounded-full bg-[#3973B9] transition-all duration-200 motion-reduce:transition-none"
-              style={{ width: `${shareWidth}%` }}
-            />
-          </div>
-        </div>
-      </button>
-
-      {/* Footer: Industri rep/total & Coverage + Link Detail */}
-      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-[#E2E8F0] pt-2.5 text-[11px]">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[#475569] tabular-nums">
-          <span>
-            Industri:{" "}
-            <strong className="font-semibold text-[#17202D]">
-              {formatTileInteger(sector.representedIndustries)} /{" "}
-              {formatTileInteger(sector.totalIndustries)}
-            </strong>
-          </span>
-          <span className="text-[#CBD5E1]" aria-hidden="true">
-            •
-          </span>
-          <span>
-            Coverage:{" "}
-            <strong className="font-semibold text-[#172B4D]">
-              {formatTilePct(sector.industryCoveragePct)}
-            </strong>
-          </span>
-        </div>
-        <Link
-          href={`/sectors/${sector.code}`}
-          aria-label={`Buka detail sektor ${sector.name}`}
-          className="inline-flex shrink-0 items-center gap-0.5 font-medium text-[#3973B9] hover:text-[#172B4D] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] rounded"
-        >
-          <span>Detail</span>
-          <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-        </Link>
-      </div>
-    </article>
-  );
-}
-
-function CompactSectorTile({ sector, isSelected, onSelect }: TileCardProps) {
-  const shareWidth =
-    sector.issuerSharePct !== null ? Math.min(100, Math.max(2, sector.issuerSharePct)) : 0;
-
-  return (
-    <article
-      className={`group flex h-full min-w-0 flex-col justify-between rounded-md border bg-white px-3 py-2.5 transition-all duration-150 motion-reduce:transition-none ${
-        isSelected
-          ? "border-[#3973B9] ring-2 ring-[#3973B9]/30 shadow-xs"
-          : "border-[#CBD5E1] hover:border-[#3973B9] hover:shadow-xs"
-      }`}
-    >
-      <button
-        type="button"
-        onClick={onSelect}
-        aria-pressed={isSelected}
-        aria-label={`Pilih sektor ${sector.code} ${sector.name}`}
-        className="flex flex-1 flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] focus-visible:ring-offset-1 rounded"
-      >
-        {/* Baris 1: Kode GICS + Nama Sektor */}
-        <div className="flex w-full items-start gap-1.5">
-          <span className="mt-0.5 inline-flex shrink-0 rounded bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#3973B9]">
-            {sector.code}
-          </span>
-          <h2 className="min-w-0 flex-1 break-words text-[12px] font-semibold leading-snug text-[#172B4D] group-hover:text-[#3973B9]">
-            {sector.name}
-          </h2>
-        </div>
-
-        {/* Baris 2: Jumlah emiten & persentase sejajar */}
-        <div className="mt-2 flex w-full items-baseline justify-between gap-2 tabular-nums">
-          <span className="text-[16px] font-bold leading-none text-[#172B4D]">
-            {formatTileInteger(sector.issuerCount)}{" "}
-            <span className="text-[11px] font-normal text-[#64748B]">emiten</span>
-          </span>
-          <span className="text-[11px] font-semibold text-[#3973B9]">
-            {formatTilePct(sector.issuerSharePct)}
-          </span>
-        </div>
-
-        {/* Progress bar tipis */}
-        <div
-          className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]"
-          role="progressbar"
-          aria-label={`Proporsi emiten ${sector.name}`}
-          aria-valuenow={
-            sector.issuerSharePct !== null ? Math.round(sector.issuerSharePct) : undefined
-          }
-          aria-valuemin={0}
-          aria-valuemax={100}
-        >
-          <div
-            className="h-full rounded-full bg-[#3973B9] transition-all duration-200 motion-reduce:transition-none"
-            style={{ width: `${shareWidth}%` }}
-          />
-        </div>
-      </button>
-
-      {/* Baris 3: Coverage dalam satu baris + Link */}
-      <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#F1F5F9] pt-1.5 text-[10.5px] text-[#64748B] tabular-nums">
-        <span className="min-w-0 truncate">
-          Ind {formatTileInteger(sector.representedIndustries)}/
-          {formatTileInteger(sector.totalIndustries)} · Cov{" "}
-          <strong className="font-semibold text-[#17202D]">
-            {formatTilePct(sector.industryCoveragePct)}
-          </strong>
-        </span>
-        <Link
-          href={`/sectors/${sector.code}`}
-          aria-label={`Buka detail sektor ${sector.name}`}
-          className="shrink-0 font-medium text-[#3973B9] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] rounded"
-        >
-          Buka →
-        </Link>
-      </div>
-    </article>
-  );
-}
-
-function HeatmapSectorTile({
-  sector,
-  tileIndex,
-  metricMode,
-  maxValue,
-  isSelected,
-  isTooltipVisible,
-  onTooltipChange,
-  onSelect,
-}: TileCardProps & {
-  tileIndex: number;
-  metricMode: HeatmapMetricMode;
-  maxValue: number;
-  isTooltipVisible: boolean;
-  onTooltipChange: (open: boolean) => void;
+function SectorCoverPlaceholderSvg({
+  code,
+  compact = false,
+}: {
+  code: string;
+  compact?: boolean;
 }) {
-  const metricValue =
-    metricMode === "issuers" ? sector.issuerCount : sector.industryCoveragePct;
-  const visual = getHeatmapVisualStyle(metricValue, maxValue);
-
   return (
-    <div
-      className="relative"
-      onMouseEnter={() => onTooltipChange(true)}
-      onMouseLeave={() => onTooltipChange(false)}
+    <svg
+      viewBox="0 0 320 110"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+      className="h-full w-full"
     >
-      <article
-        className={`flex h-full min-w-0 flex-col justify-between rounded-md border p-3 transition-all duration-150 motion-reduce:transition-none ${visual.bgClass} ${visual.borderClass} ${visual.textClass} ${
-          isSelected
-            ? "ring-2 ring-[#172B4D] ring-offset-2 shadow-md"
-            : "hover:brightness-[0.97] hover:shadow-sm"
-        }`}
-      >
-        <button
-          type="button"
-          onClick={onSelect}
-          onFocus={() => onTooltipChange(true)}
-          onBlur={() => onTooltipChange(false)}
-          aria-pressed={isSelected}
-          aria-describedby={isTooltipVisible ? `heatmap-tip-${sector.code}` : undefined}
-          className="flex flex-1 flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] focus-visible:ring-offset-1 rounded"
+      <defs>
+        <pattern
+          id={`grid-${code}-${compact ? "c" : "f"}`}
+          width="20"
+          height="20"
+          patternUnits="userSpaceOnUse"
         >
-          <div className="flex w-full items-start justify-between gap-1.5">
-            <span
-              className={`inline-flex shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${visual.badgeClass}`}
-            >
-              {sector.code}
-            </span>
-            {isSelected && (
-              <span className="rounded bg-white/90 px-1.5 py-0.5 text-[9.5px] font-semibold text-[#172B4D]">
-                Dipilih
-              </span>
-            )}
-          </div>
-
-          <h2 className="mt-1.5 break-words text-[12.5px] font-semibold leading-snug">
-            {sector.name}
-          </h2>
-
-          <div className="mt-2.5 flex items-baseline gap-1 tabular-nums">
-            <span className="text-[24px] font-bold leading-none">
-              {metricMode === "issuers"
-                ? formatTileInteger(sector.issuerCount)
-                : formatTilePct(sector.industryCoveragePct)}
-            </span>
-            <span className={`text-[11px] font-medium ${visual.mutedTextClass}`}>
-              {metricMode === "issuers" ? "emiten" : "cov."}
-            </span>
-          </div>
-
-          <p className={`mt-1 text-[10.5px] tabular-nums ${visual.mutedTextClass}`}>
-            {metricMode === "issuers"
-              ? `Share ${formatTilePct(sector.issuerSharePct)} · Ind ${formatTileInteger(
-                  sector.representedIndustries
-                )}/${formatTileInteger(sector.totalIndustries)}`
-              : `${formatTileInteger(sector.issuerCount)} emiten · Ind ${formatTileInteger(
-                  sector.representedIndustries
-                )}/${formatTileInteger(sector.totalIndustries)}`}
-          </p>
-        </button>
-
-        <div className="mt-2 flex items-center justify-end border-t border-current/15 pt-1.5">
-          <Link
-            href={`/sectors/${sector.code}`}
-            aria-label={`Buka detail sektor ${sector.name}`}
-            className="inline-flex items-center gap-0.5 text-[10.5px] font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded"
-          >
-            <span>Detail</span>
-            <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-          </Link>
-        </div>
-      </article>
-
-      {/* Accessible Tooltip Rincian Sektor (only mounted when active to prevent mobile overflow) */}
-      {isTooltipVisible && (
-        <div
-          id={`heatmap-tip-${sector.code}`}
-          role="tooltip"
-          className={`pointer-events-none absolute bottom-full z-50 mb-2 w-56 max-w-[calc(100vw-2rem)] rounded-md border border-[#172B4D] bg-[#0F1E38] p-2.5 text-[11px] text-white shadow-xl sm:left-1/2 sm:right-auto sm:-translate-x-1/2 ${
-            tileIndex % 2 === 1 ? "right-0" : "left-0"
-          }`}
-        >
-          <div className="font-semibold">
-            {sector.code} · {sector.name}
-          </div>
-          <dl className="mt-1.5 space-y-0.5 text-[10.5px] text-slate-200 tabular-nums">
-            <div className="flex justify-between gap-2">
-              <dt className="text-slate-400">Emiten Terpetakan:</dt>
-              <dd className="font-semibold text-white">
-                {formatTileInteger(sector.issuerCount)} ({formatTilePct(sector.issuerSharePct)})
-              </dd>
-            </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-slate-400">Industri (Rep/Total):</dt>
-              <dd className="font-medium text-white">
-                {formatTileInteger(sector.representedIndustries)} /{" "}
-                {formatTileInteger(sector.totalIndustries)} (
-                {formatTilePct(sector.industryCoveragePct)})
-              </dd>
-            </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-slate-400">Sub-Industri:</dt>
-              <dd className="font-medium text-white">
-                {formatTileInteger(sector.representedSubIndustries)} /{" "}
-                {formatTileInteger(sector.totalSubIndustries)} (
-                {formatTilePct(sector.subIndustryCoveragePct)})
-              </dd>
-            </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-slate-400">Confidence (Med/Low):</dt>
-              <dd className="font-medium text-white">
-                {formatTileInteger(sector.mediumConfidenceCount)} /{" "}
-                {formatTileInteger(sector.lowConfidenceCount)}
-              </dd>
-            </div>
-          </dl>
-        </div>
-      )}
-    </div>
+          <path
+            d="M 20 0 L 0 0 0 20"
+            fill="none"
+            stroke="rgba(255,255,255,0.08)"
+            strokeWidth="1"
+          />
+        </pattern>
+      </defs>
+      <rect width="320" height="110" fill={`url(#grid-${code}-${compact ? "c" : "f"})`} />
+      <circle cx="272" cy="22" r="46" fill="rgba(255,255,255,0.08)" />
+      <path
+        d="M0 90 L55 58 L108 76 L166 42 L228 66 L278 34 L320 56 L320 110 L0 110 Z"
+        fill="rgba(15,23,42,0.28)"
+      />
+    </svg>
   );
 }

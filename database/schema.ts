@@ -1081,3 +1081,14 @@ export const financialAccountMappings = sqliteTable("financial_account_mappings"
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
+
+export const sectorCoverPhotos = sqliteTable("sector_cover_photos", {
+  sectorCode: text("sector_code").primaryKey(),
+  r2Key: text("r2_key").notNull(),
+  mimeType: text("mime_type").notNull(),
+  byteSize: integer("byte_size").notNull(),
+  altText: text("alt_text").notNull().default(""),
+  focalPoint: text("focal_point").notNull().default("center"),
+  updatedBy: text("updated_by"),
+  updatedAt: text("updated_at").notNull(),
+});
