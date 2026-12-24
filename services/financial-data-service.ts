@@ -13,6 +13,7 @@ import {
 import { getArchetypeMetricPolicy } from "@/lib/archetypes";
 import {
   computeFinancialRatiosForPeriod,
+  computeMultiPeriodRatioMatrix,
   computeTtmFromQuarters,
   formatAccountingValue,
   SCALE_CONFIGS,
@@ -20,6 +21,13 @@ import {
   type DisplayScale,
   type PeriodMetricSnapshot,
 } from "@/lib/financial-engine";
+import {
+  evaluateRatioRegistry,
+  formatRatioDisplayValue,
+  RATIO_REGISTRY,
+  type MarketDataContext,
+  type PeriodMetaContext,
+} from "@/lib/ratio-registry";
 import {
   normalizeAccountLabel,
   parseAndStageFinancialReports,
@@ -102,23 +110,21 @@ export async function listAccountDictionary(): Promise<DictionaryAccountRow[]> {
   return res.results ?? [];
 }
 
-export async function getCompanyFinancialWorkstationData(
-  tickerRaw: string,
-  options: {
-    frequency?: "annual" | "quarterly" | "ttm" | "ytd";
-    view?: "reported" | "standardized";
-    currency?: "reported" | "IDR" | "USD";
-    limit?: number;
-  } = {}
-): Promise<CompanyFinancialWorkstationPayload | null> {
-  const ticker = tickerRaw.trim().toUpperCase();
-  const requestedFrequency = options.frequency ?? "quarterly";
-  const requestedView = options.view ?? "standardized";
-  const requestedCurrency = options.currency ?? "reported";
-  const limit = options.limit ?? 12;
-
+async function resolveCompanyByTicker(tickerRaw: string): Promise<{
+  id: string;
+  primaryTicker: string;
+  officialName: string;
+  reportingCurrency: string;
+} | null> {
+  let decoded = tickerRaw;
+  try {
+    decoded = decodeURIComponent(tickerRaw);
+  } catch {
+    decoded = tickerRaw;
+  }
+  const ticker = decoded.trim().toUpperCase();
   const db = getDb();
-  const [company] = await db
+  const [direct] = await db
     .select({
       id: companies.id,
       primaryTicker: companies.primaryTicker,
@@ -128,10 +134,46 @@ export async function getCompanyFinancialWorkstationData(
     .from(companies)
     .where(eq(companies.primaryTicker, ticker))
     .limit(1);
+  if (direct) return direct;
 
+  // Multi-exchange fallback via company_listings (e.g., NSE:RELIANCE, NASDAQ:AAPL, or bare symbol)
+  try {
+    const listing = await env.DB.prepare(
+      `SELECT c.id, c.primary_ticker AS primaryTicker, c.official_name AS officialName, c.reporting_currency AS reportingCurrency
+       FROM company_listings cl
+       JOIN companies c ON c.id = cl.company_id
+       WHERE UPPER(cl.exchange_code || ':' || cl.symbol) = ?
+          OR UPPER(cl.symbol) = ?
+       LIMIT 1`
+    )
+      .bind(ticker, ticker)
+      .first<{ id: string; primaryTicker: string; officialName: string; reportingCurrency: string }>();
+    if (listing) return listing;
+  } catch {
+    // Ignore if company_listings is not yet migrated in an isolated DB
+  }
+  return null;
+}
+
+export async function getCompanyFinancialWorkstationData(
+  tickerRaw: string,
+  options: {
+    frequency?: "annual" | "quarterly" | "ttm" | "ytd";
+    view?: "reported" | "standardized";
+    currency?: "reported" | "IDR" | "USD";
+    limit?: number;
+  } = {}
+): Promise<CompanyFinancialWorkstationPayload | null> {
+  const requestedFrequency = options.frequency ?? "quarterly";
+  const requestedView = options.view ?? "standardized";
+  const requestedCurrency = options.currency ?? "reported";
+  const limit = options.limit ?? 12;
+
+  const db = getDb();
+  const company = await resolveCompanyByTicker(tickerRaw);
   if (!company) return null;
 
-  const [snapshotRows, allPeriodsRes, versionsRes, dict, fxRes] = await Promise.all([
+  const [snapshotRows, allPeriodsRes, versionsRes, dict, fxRes, mcapRes] = await Promise.all([
     db
       .select({
         sectorCode: companyLatestSnapshots.sectorCode,
@@ -199,6 +241,24 @@ export async function getCompanyFinancialWorkstationData(
        ORDER BY rate_date DESC
        LIMIT 1`
     ).all<{ rateValue: number; rateDate: string }>(),
+    env.DB.prepare(
+      `SELECT
+        as_of_date AS asOfDate,
+        close_price_idr AS closePriceIdr,
+        shares_outstanding AS sharesOutstanding,
+        market_cap_idr_bn AS marketCapIdrBn
+       FROM market_capitalization
+       WHERE company_id = ?
+       ORDER BY as_of_date DESC
+       LIMIT 1`
+    )
+      .bind(company.id)
+      .all<{
+        asOfDate: string;
+        closePriceIdr: number | null;
+        sharesOutstanding: number | null;
+        marketCapIdrBn: number | null;
+      }>(),
   ]);
 
   const archetype = snapshotRows[0]?.accountingArchetype ?? "non_financial";
@@ -441,15 +501,75 @@ export async function getCompanyFinancialWorkstationData(
   const statements = buildStandardStatements();
   const reportedStatements = buildReportedStatements();
 
+  // Build market data & currency alignment context for Valuation ratios
+  const effectiveCurrency =
+    requestedCurrency !== "reported" && fxMultiplier !== 1
+      ? requestedCurrency
+      : company.reportingCurrency;
+  const latestMcapRow = mcapRes.results?.[0] ?? null;
+  const latestMarketData: MarketDataContext | null =
+    latestMcapRow && latestMcapRow.marketCapIdrBn !== null
+      ? {
+          marketCapBase: latestMcapRow.marketCapIdrBn * 1_000_000_000,
+          closePrice: latestMcapRow.closePriceIdr,
+          sharesOutstanding: latestMcapRow.sharesOutstanding,
+          marketCurrencyCode: "IDR",
+          asOfDate: latestMcapRow.asOfDate,
+        }
+      : null;
+  const fxRateToMarketCurrency =
+    effectiveCurrency === "IDR"
+      ? 1
+      : effectiveCurrency === "USD" && latestFx
+        ? latestFx
+        : null;
+
+  const toPeriodContext = (p: WorkstationPeriodCol): PeriodMetaContext => ({
+    periodId: p.id,
+    label: p.label,
+    reportingFrequency: p.reportingFrequency,
+    periodBasis: p.periodBasis,
+    fiscalYear: p.fiscalYear,
+    fiscalQuarter: p.fiscalQuarter,
+    currencyCode: effectiveCurrency,
+    unitScale: p.unitScale,
+  });
+
+  // Compute full multi-period LK-aligned ratio matrix across ALL visiblePeriods
+  const visiblePeriodContexts = visiblePeriods.map(toPeriodContext);
+  const ratioMatrix = computeMultiPeriodRatioMatrix({
+    archetype,
+    periodsDesc: visiblePeriodContexts,
+    metricsByPeriod,
+    latestMarketData,
+    fxRateToMarketCurrency,
+  });
+
   // Compute ratios, DuPont & Quality of Earnings from latest visible period (or latest available period overall)
   const latestCol = visiblePeriods[0] ?? dedupedPeriods[0] ?? null;
   const prevCol = visiblePeriods[1] ?? dedupedPeriods[1] ?? null;
+  const yoyCol = latestCol
+    ? (visiblePeriods.length > 0 ? visiblePeriods : dedupedPeriods).find(
+        (p) =>
+          p.reportingFrequency === latestCol.reportingFrequency &&
+          p.periodBasis === latestCol.periodBasis &&
+          p.fiscalYear === latestCol.fiscalYear - 1 &&
+          (p.fiscalQuarter ?? 0) === (latestCol.fiscalQuarter ?? 0)
+      ) ?? null
+    : null;
   const latestMetrics = latestCol ? metricsByPeriod.get(latestCol.id) ?? {} : {};
   const prevMetrics = prevCol ? metricsByPeriod.get(prevCol.id) ?? {} : {};
+  const yoyMetrics = yoyCol ? metricsByPeriod.get(yoyCol.id) ?? {} : undefined;
   const ratioBundle = computeFinancialRatiosForPeriod({
     archetype,
     current: latestMetrics,
     previous: prevMetrics,
+    yoyPrevious: yoyMetrics,
+    currentPeriod: latestCol ? toPeriodContext(latestCol) : null,
+    previousPeriod: prevCol ? toPeriodContext(prevCol) : null,
+    yoyPeriod: yoyCol ? toPeriodContext(yoyCol) : null,
+    marketData: latestMarketData,
+    fxRateToMarketCurrency,
   });
 
   // Build Valuation auto-prefill inputs from latest available actual period
@@ -500,6 +620,7 @@ export async function getCompanyFinancialWorkstationData(
     },
     statements,
     reportedStatements,
+    ratioMatrix,
     latestRatios: ratioBundle.ratios,
     dupont: ratioBundle.dupont,
     qualityOfEarnings: ratioBundle.qualityOfEarnings,
@@ -752,14 +873,11 @@ export async function commitMultiPeriodFinancialUpload(params: {
   let totalFailedPeriods = 0;
   let totalRowsSaved = 0;
   let totalRatiosComputed = 0;
+  const affectedCompanyIds = new Set<string>();
 
   for (const grp of params.periodGroups) {
     try {
-      const [co] = await db
-        .select({ id: companies.id, primaryTicker: companies.primaryTicker })
-        .from(companies)
-        .where(eq(companies.primaryTicker, grp.ticker.trim().toUpperCase()))
-        .limit(1);
+      const co = await resolveCompanyByTicker(grp.ticker);
 
       if (!co) {
         totalFailedPeriods++;
@@ -830,13 +948,14 @@ export async function commitMultiPeriodFinancialUpload(params: {
         rows: grp.rows,
         actorUserId: params.actorUserId,
         ipAddress: params.ipAddress,
+        skipRecompute: true,
       });
 
+      affectedCompanyIds.add(co.id);
       const status = existing ? "updated" : "inserted";
       if (status === "inserted") totalInsertedPeriods++;
       else totalUpdatedPeriods++;
       totalRowsSaved += res.rowsSaved;
-      totalRatiosComputed += res.computedRatiosCount;
 
       perPeriodResults.push({
         periodKey: grp.periodKey,
@@ -845,7 +964,7 @@ export async function commitMultiPeriodFinancialUpload(params: {
         status,
         versionNo: res.versionNo,
         rowsSaved: res.rowsSaved,
-        computedRatiosCount: res.computedRatiosCount,
+        computedRatiosCount: 0,
       });
     } catch (err) {
       totalFailedPeriods++;
@@ -862,6 +981,17 @@ export async function commitMultiPeriodFinancialUpload(params: {
     }
   }
 
+  // Recompute ALL periods & sync snapshots once per affected company so average balances and YoY growth see the full batch
+  for (const companyId of affectedCompanyIds) {
+    const rec = await recomputeCompanyFinancialRatios(companyId);
+    totalRatiosComputed += rec.ratiosComputed;
+    for (const item of perPeriodResults) {
+      if (item.status === "inserted" || item.status === "updated") {
+        item.computedRatiosCount = rec.ratiosPerPeriod[item.periodLabel] ?? rec.latestPeriodRatiosCount;
+      }
+    }
+  }
+
   return {
     totalPeriods: params.periodGroups.length,
     insertedPeriods: totalInsertedPeriods,
@@ -875,8 +1005,423 @@ export async function commitMultiPeriodFinancialUpload(params: {
 }
 
 /**
+ * Ensures every ratio definition in the central RATIO_REGISTRY exists in metric_dictionary
+ * so new ratios added to the registry persist cleanly into financial_ratios without FK violations.
+ */
+async function ensureRegistryDictionaryRows(): Promise<void> {
+  for (const def of RATIO_REGISTRY) {
+    const category =
+      def.sectionGroup === "banking_kpis"
+        ? "banking_kpi"
+        : def.sectionGroup === "market_valuation"
+          ? "valuation"
+          : "ratio";
+    const defaultUnit =
+      def.valueFormat === "percent" ? "pct" : def.valueFormat === "currency" ? "IDR" : "x";
+    const archetypeScope = def.sectionGroup === "banking_kpis" ? "bank" : "all";
+
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO metric_dictionary
+        (metric_code, metric_name, label_id, category, default_unit, value_format, is_higher_better, formula_definition, description, statement_group, archetype_scope, display_order)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'RATIOS', ?, 900)`
+    )
+      .bind(
+        def.code,
+        def.labelEn,
+        def.labelId,
+        category,
+        defaultUnit,
+        def.valueFormat,
+        def.isHigherBetter === true ? 1 : def.isHigherBetter === false ? 0 : null,
+        def.formulaId,
+        def.descriptionId,
+        archetypeScope
+      )
+      .run();
+  }
+}
+
+/**
+ * Automatically recalculates ALL financial ratios across ALL periods for a company
+ * using the central RATIO_REGISTRY, with validated period compatibility, average balances,
+ * YoY comparisons, and FX-aligned market valuation multiples, then syncs financial_ratios
+ * and company_latest_snapshots so /companies, /compare, /sectors, and /stock-picker stay 100% consistent.
+ */
+export async function recomputeCompanyFinancialRatios(companyId: string): Promise<{
+  companyId: string;
+  periodsProcessed: number;
+  ratiosComputed: number;
+  latestPeriodLabel: string | null;
+  latestPeriodRatiosCount: number;
+  ratiosPerPeriod: Record<string, number>;
+}> {
+  const db = getDb();
+  const [company] = await db
+    .select({
+      id: companies.id,
+      primaryTicker: companies.primaryTicker,
+      reportingCurrency: companies.reportingCurrency,
+    })
+    .from(companies)
+    .where(eq(companies.id, companyId))
+    .limit(1);
+
+  if (!company) {
+    throw new Error(`Company ${companyId} tidak ditemukan untuk recompute rasio.`);
+  }
+
+  await ensureRegistryDictionaryRows();
+
+  const [snapRows, periodsRes, metricsRes, mcapRes, fxRes] = await Promise.all([
+    db
+      .select({ accountingArchetype: companyLatestSnapshots.accountingArchetype })
+      .from(companyLatestSnapshots)
+      .where(eq(companyLatestSnapshots.companyId, companyId))
+      .limit(1),
+    env.DB.prepare(
+      `SELECT
+        id,
+        reporting_frequency AS reportingFrequency,
+        COALESCE(period_basis, reporting_frequency) AS periodBasis,
+        fiscal_year AS fiscalYear,
+        fiscal_quarter AS fiscalQuarter,
+        period_end AS periodEnd,
+        currency_code AS currencyCode,
+        unit_scale AS unitScale,
+        is_restated AS isRestated
+       FROM financial_periods
+       WHERE company_id = ?
+       ORDER BY fiscal_year DESC, COALESCE(fiscal_quarter, 4) DESC, is_restated DESC`
+    )
+      .bind(companyId)
+      .all<{
+        id: string;
+        reportingFrequency: string;
+        periodBasis: string;
+        fiscalYear: number;
+        fiscalQuarter: number | null;
+        periodEnd: string;
+        currencyCode: string;
+        unitScale: string;
+        isRestated: number;
+      }>(),
+    env.DB.prepare(
+      `SELECT
+        fm.period_id AS periodId,
+        fm.metric_code AS metricCode,
+        fm.value,
+        fm.unit
+       FROM financial_metrics fm
+       INNER JOIN (
+         SELECT period_id, metric_code, MAX(version_no) AS max_ver
+         FROM financial_metrics
+         WHERE company_id = ? AND verification_status != 'rejected'
+         GROUP BY period_id, metric_code
+       ) latest ON latest.period_id = fm.period_id
+               AND latest.metric_code = fm.metric_code
+               AND latest.max_ver = fm.version_no
+       WHERE fm.company_id = ? AND fm.verification_status != 'rejected'`
+    )
+      .bind(companyId, companyId)
+      .all<{ periodId: string; metricCode: string; value: number | null; unit: string }>(),
+    env.DB.prepare(
+      `SELECT
+        as_of_date AS asOfDate,
+        close_price_idr AS closePriceIdr,
+        shares_outstanding AS sharesOutstanding,
+        market_cap_idr_bn AS marketCapIdrBn
+       FROM market_capitalization
+       WHERE company_id = ?
+       ORDER BY as_of_date DESC
+       LIMIT 1`
+    )
+      .bind(companyId)
+      .all<{
+        asOfDate: string;
+        closePriceIdr: number | null;
+        sharesOutstanding: number | null;
+        marketCapIdrBn: number | null;
+      }>(),
+    env.DB.prepare(
+      `SELECT rate_value AS rateValue
+       FROM fx_rates
+       WHERE base_currency = 'USD' AND quote_currency = 'IDR'
+       ORDER BY rate_date DESC
+       LIMIT 1`
+    ).all<{ rateValue: number }>(),
+  ]);
+
+  const archetype = snapRows[0]?.accountingArchetype ?? "non_financial";
+  const latestFx = fxRes.results?.[0]?.rateValue ?? null;
+  const latestMcapRow = mcapRes.results?.[0] ?? null;
+  const latestMarketData: MarketDataContext | null =
+    latestMcapRow && latestMcapRow.marketCapIdrBn !== null
+      ? {
+          marketCapBase: latestMcapRow.marketCapIdrBn * 1_000_000_000,
+          closePrice: latestMcapRow.closePriceIdr,
+          sharesOutstanding: latestMcapRow.sharesOutstanding,
+          marketCurrencyCode: "IDR",
+          asOfDate: latestMcapRow.asOfDate,
+        }
+      : null;
+
+  // Deduplicate periods by (reportingFrequency, fiscalYear, fiscalQuarter), keeping highest isRestated
+  const dedupedPeriods: Array<{
+    id: string;
+    label: string;
+    reportingFrequency: string;
+    periodBasis: string;
+    fiscalYear: number;
+    fiscalQuarter: number | null;
+    periodEnd: string;
+    currencyCode: string;
+    unitScale: string;
+  }> = [];
+  const seenPeriodKeys = new Set<string>();
+  for (const p of periodsRes.results ?? []) {
+    const key = `${p.reportingFrequency}|${p.fiscalYear}|${p.fiscalQuarter ?? 0}`;
+    if (seenPeriodKeys.has(key)) continue;
+    seenPeriodKeys.add(key);
+    dedupedPeriods.push({
+      ...p,
+      label: p.fiscalQuarter ? `Q${p.fiscalQuarter} ${p.fiscalYear}` : `FY ${p.fiscalYear}`,
+    });
+  }
+
+  const periodById = new Map(dedupedPeriods.map((p) => [p.id, p]));
+  const metricsByPeriod = new Map<string, Record<string, number | null>>();
+  for (const row of metricsRes.results ?? []) {
+    const p = periodById.get(row.periodId);
+    if (!p) continue;
+    const mult = unitScaleToBaseMultiplier(row.unit || p.unitScale);
+    const val = row.value !== null ? row.value * mult : null;
+    if (!metricsByPeriod.has(row.periodId)) metricsByPeriod.set(row.periodId, {});
+    metricsByPeriod.get(row.periodId)![row.metricCode] = val;
+  }
+
+  // Group periods by (reportingFrequency, periodBasis) so previous & YoY comparisons are strictly aligned
+  const groups = new Map<string, typeof dedupedPeriods>();
+  for (const p of dedupedPeriods) {
+    const gk = `${p.reportingFrequency}|${p.periodBasis}`;
+    const list = groups.get(gk) ?? [];
+    list.push(p);
+    groups.set(gk, list);
+  }
+
+  const now = nowIso();
+  let totalRatiosComputed = 0;
+  const ratiosPerPeriod: Record<string, number> = {};
+  const evaluatedByPeriodId = new Map<string, ReturnType<typeof evaluateRatioRegistry>>();
+
+  for (const groupPeriods of groups.values()) {
+    for (let i = 0; i < groupPeriods.length; i++) {
+      const curr = groupPeriods[i];
+      const prev = groupPeriods[i + 1] ?? null;
+      const yoy =
+        groupPeriods.find(
+          (cand) =>
+            cand.fiscalYear === curr.fiscalYear - 1 &&
+            (cand.fiscalQuarter ?? 0) === (curr.fiscalQuarter ?? 0)
+        ) ?? null;
+
+      const currCtx: PeriodMetaContext = {
+        periodId: curr.id,
+        label: curr.label,
+        reportingFrequency: curr.reportingFrequency,
+        periodBasis: curr.periodBasis,
+        fiscalYear: curr.fiscalYear,
+        fiscalQuarter: curr.fiscalQuarter,
+        currencyCode: curr.currencyCode,
+        unitScale: curr.unitScale,
+      };
+      const prevCtx: PeriodMetaContext | null = prev
+        ? {
+            periodId: prev.id,
+            label: prev.label,
+            reportingFrequency: prev.reportingFrequency,
+            periodBasis: prev.periodBasis,
+            fiscalYear: prev.fiscalYear,
+            fiscalQuarter: prev.fiscalQuarter,
+            currencyCode: prev.currencyCode,
+            unitScale: prev.unitScale,
+          }
+        : null;
+      const yoyCtx: PeriodMetaContext | null = yoy
+        ? {
+            periodId: yoy.id,
+            label: yoy.label,
+            reportingFrequency: yoy.reportingFrequency,
+            periodBasis: yoy.periodBasis,
+            fiscalYear: yoy.fiscalYear,
+            fiscalQuarter: yoy.fiscalQuarter,
+            currencyCode: yoy.currencyCode,
+            unitScale: yoy.unitScale,
+          }
+        : null;
+
+      const fxRateToMarketCurrency =
+        curr.currencyCode === "IDR"
+          ? 1
+          : curr.currencyCode === "USD" && latestFx
+            ? latestFx
+            : null;
+
+      const evaluated = evaluateRatioRegistry({
+        archetype,
+        current: metricsByPeriod.get(curr.id) ?? {},
+        previous: prev ? metricsByPeriod.get(prev.id) ?? {} : undefined,
+        yoyPrevious: yoy ? metricsByPeriod.get(yoy.id) ?? {} : undefined,
+        currentPeriod: currCtx,
+        previousPeriod: prevCtx,
+        yoyPeriod: yoyCtx,
+        marketData: i === 0 ? latestMarketData : null,
+        fxRateToMarketCurrency,
+      });
+
+      evaluatedByPeriodId.set(curr.id, evaluated);
+
+      // Remove stale v1.0.0 ratio rows for this period to avoid mixed-version duplicates
+      await env.DB.prepare(
+        `DELETE FROM financial_ratios WHERE company_id = ? AND period_id = ? AND formula_version != 'v2.0.0'`
+      )
+        .bind(companyId, curr.id)
+        .run();
+
+      let periodAvailCount = 0;
+      for (const r of evaluated) {
+        if (r.status === "suppressed") continue;
+        // Persist percent ratios as decimal fractions (e.g. 0.185 for 18.5%) to stay 100% consistent with /compare and /sectors
+        const dbValue =
+          r.status === "available" && r.value !== null && Number.isFinite(r.value)
+            ? r.valueFormat === "percent"
+              ? Number((r.value / 100).toFixed(6))
+              : r.value
+            : null;
+
+        await env.DB.prepare(
+          `INSERT INTO financial_ratios
+            (company_id, period_id, metric_code, value, normalization_currency, fx_rate_used, balance_basis, formula_version, calc_note, computed_at, calc_status, inputs_json)
+           VALUES (?, ?, ?, ?, ?, ?, ?, 'v2.0.0', ?, ?, ?, ?)
+           ON CONFLICT(company_id, period_id, metric_code, formula_version) DO UPDATE SET
+             value = excluded.value,
+             normalization_currency = excluded.normalization_currency,
+             fx_rate_used = excluded.fx_rate_used,
+             balance_basis = excluded.balance_basis,
+             calc_note = excluded.calc_note,
+             computed_at = excluded.computed_at,
+             calc_status = excluded.calc_status,
+             inputs_json = excluded.inputs_json`
+        )
+          .bind(
+            companyId,
+            curr.id,
+            r.metricCode,
+            dbValue,
+            curr.currencyCode,
+            fxRateToMarketCurrency,
+            r.balanceBasis,
+            r.reason ?? r.formula,
+            now,
+            r.status,
+            JSON.stringify(r.inputs)
+          )
+          .run();
+
+        if (r.status === "available") {
+          periodAvailCount++;
+          totalRatiosComputed++;
+        }
+      }
+      ratiosPerPeriod[curr.label] = periodAvailCount;
+    }
+  }
+
+  // Sync company_latest_snapshots from the newest available period so /companies, /compare, /sectors, /stock-picker stay identical
+  const newestPeriod = dedupedPeriods[0] ?? null;
+  let latestPeriodRatiosCount = 0;
+  if (newestPeriod) {
+    const newestMetrics = metricsByPeriod.get(newestPeriod.id) ?? {};
+    const newestRatios = evaluatedByPeriodId.get(newestPeriod.id) ?? [];
+    latestPeriodRatiosCount = newestRatios.filter((r) => r.status === "available").length;
+    const findRatioVal = (code: string): number | null => {
+      const hit = newestRatios.find((r) => r.metricCode === code);
+      return hit && hit.status === "available" ? hit.value : null;
+    };
+
+    const toIdrMultiplier =
+      newestPeriod.currencyCode === "IDR"
+        ? 1
+        : newestPeriod.currencyCode === "USD" && latestFx
+          ? latestFx
+          : null;
+
+    const toIdrBn = (baseVal: number | null | undefined): number | null => {
+      if (baseVal === null || baseVal === undefined || !Number.isFinite(baseVal) || toIdrMultiplier === null) {
+        return null;
+      }
+      return Number(((baseVal * toIdrMultiplier) / 1_000_000_000).toFixed(2));
+    };
+
+    const revBase = newestMetrics.REV_TOTAL ?? newestMetrics.BANK_NII ?? null;
+    const ebitdaBase = newestMetrics.EBITDA ?? null;
+    const niBase = newestMetrics.NET_INCOME_PARENT ?? newestMetrics.NET_INCOME ?? null;
+
+    await env.DB.prepare(
+      `UPDATE company_latest_snapshots
+       SET has_financials = 1,
+           latest_period_label = ?,
+           latest_period_id = ?,
+           revenue_idr_bn = ?,
+           ebitda_idr_bn = ?,
+           net_income_idr_bn = ?,
+           rev_growth_pct = ?,
+           ebitda_margin_pct = ?,
+           roe_pct = ?,
+           roic_pct = ?,
+           der_x = ?,
+           pe_x = ?,
+           pb_x = ?,
+           ev_ebitda_x = ?,
+           fcf_yield_pct = ?,
+           refreshed_at = ?,
+           updated_at = ?
+       WHERE company_id = ?`
+    )
+      .bind(
+        newestPeriod.label,
+        newestPeriod.id,
+        toIdrBn(revBase),
+        toIdrBn(ebitdaBase),
+        toIdrBn(niBase),
+        findRatioVal("REV_GROWTH"),
+        findRatioVal("EBITDA_MARGIN"),
+        findRatioVal("ROE"),
+        findRatioVal("ROIC"),
+        findRatioVal("DER"),
+        findRatioVal("PE"),
+        findRatioVal("PB"),
+        findRatioVal("EV_EBITDA"),
+        findRatioVal("FCF_YIELD"),
+        now,
+        now,
+        companyId
+      )
+      .run();
+  }
+
+  return {
+    companyId,
+    periodsProcessed: dedupedPeriods.length,
+    ratiosComputed: totalRatiosComputed,
+    latestPeriodLabel: newestPeriod?.label ?? null,
+    latestPeriodRatiosCount,
+    ratiosPerPeriod,
+  };
+}
+
+/**
  * Step 7-8 Commit: Persist approved report version, As-Reported raw rows, Standardized metrics, reusable mappings,
- * auto-recalculate ratios into financial_ratios (so Screener & Compare stay live!), and record audit log.
+ * auto-recalculate ALL ratios across ALL periods into financial_ratios & company_latest_snapshots, and record audit log.
  */
 export async function commitCompanyFinancialUpload(params: {
   ticker: string;
@@ -904,11 +1449,11 @@ export async function commitCompanyFinancialUpload(params: {
   }>;
   actorUserId: string;
   ipAddress?: string | null;
+  skipRecompute?: boolean;
 }) {
-  const ticker = params.ticker.trim().toUpperCase();
+  const company = await resolveCompanyByTicker(params.ticker);
   const db = getDb();
-  const [company] = await db.select().from(companies).where(eq(companies.primaryTicker, ticker)).limit(1);
-  if (!company) throw new Error(`Emiten ${ticker} tidak ditemukan.`);
+  if (!company) throw new Error(`Emiten ${params.ticker} tidak ditemukan.`);
 
   const [snap] = await db
     .select({ accountingArchetype: companyLatestSnapshots.accountingArchetype })
@@ -1099,71 +1644,13 @@ export async function commitCompanyFinancialUpload(params: {
     }
   }
 
-  // 5. Auto-compute derived financial_ratios & persist so Screener / Compare / Financials stay 100% synced!
-  const ratioRes = computeFinancialRatiosForPeriod({
-    archetype,
-    current: standardizedMap,
-  });
-
+  // 5-6. Auto-recompute ALL derived financial_ratios across ALL periods & sync company_latest_snapshots
   let computedRatiosCount = 0;
-  for (const r of ratioRes.ratios) {
-    if (r.status === "suppressed") continue;
-    await env.DB.prepare(
-      `INSERT INTO financial_ratios
-        (company_id, period_id, metric_code, value, normalization_currency, balance_basis, formula_version, calc_note, computed_at, calc_status, inputs_json)
-       VALUES (?, ?, ?, ?, ?, ?, 'v1.0.0', ?, ?, ?, ?)
-       ON CONFLICT(company_id, period_id, metric_code, formula_version) DO UPDATE SET
-         value = excluded.value,
-         balance_basis = excluded.balance_basis,
-         calc_note = excluded.calc_note,
-         computed_at = excluded.computed_at,
-         calc_status = excluded.calc_status,
-         inputs_json = excluded.inputs_json`
-    )
-      .bind(
-        company.id,
-        periodId,
-        r.metricCode,
-        r.value,
-        params.currencyCode.toUpperCase(),
-        r.balanceBasis,
-        r.reason ?? r.formula,
-        now,
-        r.status,
-        JSON.stringify(r.inputs)
-      )
-      .run();
-    if (r.status === "available") computedRatiosCount++;
+  if (!params.skipRecompute) {
+    const rec = await recomputeCompanyFinancialRatios(company.id);
+    const periodLbl = params.fiscalQuarter ? `Q${params.fiscalQuarter} ${params.fiscalYear}` : `FY ${params.fiscalYear}`;
+    computedRatiosCount = rec.ratiosPerPeriod[periodLbl] ?? rec.latestPeriodRatiosCount;
   }
-
-  // 6. Refresh company_latest_snapshots so Screener, Compare & Directory immediately reflect committed financials!
-  const periodLbl = params.fiscalQuarter ? `Q${params.fiscalQuarter} ${params.fiscalYear}` : `FY ${params.fiscalYear}`;
-  const revBn = (standardizedMap.REV_TOTAL ?? standardizedMap.BANK_NII ?? null);
-  const niBn = (standardizedMap.NET_INCOME_PARENT ?? standardizedMap.NET_INCOME ?? null);
-  const roeObj = ratioRes.ratios.find((r) => r.metricCode === "ROE");
-  await env.DB.prepare(
-    `UPDATE company_latest_snapshots
-     SET has_financials = 1,
-         latest_period_label = ?,
-         latest_period_id = ?,
-         revenue_idr_bn = COALESCE(?, revenue_idr_bn),
-         net_income_idr_bn = COALESCE(?, net_income_idr_bn),
-         roe_pct = COALESCE(?, roe_pct),
-         refreshed_at = ?,
-         updated_at = ?
-     WHERE company_id = ?`
-  )
-    .bind(
-      periodLbl,
-      periodId,
-      revBn !== null ? Number((revBn / 1_000_000_000).toFixed(2)) : null,
-      niBn !== null ? Number((niBn / 1_000_000_000).toFixed(2)) : null,
-      roeObj?.value ?? null,
-      now,
-      now,
-      company.id
-    )
-    .run();
 
   await db.insert(auditLogs).values({
     actorUserId: params.actorUserId,
@@ -1319,15 +1806,11 @@ export async function getCentralDatabaseFinancialOverview() {
  */
 export function buildWorkstationExportCsv(params: {
   payload: CompanyFinancialWorkstationPayload;
-  statement: "IS" | "BS" | "CF";
+  statement: "IS" | "BS" | "CF" | "RATIOS";
   scale: DisplayScale;
   lang: "id" | "en";
 }): string {
   const { payload, statement, scale, lang } = params;
-  const rows =
-    payload.requestedView === "reported" && payload.reportedStatements[statement].length > 0
-      ? payload.reportedStatements[statement]
-      : payload.statements[statement];
 
   const lines: string[] = [
     `# Indonesia Equity Intelligence — Financial Statement Export`,
@@ -1340,6 +1823,46 @@ export function buildWorkstationExportCsv(params: {
     `# ExportedAt,"${nowIso()}"`,
     "",
   ];
+
+  if (statement === "RATIOS") {
+    const header = [
+      lang === "id" ? "Kode Rasio" : "Ratio Code",
+      lang === "id" ? "Nama Rasio" : "Ratio Name",
+      lang === "id" ? "Bagian LK" : "LK Source",
+      lang === "id" ? "Rumus" : "Formula",
+      ...payload.periods.map((p) => p.label),
+    ];
+    lines.push(header.map((c) => `"${c.replace(/"/g, '""')}"`).join(","));
+
+    for (const r of payload.ratioMatrix) {
+      const label = lang === "id" ? r.labelId : r.labelEn;
+      const formula = lang === "id" ? r.formulaId : r.formulaEn;
+      const cols = [
+        r.code,
+        label,
+        r.sourceStatements.join("+"),
+        formula,
+        ...payload.periods.map((p) => {
+          const cell = r.cellsByPeriod[p.id];
+          return formatRatioDisplayValue(
+            cell?.value ?? null,
+            r.valueFormat,
+            {
+              status: cell?.status ?? "unavailable_missing_input",
+              currencyFormatter: (v) => formatAccountingValue(v, { scale }),
+            }
+          );
+        }),
+      ];
+      lines.push(cols.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","));
+    }
+    return lines.join("\n");
+  }
+
+  const rows =
+    payload.requestedView === "reported" && payload.reportedStatements[statement].length > 0
+      ? payload.reportedStatements[statement]
+      : payload.statements[statement];
 
   const header = [
     lang === "id" ? "Kode Akun" : "Account Code",

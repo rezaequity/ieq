@@ -6,8 +6,14 @@ export async function GET(
   request: Request,
   context: { params: Promise<{ ticker: string }> }
 ) {
-  const { ticker } = await context.params;
-  if (!/^[A-Za-z0-9]{2,8}$/.test(ticker)) {
+  const { ticker: rawTicker } = await context.params;
+  let ticker = rawTicker;
+  try {
+    ticker = decodeURIComponent(rawTicker);
+  } catch {
+    ticker = rawTicker;
+  }
+  if (!/^[A-Za-z0-9:._-]{2,24}$/.test(ticker)) {
     return NextResponse.json(
       { error: { code: "VALIDATION_ERROR", message: "Invalid ticker format." } },
       { status: 400 }

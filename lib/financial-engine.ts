@@ -1,12 +1,19 @@
-import { isMetricSuppressedForArchetype } from "@/lib/archetypes";
+import {
+  evaluateRatioRegistry,
+  unitScaleToBaseMultiplier,
+  type EvaluatedRatioResult,
+  type MarketDataContext,
+  type PeriodMetaContext,
+  type RatioCalcStatus,
+  type RatioSectionGroup,
+  type RatioSourceSection,
+  type RatioValueFormat,
+} from "@/lib/ratio-registry";
+
+export { unitScaleToBaseMultiplier };
 
 export type DisplayScale = "full" | "M" | "B" | "T";
-export type RatioCalcStatus =
-  | "available"
-  | "unavailable_missing_input"
-  | "unavailable_zero_denom"
-  | "unavailable_insufficient_periods"
-  | "suppressed";
+export type { RatioCalcStatus };
 
 export interface ScaleDivisorInfo {
   scale: DisplayScale;
@@ -22,18 +29,6 @@ export const SCALE_CONFIGS: Record<DisplayScale, ScaleDivisorInfo> = {
   B: { scale: "B", divisor: 1_000_000_000, suffix: "B", labelId: "Dalam Miliaran", labelEn: "In Billions" },
   T: { scale: "T", divisor: 1_000_000_000_000, suffix: "T", labelId: "Dalam Triliunan", labelEn: "In Trillions" },
 };
-
-/**
- * Normalize unit scale strings from uploaded files or existing D1 periods into base currency multiplier.
- */
-export function unitScaleToBaseMultiplier(unitScale: string | null | undefined): number {
-  const s = (unitScale ?? "").trim().toUpperCase();
-  if (s === "IDR_TRN" || s === "USD_TRN" || s === "TRILLIONS" || s === "T") return 1_000_000_000_000;
-  if (s === "IDR_BN" || s === "USD_BN" || s === "BILLIONS" || s === "B" || s === "MILIAR") return 1_000_000_000;
-  if (s === "IDR_MN" || s === "USD_MN" || s === "MILLIONS" || s === "M" || s === "JUTA") return 1_000_000;
-  if (s === "IDR_TH" || s === "USD_TH" || s === "THOUSANDS" || s === "K" || s === "RIBU") return 1_000;
-  return 1;
-}
 
 /**
  * Format accounting monetary value in base units using Stockbit/institutional accounting conventions:
@@ -237,54 +232,45 @@ export function computeTtmFromQuarters(
   };
 }
 
-export interface ComputedRatioResult {
-  metricCode: string;
-  labelId: string;
-  labelEn: string;
-  group: "profitability" | "liquidity" | "leverage" | "efficiency" | "cash_flow" | "banking" | "dupont";
+export type ComputedRatioResult = EvaluatedRatioResult;
+
+export interface WorkstationRatioCell {
   value: number | null;
-  valueFormat: "percent" | "ratio" | "multiple" | "currency";
   status: RatioCalcStatus;
   balanceBasis: "average_balance" | "ending_balance" | "na";
-  formula: string;
   inputs: Record<string, number | null>;
   reason?: string;
 }
 
-function safeDiv(
-  num: number | null | undefined,
-  den: number | null | undefined,
-  mult = 1
-): { value: number | null; status: RatioCalcStatus; reason?: string } {
-  if (num === null || num === undefined || den === null || den === undefined) {
-    return { value: null, status: "unavailable_missing_input", reason: "Input akun pembilang atau penyebut belum tersedia." };
-  }
-  if (Math.abs(den) < 1e-12) {
-    return { value: null, status: "unavailable_zero_denom", reason: "Penyebut bernilai nol." };
-  }
-  return { value: Number(((num / den) * mult).toFixed(2)), status: "available" };
-}
-
-function avgBalance(curr: number | null | undefined, prev: number | null | undefined): {
-  val: number | null;
-  basis: "average_balance" | "ending_balance";
-} {
-  if (curr !== null && curr !== undefined && prev !== null && prev !== undefined) {
-    return { val: (curr + prev) / 2, basis: "average_balance" };
-  }
-  if (curr !== null && curr !== undefined) {
-    return { val: curr, basis: "ending_balance" };
-  }
-  return { val: null, basis: "ending_balance" };
+export interface WorkstationRatioRow {
+  code: string;
+  labelId: string;
+  labelEn: string;
+  descriptionId: string;
+  sectionGroup: RatioSectionGroup;
+  sourceStatements: RatioSourceSection[];
+  formulaId: string;
+  formulaEn: string;
+  valueFormat: RatioValueFormat;
+  valuesByPeriod: Record<string, number | null>;
+  cellsByPeriod: Record<string, WorkstationRatioCell>;
 }
 
 /**
- * Pure Financial Ratio & DuPont Engine supporting all 5 archetypes (Non-Financial, Banking, Multifinance, Property, Insurance).
+ * Pure Financial Ratio & DuPont Engine backed by the central declarative RATIO_REGISTRY.
+ * Supports all 5 archetypes (Non-Financial, Banking, Multifinance, Property, Insurance),
+ * period-consistency validation, unit/currency validation, and market data ratios.
  */
 export function computeFinancialRatiosForPeriod(params: {
   archetype: string;
   current: Record<string, number | null | undefined>;
   previous?: Record<string, number | null | undefined>;
+  yoyPrevious?: Record<string, number | null | undefined>;
+  currentPeriod?: PeriodMetaContext | null;
+  previousPeriod?: PeriodMetaContext | null;
+  yoyPeriod?: PeriodMetaContext | null;
+  marketData?: MarketDataContext | null;
+  fxRateToMarketCurrency?: number | null;
 }): {
   ratios: ComputedRatioResult[];
   dupont: {
@@ -302,162 +288,52 @@ export function computeFinancialRatiosForPeriod(params: {
     flags: Array<{ severity: "info" | "warning"; messageId: string; messageEn: string }>;
   };
 } {
-  const { archetype, current, previous = {} } = params;
-  const isBank = archetype === "bank";
-  const isInsurance = archetype === "insurance";
-  const isMultifinance = archetype === "multifinance";
+  const ratios = evaluateRatioRegistry(params);
+  const byCode = new Map(ratios.map((r) => [r.metricCode, r]));
 
-  const rev = isBank
-    ? current.BANK_NII !== null && current.BANK_NII !== undefined
-      ? (current.BANK_NII ?? 0) + (current.BANK_NON_INT_INCOME ?? 0)
-      : current.REV_TOTAL ?? null
-    : isMultifinance
-      ? current.MF_FINANCING_INCOME ?? current.REV_TOTAL ?? null
-      : isInsurance
-        ? current.INS_REVENUE ?? current.REV_TOTAL ?? null
-        : current.REV_TOTAL ?? null;
+  const roeItem = byCode.get("ROE");
+  const npmItem = byCode.get("NET_MARGIN");
+  const atoItem = byCode.get("ASSET_TURNOVER");
+  const emItem = byCode.get("EQUITY_MULTIPLIER");
+  const ocfToNiItem = byCode.get("OCF_TO_NI");
+  const fcfToNiItem = byCode.get("FCF_TO_NI");
 
-  const gp = current.GROSS_PROFIT ?? null;
-  const ebit = current.EBIT ?? null;
-  const ebitda = current.EBITDA ?? null;
-  const ni = current.NET_INCOME_PARENT ?? current.NET_INCOME ?? null;
-  const assets = current.TOTAL_ASSETS ?? null;
-  const prevAssets = previous.TOTAL_ASSETS ?? null;
-  const equity = current.EQUITY_PARENT ?? current.TOTAL_EQUITY ?? null;
-  const prevEquity = previous.EQUITY_PARENT ?? previous.TOTAL_EQUITY ?? null;
-  const currAssets = current.CURRENT_ASSETS ?? null;
-  const currLiab = current.CURRENT_LIABILITIES ?? null;
-  const totalDebt = current.TOTAL_DEBT ?? null;
-  const cash = current.CASH_AND_EQUIV ?? null;
-  const finCost = current.FINANCE_COST !== null && current.FINANCE_COST !== undefined ? Math.abs(current.FINANCE_COST) : null;
-  const ocf = current.OCF ?? null;
-  const capex = current.CAPEX !== null && current.CAPEX !== undefined ? Math.abs(current.CAPEX) : null;
-  const fcf = current.FCF ?? (ocf !== null && capex !== null ? ocf - capex : null);
-
-  const avgA = avgBalance(assets, prevAssets);
-  const avgE = avgBalance(equity, prevEquity);
-
-  const ratios: ComputedRatioResult[] = [];
-
-  const pushRatio = (
-    metricCode: string,
-    labelId: string,
-    labelEn: string,
-    group: ComputedRatioResult["group"],
-    valueFormat: ComputedRatioResult["valueFormat"],
-    balanceBasis: ComputedRatioResult["balanceBasis"],
-    formula: string,
-    inputs: Record<string, number | null>,
-    calc: { value: number | null; status: RatioCalcStatus; reason?: string }
-  ) => {
-    if (isMetricSuppressedForArchetype(archetype, metricCode)) {
-      ratios.push({
-        metricCode,
-        labelId,
-        labelEn,
-        group,
-        value: null,
-        valueFormat,
-        status: "suppressed",
-        balanceBasis: "na",
-        formula,
-        inputs,
-        reason: `Dinonaktifkan secara struktural untuk archetype ${archetype}.`,
-      });
-      return;
-    }
-    ratios.push({
-      metricCode,
-      labelId,
-      labelEn,
-      group,
-      value: calc.value,
-      valueFormat,
-      status: calc.status,
-      balanceBasis,
-      formula,
-      inputs,
-      reason: calc.reason,
-    });
-  };
-
-  // Profitability
-  pushRatio("GROSS_MARGIN", "Margin Laba Kotor (GPM)", "Gross Profit Margin", "profitability", "percent", "na", "Laba Kotor / Total Pendapatan", { GROSS_PROFIT: gp, REV_TOTAL: rev }, safeDiv(gp, rev, 100));
-  pushRatio("OP_MARGIN", "Margin Laba Usaha (OPM)", "Operating Margin (EBIT)", "profitability", "percent", "na", "Laba Usaha / Total Pendapatan", { EBIT: ebit, REV_TOTAL: rev }, safeDiv(ebit, rev, 100));
-  pushRatio("EBITDA_MARGIN", "Margin EBITDA", "EBITDA Margin", "profitability", "percent", "na", "EBITDA / Total Pendapatan", { EBITDA: ebitda, REV_TOTAL: rev }, safeDiv(ebitda, rev, 100));
-  pushRatio("NET_MARGIN", "Margin Laba Bersih (NPM)", "Net Profit Margin (NPM)", "profitability", "percent", "na", "Laba Bersih / Pendapatan", { NET_INCOME: ni, REVENUE_BASE: rev }, safeDiv(ni, rev, 100));
-  pushRatio("ROE", "Imbal Hasil Ekuitas (ROE)", "Return on Equity (ROE)", "dupont", "percent", avgE.basis, "Laba Bersih / Rata-Rata Ekuitas", { NET_INCOME: ni, AVG_EQUITY: avgE.val }, safeDiv(ni, avgE.val, 100));
-  pushRatio("ROA", "Imbal Hasil Aset (ROA)", "Return on Assets (ROA)", "profitability", "percent", avgA.basis, "Laba Bersih / Rata-Rata Aset", { NET_INCOME: ni, AVG_ASSETS: avgA.val }, safeDiv(ni, avgA.val, 100));
-
-  // Liquidity & Leverage
-  pushRatio("CURRENT_RATIO", "Rasio Lancar (Current Ratio)", "Current Ratio", "liquidity", "ratio", "ending_balance", "Aset Lancar / Liabilitas Jangka Pendek", { CURRENT_ASSETS: currAssets, CURRENT_LIABILITIES: currLiab }, safeDiv(currAssets, currLiab, 1));
-  pushRatio("DER", "Utang terhadap Ekuitas (DER)", "Debt to Equity (DER)", "leverage", "ratio", "ending_balance", "Total Utang Berbunga / Total Ekuitas", { TOTAL_DEBT: totalDebt, TOTAL_EQUITY: equity }, safeDiv(totalDebt, equity, 1));
-
-  const netDebtVal = totalDebt !== null && cash !== null ? totalDebt - cash : null;
-  pushRatio(
-    "NET_DEBT",
-    "Utang Bersih (Net Debt)",
-    "Net Debt",
-    "leverage",
-    "currency",
-    "ending_balance",
-    "Total Utang Berbunga − Kas & Setara Kas",
-    { TOTAL_DEBT: totalDebt, CASH_AND_EQUIV: cash },
-    netDebtVal !== null
-      ? { value: netDebtVal, status: "available" }
-      : { value: null, status: "unavailable_missing_input", reason: "Total Utang atau Kas belum tersedia." }
+  const dupontAvailable = Boolean(
+    roeItem?.status === "available" &&
+      npmItem?.status === "available" &&
+      atoItem?.status === "available" &&
+      emItem?.status === "available"
   );
-  pushRatio("NET_DEBT_EBITDA", "Utang Bersih / EBITDA", "Net Debt / EBITDA", "leverage", "multiple", "ending_balance", "Net Debt / EBITDA", { NET_DEBT: netDebtVal, EBITDA: ebitda }, safeDiv(netDebtVal, ebitda, 1));
-  pushRatio("INTEREST_COVERAGE", "Cakupan Bunga (ICR)", "Interest Coverage Ratio", "leverage", "ratio", "na", "Laba Usaha (EBIT) / Biaya Keuangan", { EBIT: ebit, FINANCE_COST: finCost }, safeDiv(ebit, finCost, 1));
 
-  // Efficiency & DuPont
-  const ato = safeDiv(rev, avgA.val, 1);
-  const em = safeDiv(avgA.val, avgE.val, 1);
-  pushRatio("ASSET_TURNOVER", "Perputaran Aset", "Asset Turnover", "dupont", "ratio", avgA.basis, "Pendapatan / Rata-Rata Aset", { REVENUE_BASE: rev, AVG_ASSETS: avgA.val }, ato);
-  pushRatio("EQUITY_MULTIPLIER", "Pengganda Ekuitas", "Equity Multiplier", "dupont", "ratio", avgE.basis, "Rata-Rata Aset / Rata-Rata Ekuitas", { AVG_ASSETS: avgA.val, AVG_EQUITY: avgE.val }, em);
+  const ni = params.current.NET_INCOME_PARENT ?? params.current.NET_INCOME ?? null;
+  const ocf = params.current.OCF ?? null;
+  const capex =
+    params.current.CAPEX !== null && params.current.CAPEX !== undefined
+      ? Math.abs(params.current.CAPEX)
+      : null;
+  const fcf = params.current.FCF ?? (ocf !== null && capex !== null ? ocf - capex : null);
 
-  // Cash Flow Quality
-  const ocfToNi = safeDiv(ocf, ni, 1);
-  pushRatio("OCF_TO_NI", "Kualitas Kas Laba (OCF / NI)", "OCF / Net Income", "cash_flow", "ratio", "na", "Arus Kas Operasi / Laba Bersih", { OCF: ocf, NET_INCOME: ni }, ocfToNi);
-
-  // Banking-Specific Ratios
-  if (isBank) {
-    const nii = current.BANK_NII ?? null;
-    const avgEA = avgBalance(current.BANK_EARNING_ASSETS ?? assets, previous.BANK_EARNING_ASSETS ?? prevAssets);
-    const loans = current.BANK_GROSS_LOANS ?? null;
-    const deposits = current.BANK_DEPOSITS ?? null;
-    const casa = current.BANK_CASA ?? null;
-    const bankOpex = current.BANK_OPEX !== null && current.BANK_OPEX !== undefined ? Math.abs(current.BANK_OPEX) : null;
-
-    pushRatio("BANK_NIM", "Margin Bunga Bersih (NIM)", "Net Interest Margin (NIM)", "banking", "percent", avgEA.basis, "NII / Rata-Rata Aset Produktif", { BANK_NII: nii, AVG_EARNING_ASSETS: avgEA.val }, safeDiv(nii, avgEA.val, 100));
-    pushRatio("BANK_LDR", "Loan-to-Deposit Ratio (LDR)", "Loan-to-Deposit Ratio (LDR)", "banking", "percent", "ending_balance", "Kredit Bruto / DPK", { BANK_GROSS_LOANS: loans, BANK_DEPOSITS: deposits }, safeDiv(loans, deposits, 100));
-    pushRatio("BANK_CASA_RATIO", "Rasio Dana Murah (CASA)", "CASA Ratio", "banking", "percent", "ending_balance", "CASA / DPK", { BANK_CASA: casa, BANK_DEPOSITS: deposits }, safeDiv(casa, deposits, 100));
-    pushRatio("BANK_CIR", "Rasio Efisiensi (CIR)", "Cost-to-Income Ratio (CIR)", "banking", "percent", "na", "Beban Operasional / (NII + Non-Interest Income)", { BANK_OPEX: bankOpex, OP_INCOME: rev }, safeDiv(bankOpex, rev, 100));
-  }
-
-  const npm = safeDiv(ni, rev, 100);
-  const roeCalc = safeDiv(ni, avgE.val, 100);
-  const dupontAvailable =
-    roeCalc.status === "available" &&
-    npm.status === "available" &&
-    ato.status === "available" &&
-    em.status === "available";
-
-  // Quality of Earnings diagnostics
   const flags: Array<{ severity: "info" | "warning"; messageId: string; messageEn: string }> = [];
-  if (ocfToNi.value !== null && ni !== null && ni > 0 && ocfToNi.value < 0.8) {
+  if (
+    ocfToNiItem?.value !== null &&
+    ocfToNiItem?.value !== undefined &&
+    ni !== null &&
+    ni > 0 &&
+    ocfToNiItem.value < 0.8
+  ) {
     flags.push({
       severity: "warning",
-      messageId: `Konversi kas laba rendah (OCF / Laba Bersih = ${ocfToNi.value.toFixed(2)}x < 0.80x). Tinjau piutang, persediaan, dan pos non-kas.`,
-      messageEn: `Low earnings cash conversion (OCF / Net Income = ${ocfToNi.value.toFixed(2)}x < 0.80x). Review receivables, inventory, and accruals.`,
+      messageId: `Konversi kas laba rendah (OCF / Laba Bersih = ${ocfToNiItem.value.toFixed(2)}x < 0.80x). Tinjau piutang, persediaan, dan pos non-kas.`,
+      messageEn: `Low earnings cash conversion (OCF / Net Income = ${ocfToNiItem.value.toFixed(2)}x < 0.80x). Review receivables, inventory, and accruals.`,
     });
   }
-  const fcfToNi = safeDiv(fcf, ni, 1);
   if (fcf !== null && ni !== null && ni > 0 && fcf < 0) {
     flags.push({
       severity: "info",
-      messageId: "Arus kas bebas (FCF) negatif pada periode ini meskipun laba bersih positif (kemungkinan fase ekspansi CapEx tinggi).",
-      messageEn: "Free Cash Flow is negative despite positive Net Income (potentially elevated CapEx cycle).",
+      messageId:
+        "Arus kas bebas (FCF) negatif pada periode ini meskipun laba bersih positif (kemungkinan fase ekspansi CapEx tinggi).",
+      messageEn:
+        "Free Cash Flow is negative despite positive Net Income (potentially elevated CapEx cycle).",
     });
   }
 
@@ -465,17 +341,117 @@ export function computeFinancialRatiosForPeriod(params: {
     ratios,
     dupont: {
       available: dupontAvailable,
-      basis: avgE.basis === "average_balance" ? "Average Assets & Equity" : "Ending Assets & Equity (periode pembanding belum tersedia)",
-      roe: roeCalc.value,
-      netMarginPct: npm.value,
-      assetTurnover: ato.value,
-      equityMultiplier: em.value,
-      reason: dupontAvailable ? undefined : "Input Laba Bersih, Pendapatan, Total Aset, dan Ekuitas belum lengkap.",
+      basis:
+        roeItem?.balanceBasis === "average_balance"
+          ? "Average Assets & Equity"
+          : "Ending Assets & Equity (periode pembanding belum tersedia)",
+      roe: roeItem?.value ?? null,
+      netMarginPct: npmItem?.value ?? null,
+      assetTurnover: atoItem?.value ?? null,
+      equityMultiplier: emItem?.value ?? null,
+      reason: dupontAvailable
+        ? undefined
+        : "Input Laba Bersih, Pendapatan, Total Aset, dan Ekuitas belum lengkap.",
     },
     qualityOfEarnings: {
-      ocfToNetIncome: ocfToNi.value,
-      fcfToNetIncome: fcfToNi.value,
+      ocfToNetIncome: ocfToNiItem?.value ?? null,
+      fcfToNetIncome: fcfToNiItem?.value ?? null,
       flags,
     },
   };
+}
+
+/**
+ * Computes a full multi-period ratio matrix aligned 1:1 with the LK statement columns.
+ * Automatically matches each period with its previous consecutive period (for average balances)
+ * and same-quarter prior-year period (for YoY growth), while enforcing period & currency validation.
+ */
+export function computeMultiPeriodRatioMatrix(params: {
+  archetype: string;
+  periodsDesc: PeriodMetaContext[];
+  metricsByPeriod: Map<string, Record<string, number | null>>;
+  latestMarketData?: MarketDataContext | null;
+  fxRateToMarketCurrency?: number | null;
+}): WorkstationRatioRow[] {
+  const { archetype, periodsDesc, metricsByPeriod, latestMarketData, fxRateToMarketCurrency } = params;
+
+  // Even when no periods exist yet, return empty-cell rows so the LK-aligned structure renders cleanly with N/A
+  if (periodsDesc.length === 0) {
+    const emptyEval = evaluateRatioRegistry({
+      archetype,
+      current: {},
+      marketData: latestMarketData ?? null,
+      fxRateToMarketCurrency,
+    });
+    return emptyEval.map((r) => ({
+      code: r.metricCode,
+      labelId: r.labelId,
+      labelEn: r.labelEn,
+      descriptionId: r.descriptionId,
+      sectionGroup: r.sectionGroup,
+      sourceStatements: r.sourceStatements,
+      formulaId: r.formula,
+      formulaEn: r.formulaEn,
+      valueFormat: r.valueFormat,
+      valuesByPeriod: {},
+      cellsByPeriod: {},
+    }));
+  }
+
+  const rowMap = new Map<string, WorkstationRatioRow>();
+
+  for (let i = 0; i < periodsDesc.length; i++) {
+    const currPeriod = periodsDesc[i];
+    const prevPeriod = periodsDesc[i + 1] ?? null;
+    const yoyPeriod =
+      periodsDesc.find(
+        (p) =>
+          p.reportingFrequency === currPeriod.reportingFrequency &&
+          p.periodBasis === currPeriod.periodBasis &&
+          p.fiscalYear === currPeriod.fiscalYear - 1 &&
+          (p.fiscalQuarter ?? 0) === (currPeriod.fiscalQuarter ?? 0)
+      ) ?? null;
+
+    const evaluated = evaluateRatioRegistry({
+      archetype,
+      current: metricsByPeriod.get(currPeriod.periodId) ?? {},
+      previous: prevPeriod ? metricsByPeriod.get(prevPeriod.periodId) ?? {} : undefined,
+      yoyPrevious: yoyPeriod ? metricsByPeriod.get(yoyPeriod.periodId) ?? {} : undefined,
+      currentPeriod: currPeriod,
+      previousPeriod: prevPeriod,
+      yoyPeriod,
+      // Only attach latest spot market cap to the latest period column (index 0) to avoid look-ahead distortion on historical quarters
+      marketData: i === 0 ? latestMarketData ?? null : null,
+      fxRateToMarketCurrency,
+    });
+
+    for (const r of evaluated) {
+      if (!rowMap.has(r.metricCode)) {
+        rowMap.set(r.metricCode, {
+          code: r.metricCode,
+          labelId: r.labelId,
+          labelEn: r.labelEn,
+          descriptionId: r.descriptionId,
+          sectionGroup: r.sectionGroup,
+          sourceStatements: r.sourceStatements,
+          formulaId: r.formula,
+          formulaEn: r.formulaEn,
+          valueFormat: r.valueFormat,
+          valuesByPeriod: {},
+          cellsByPeriod: {},
+        });
+      }
+      const target = rowMap.get(r.metricCode)!;
+      target.valuesByPeriod[currPeriod.periodId] = r.status === "available" ? r.value : null;
+      target.cellsByPeriod[currPeriod.periodId] = {
+        value: r.status === "available" ? r.value : null,
+        status: r.status,
+        balanceBasis: r.balanceBasis,
+        inputs: r.inputs,
+        reason: r.reason,
+      };
+    }
+  }
+
+  return Array.from(rowMap.values());
 }

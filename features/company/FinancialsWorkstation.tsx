@@ -44,9 +44,16 @@ import {
   computeResponsiveAxisDomain,
   formatResponsiveAxisTick,
 } from "@/lib/driver-analytics";
+import {
+  formatRatioDisplayValue,
+  RATIO_SECTIONS,
+  type RatioSectionGroup,
+  type RatioSourceSection,
+} from "@/lib/ratio-registry";
 import type {
   CompanyFinancialWorkstationPayload,
   WorkstationLineItem,
+  WorkstationRatioRow,
 } from "@/lib/financial-workstation-types";
 import { FinancialUploadWizard } from "@/features/company/FinancialUploadWizard";
 
@@ -114,6 +121,16 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [showUploadWizard, setShowUploadWizard] = useState(false);
   const [openFormulaCode, setOpenFormulaCode] = useState<string | null>(null);
+  const [recomputing, setRecomputing] = useState(false);
+  const [ratioSectionFilter, setRatioSectionFilter] = useState<"all" | RatioSectionGroup>("all");
+  const [expandedRatioSections, setExpandedRatioSections] = useState<Record<string, boolean>>({
+    income_profitability: true,
+    balance_liquidity_leverage: true,
+    efficiency_returns: true,
+    cash_flow_quality: true,
+    market_valuation: true,
+    banking_kpis: true,
+  });
 
   // Restore saved user preferences safely on mount
   useEffect(() => {
@@ -179,6 +196,32 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
       setFetchError(err instanceof Error ? err.message : "Gagal memuat ulang data.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRecomputeRatios = async () => {
+    setRecomputing(true);
+    setFetchError(null);
+    try {
+      const res = await fetch(
+        `/api/v1/companies/${encodeURIComponent(data.company.primaryTicker)}/financials/recompute`,
+        { method: "POST" }
+      );
+      if (!res.ok) {
+        const errJson = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+        throw new Error(errJson?.error?.message ?? "Gagal menghitung ulang rasio.");
+      }
+      const json = (await res.json()) as {
+        data: { periodsProcessed: number; ratiosComputed: number; latestPeriodLabel: string | null };
+      };
+      await reloadWorkstation();
+      setToast(
+        `Rasio otomatis dihitung ulang: ${json.data.ratiosComputed} nilai valid di ${json.data.periodsProcessed} periode (${json.data.latestPeriodLabel ?? "—"}).`
+      );
+    } catch (err) {
+      setFetchError(err instanceof Error ? err.message : "Gagal menghitung ulang rasio.");
+    } finally {
+      setRecomputing(false);
     }
   };
 
@@ -282,38 +325,144 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
     return { text: txt, isNegative: currVal !== null && currVal !== undefined && currVal < 0 };
   };
 
-  // Build Sector-Adaptive Summary KPI Cards
+  // Build Sector-Adaptive Summary KPI Cards (strictly displaying N/A when ratio unavailable)
   const summaryCards = useMemo(() => {
     const isBank = data.company.archetype === "bank";
     const ratioByCode = new Map(data.latestRatios.map((r) => [r.metricCode, r]));
     const latestP = data.periods[0];
     const findIsVal = (code: string) =>
       latestP ? data.statements.IS.find((r) => r.code === code)?.valuesByPeriod[latestP.id] ?? null : null;
+    const fmtRatioKpi = (code: string, fallbackFmt: "percent" | "ratio" | "multiple" = "percent") => {
+      const item = ratioByCode.get(code);
+      return formatRatioDisplayValue(
+        item?.value ?? null,
+        item?.valueFormat ?? fallbackFmt,
+        item?.status ?? "unavailable_missing_input"
+      );
+    };
 
     if (isBank) {
       return [
         { label: lang === "id" ? "Pendapatan Bunga Bersih" : "Net Interest Income", val: formatAccountingValue(findIsVal("BANK_NII"), { scale }), sub: latestP?.label ?? "Belum tersedia", tag: "Dilaporkan" },
-        { label: "NIM", val: formatAccountingValue(ratioByCode.get("BANK_NIM")?.value, { valueFormat: "percent" }), sub: ratioByCode.get("BANK_NIM")?.balanceBasis ?? "—", tag: "Terhitung" },
-        { label: "LDR", val: formatAccountingValue(ratioByCode.get("BANK_LDR")?.value, { valueFormat: "percent" }), sub: "Kredit / DPK", tag: "Terhitung" },
-        { label: "CASA Ratio", val: formatAccountingValue(ratioByCode.get("BANK_CASA_RATIO")?.value, { valueFormat: "percent" }), sub: "Dana Murah / DPK", tag: "Terhitung" },
-        { label: "CIR / Efisiensi", val: formatAccountingValue(ratioByCode.get("BANK_CIR")?.value, { valueFormat: "percent" }), sub: "Opex / Op. Income", tag: "Terhitung" },
-        { label: "ROE", val: formatAccountingValue(ratioByCode.get("ROE")?.value, { valueFormat: "percent" }), sub: data.dupont.basis, tag: "Terhitung" },
+        { label: "NIM", val: fmtRatioKpi("BANK_NIM", "percent"), sub: ratioByCode.get("BANK_NIM")?.balanceBasis ?? "N/A", tag: "Terhitung" },
+        { label: "LDR", val: fmtRatioKpi("BANK_LDR", "percent"), sub: "Kredit / DPK", tag: "Terhitung" },
+        { label: "CASA Ratio", val: fmtRatioKpi("BANK_CASA_RATIO", "percent"), sub: "Dana Murah / DPK", tag: "Terhitung" },
+        { label: "CIR / Efisiensi", val: fmtRatioKpi("BANK_CIR", "percent"), sub: "Opex / Op. Income", tag: "Terhitung" },
+        { label: "ROE", val: fmtRatioKpi("ROE", "percent"), sub: data.dupont.basis, tag: "Terhitung" },
       ];
     }
 
     return [
       { label: lang === "id" ? "Total Pendapatan" : "Total Revenue", val: formatAccountingValue(findIsVal("REV_TOTAL"), { scale }), sub: latestP?.label ?? "Belum tersedia", tag: "Dilaporkan" },
       { label: lang === "id" ? "Laba Bersih" : "Net Income", val: formatAccountingValue(findIsVal("NET_INCOME_PARENT") ?? findIsVal("NET_INCOME"), { scale }), sub: latestP?.label ?? "Belum tersedia", tag: "Dilaporkan" },
-      { label: "Gross Margin", val: formatAccountingValue(ratioByCode.get("GROSS_MARGIN")?.value, { valueFormat: "percent" }), sub: "Laba Kotor / Pendapatan", tag: "Terhitung" },
-      { label: "Net Margin", val: formatAccountingValue(ratioByCode.get("NET_MARGIN")?.value, { valueFormat: "percent" }), sub: "Laba Bersih / Pendapatan", tag: "Terhitung" },
-      { label: "ROE", val: formatAccountingValue(ratioByCode.get("ROE")?.value, { valueFormat: "percent" }), sub: data.dupont.basis, tag: "Terhitung" },
-      { label: "Debt to Equity", val: formatAccountingValue(ratioByCode.get("DER")?.value, { valueFormat: "ratio" }), sub: "Total Utang / Ekuitas", tag: "Terhitung" },
+      { label: "Gross Margin", val: fmtRatioKpi("GROSS_MARGIN", "percent"), sub: "Laba Kotor / Pendapatan", tag: "Terhitung" },
+      { label: "Net Margin", val: fmtRatioKpi("NET_MARGIN", "percent"), sub: "Laba Bersih / Pendapatan", tag: "Terhitung" },
+      { label: "ROE", val: fmtRatioKpi("ROE", "percent"), sub: data.dupont.basis, tag: "Terhitung" },
+      { label: "Debt to Equity", val: fmtRatioKpi("DER", "ratio"), sub: "Total Utang / Ekuitas", tag: "Terhitung" },
     ];
   }, [data, lang, scale]);
 
-  // Active chart series (always chronological left-to-right for visual intuition!)
-  const activeChartRow = rawRows.find((r) => r.code === activeChartCode) ?? null;
-  const compareChartRow = rawRows.find((r) => r.code === compareChartCode) ?? null;
+  // Grouped LK-aligned ratio sections obeying searchQuery, hideEmpty, and section filter
+  const visibleRatioSections = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const matrix = data.ratioMatrix ?? [];
+    const isBank = data.company.archetype === "bank";
+
+    return RATIO_SECTIONS.filter((sec) => {
+      if (sec.id === "banking_kpis" && !isBank) return false;
+      if (ratioSectionFilter !== "all" && sec.id !== ratioSectionFilter) return false;
+      return true;
+    })
+      .map((sec) => {
+        const rows = matrix.filter((r) => {
+          if (r.sectionGroup !== sec.id) return false;
+          if (
+            q &&
+            !(
+              r.labelId.toLowerCase().includes(q) ||
+              r.labelEn.toLowerCase().includes(q) ||
+              r.code.toLowerCase().includes(q) ||
+              r.formulaId.toLowerCase().includes(q)
+            )
+          ) {
+            return false;
+          }
+          if (
+            hideEmpty &&
+            orderedPeriods.length > 0 &&
+            orderedPeriods.every((p) => {
+              const cell = r.cellsByPeriod[p.id];
+              return !cell || cell.status !== "available" || cell.value === null;
+            })
+          ) {
+            return false;
+          }
+          return true;
+        });
+
+        const latestPeriodId = data.periods[0]?.id;
+        const availableLatestCount = latestPeriodId
+          ? rows.filter((r) => r.cellsByPeriod[latestPeriodId]?.status === "available").length
+          : 0;
+
+        return {
+          section: sec,
+          rows,
+          availableLatestCount,
+        };
+      })
+      .filter((entry) => entry.rows.length > 0);
+  }, [data.ratioMatrix, data.company.archetype, data.periods, ratioSectionFilter, searchQuery, hideEmpty, orderedPeriods]);
+
+  const flatRatioRows: WorkstationRatioRow[] = useMemo(
+    () => visibleRatioSections.flatMap((s) => s.rows),
+    [visibleRatioSections]
+  );
+
+  // Unified active chart row (works identically for both LK rows and Ratio rows!)
+  const activeChartRow = useMemo(() => {
+    if (!activeChartCode) return null;
+    if (statement === "RATIOS") {
+      const r = (data.ratioMatrix ?? []).find((x) => x.code === activeChartCode);
+      if (!r) return null;
+      return {
+        code: r.code,
+        labelId: r.labelId,
+        labelEn: r.labelEn,
+        description: `${lang === "id" ? r.formulaId : r.formulaEn} (${r.sourceStatements.join(" × ")})`,
+        valueFormat: r.valueFormat,
+        valuesByPeriod: r.valuesByPeriod,
+      };
+    }
+    return rawRows.find((r) => r.code === activeChartCode) ?? null;
+  }, [activeChartCode, statement, data.ratioMatrix, rawRows, lang]);
+
+  const compareChartRow = useMemo(() => {
+    if (!compareChartCode) return null;
+    if (statement === "RATIOS") {
+      const r = (data.ratioMatrix ?? []).find((x) => x.code === compareChartCode);
+      if (!r) return null;
+      return {
+        code: r.code,
+        labelId: r.labelId,
+        labelEn: r.labelEn,
+        valueFormat: r.valueFormat,
+        valuesByPeriod: r.valuesByPeriod,
+      };
+    }
+    return rawRows.find((r) => r.code === compareChartCode) ?? null;
+  }, [compareChartCode, statement, data.ratioMatrix, rawRows]);
+
+  const chartCompareOptions = useMemo(() => {
+    if (statement === "RATIOS") {
+      return flatRatioRows
+        .filter((r) => r.code !== activeChartRow?.code)
+        .map((r) => ({ code: r.code, labelId: r.labelId, labelEn: r.labelEn }));
+    }
+    return rawRows
+      .filter((r) => r.code !== activeChartRow?.code)
+      .map((r) => ({ code: r.code, labelId: r.labelId, labelEn: r.labelEn }));
+  }, [statement, flatRatioRows, rawRows, activeChartRow]);
 
   const chartSeries = useMemo(() => {
     if (!activeChartRow) return [];
@@ -342,6 +491,13 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
   const qBadge = qualityBadge(data.latestQualityStatus);
 
   const toggleExpandAll = () => {
+    if (statement === "RATIOS") {
+      const anyCollapsed = RATIO_SECTIONS.some((s) => !expandedRatioSections[s.id]);
+      const next: Record<string, boolean> = {};
+      for (const s of RATIO_SECTIONS) next[s.id] = anyCollapsed;
+      setExpandedRatioSections(next);
+      return;
+    }
     const expandable = rawRows.filter((r) => rawRows.some((c) => c.parentCode === r.code));
     const anyCollapsed = expandable.some((r) => !expandedCodes[r.code]);
     const next: Record<string, boolean> = {};
@@ -392,14 +548,26 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
 
           <div className="flex flex-wrap items-center gap-2">
             {canEdit && (
-              <button
-                type="button"
-                onClick={() => setShowUploadWizard(true)}
-                className="inline-flex items-center gap-1.5 rounded bg-[#23856D] px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#1B6B57]"
-              >
-                <Upload className="h-3.5 w-3.5" />
-                Unggah Laporan
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowUploadWizard(true)}
+                  className="inline-flex items-center gap-1.5 rounded bg-[#23856D] px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#1B6B57]"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  Unggah Laporan
+                </button>
+                <button
+                  type="button"
+                  disabled={recomputing}
+                  onClick={handleRecomputeRatios}
+                  title="Hitung ulang seluruh rasio dari raw data LK terbaru di semua periode"
+                  className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[11.5px] font-semibold text-[#172B4D] hover:bg-[#F8FAFC] disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 text-[#3973B9] ${recomputing ? "animate-spin" : ""}`} />
+                  {recomputing ? "Menghitung..." : "Hitung Ulang Rasio"}
+                </button>
+              </>
             )}
             <Link
               href="/financial-database"
@@ -488,7 +656,11 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
             <select
               aria-label="Pilih jenis laporan"
               value={statement}
-              onChange={(e) => setStatement(e.target.value as StatementTab)}
+              onChange={(e) => {
+                setStatement(e.target.value as StatementTab);
+                setActiveChartCode(null);
+                setCompareChartCode("");
+              }}
               className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#172B4D]"
             >
               <option value="IS">{lang === "id" ? "Laba Rugi (Income Statement)" : "Income Statement"}</option>
@@ -635,7 +807,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
               />
 
               <a
-                href={`/api/v1/companies/${encodeURIComponent(data.company.primaryTicker)}/financials/export?frequency=${frequency}&view=${view}&currency=${currency}&statement=${activeStatementKey}&scale=${scale}&lang=${lang}`}
+                href={`/api/v1/companies/${encodeURIComponent(data.company.primaryTicker)}/financials/export?frequency=${frequency}&view=${view}&currency=${currency}&statement=${statement === "RATIOS" ? "RATIOS" : activeStatementKey}&scale=${scale}&lang=${lang}`}
                 className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-semibold text-[#172B4D] hover:bg-[#F1F5F9]"
               >
                 <Download className="h-3 w-3 text-[#3973B9]" /> CSV
@@ -655,22 +827,32 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
           {/* Transparent Basis & Currency Conversion Info Bar */}
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
             <div>
-              <span>
-                Satuan: <strong className="text-[#172B4D]">{SCALE_CONFIGS[scale].labelId} {data.company.reportingCurrency}</strong>
-              </span>
-              {mode === "common_size" && (
+              {statement === "RATIOS" ? (
                 <span>
-                  {" "}· Basis Persentase:{" "}
-                  <strong className="text-[#23856D]">
-                    % terhadap {commonSizeBaseRow ? (lang === "id" ? commonSizeBaseRow.labelId : commonSizeBaseRow.labelEn) : "Basis Utama"}
-                  </strong>
+                  Otomatis dari LK ({data.company.reportingCurrency}) ·{" "}
+                  <strong className="text-[#172B4D]">Ratio Registry Terpusat</strong> · Data kosong / pembagi nol / beda periode ditampilkan sebagai{" "}
+                  <strong className="font-mono text-[#172B4D]">N/A</strong>
                 </span>
+              ) : (
+                <>
+                  <span>
+                    Satuan: <strong className="text-[#172B4D]">{SCALE_CONFIGS[scale].labelId} {data.company.reportingCurrency}</strong>
+                  </span>
+                  {mode === "common_size" && (
+                    <span>
+                      {" "}· Basis Persentase:{" "}
+                      <strong className="text-[#23856D]">
+                        % terhadap {commonSizeBaseRow ? (lang === "id" ? commonSizeBaseRow.labelId : commonSizeBaseRow.labelEn) : "Basis Utama"}
+                      </strong>
+                    </span>
+                  )}
+                </>
               )}
               {data.currencyConversionNote && (
                 <span className="ml-2 text-[#92400E]">· {data.currencyConversionNote}</span>
               )}
             </div>
-            {statement !== "RATIOS" && statement !== "DUPONT" && orderedPeriods.length > 0 && (
+            {statement !== "DUPONT" && orderedPeriods.length > 0 && (
               <div className="flex items-center gap-1">
                 <button
                   type="button"
@@ -702,78 +884,467 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
               ))}
             </div>
           ) : statement === "RATIOS" ? (
-            /* FINANCIAL RATIOS VIEW WITH FORMULA TRANSPARENCY */
-            <div className="p-4 space-y-3">
-              <div className="text-[12px] text-[#64748B]">
-                Rasio dihitung otomatis dari laporan keuangan terstandardisasi pada periode{" "}
-                <strong className="text-[#172B4D]">{data.periods[0]?.label ?? "—"}</strong>. Klik{" "}
-                <strong>Lihat Rumus</strong> untuk memeriksa formula dan input aktual.
+            /* LK-ALIGNED MULTI-PERIOD FINANCIAL RATIOS WORKSTATION TABLE */
+            orderedPeriods.length === 0 ? (
+              <div className="p-5 space-y-4">
+                <div className="rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-6 text-center space-y-3">
+                  <div className="text-[15px] font-semibold text-[#172B4D]">
+                    Rasio Keuangan ({frequency.toUpperCase()}) untuk {data.company.primaryTicker} Belum Dapat Dihitung
+                  </div>
+                  <p className="mx-auto max-w-xl text-[12px] leading-relaxed text-[#64748B]">
+                    Rasio dihitung otomatis dari raw data Laporan Keuangan (IS, BS, CF) dan Data Pasar. Unggah laporan keuangan terlebih dahulu agar seluruh kategori rasio terhitung otomatis; nilai yang tidak tersedia selalu ditampilkan sebagai <strong>N/A</strong>.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={() => setShowUploadWizard(true)}
+                        className="inline-flex items-center gap-1.5 rounded bg-[#23856D] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#1B6B57]"
+                      >
+                        <Upload className="h-3.5 w-3.5" /> Unggah Laporan Excel / CSV
+                      </button>
+                    )}
+                    <a
+                      href={`/api/v1/database/financials/template?archetype=${encodeURIComponent(data.company.archetype)}`}
+                      className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-4 py-2 text-[12px] font-semibold text-[#172B4D] hover:bg-[#F1F5F9]"
+                    >
+                      <Download className="h-3.5 w-3.5 text-[#3973B9]" /> Unduh Template ({data.company.archetype})
+                    </a>
+                  </div>
+                </div>
               </div>
-              <div className="overflow-x-auto rounded border border-[#E2E8F0]">
-                <table className="w-full border-collapse text-left text-[12px]">
-                  <thead className="bg-[#F8FAFC] text-[11px] font-semibold uppercase text-[#64748B]">
-                    <tr>
-                      <th className="px-3 py-2">Rasio</th>
-                      <th className="px-3 py-2">Kategori</th>
-                      <th className="px-3 py-2 text-right">Nilai</th>
-                      <th className="px-3 py-2">Status &amp; Basis</th>
-                      <th className="px-3 py-2 text-right">Transparansi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
-                    {data.latestRatios.map((r) => (
-                      <tr key={r.metricCode} className={r.status === "suppressed" ? "bg-[#F8FAFC] opacity-60" : ""}>
-                        <td className="px-3 py-2 font-medium text-[#172B4D]">
-                          <div>{lang === "id" ? r.labelId : r.labelEn}</div>
-                          {openFormulaCode === r.metricCode && (
-                            <div className="mt-1.5 rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2 font-mono text-[10.5px] text-[#334155]">
-                              <div>Rumus: {r.formula}</div>
-                              <div className="mt-0.5 text-[#64748B]">
-                                Input:{" "}
-                                {Object.entries(r.inputs)
-                                  .map(([k, v]) => `${k}=${v !== null ? formatAccountingValue(v, { scale }) : "—"}`)
-                                  .join(" · ")}
-                              </div>
-                              {r.reason && <div className="mt-0.5 text-[#92400E]">Catatan: {r.reason}</div>}
-                            </div>
-                          )}
-                        </td>
-                        <td className="px-3 py-2 capitalize text-[#64748B]">{r.group.replace("_", " ")}</td>
-                        <td className="px-3 py-2 text-right font-mono font-semibold text-[#172B4D] tabular-nums">
-                          {formatAccountingValue(r.value, { scale, valueFormat: r.valueFormat })}
-                        </td>
-                        <td className="px-3 py-2 text-[11px]">
-                          {r.status === "available" ? (
-                            <span className="rounded border border-[#A7F3D0] bg-[#ECFDF5] px-1.5 py-0.5 text-[10px] font-semibold text-[#065F46]">
-                              Terhitung · {r.balanceBasis}
-                            </span>
-                          ) : r.status === "suppressed" ? (
-                            <span className="rounded border border-[#CBD5E1] bg-[#F1F5F9] px-1.5 py-0.5 text-[10px] font-semibold text-[#475569]">
-                              Suppressed ({data.company.archetype})
-                            </span>
-                          ) : (
-                            <span className="rounded border border-[#FDE68A] bg-[#FFFBF0] px-1.5 py-0.5 text-[10px] font-semibold text-[#92400E]">
-                              {r.reason ?? "Belum tersedia"}
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-3 py-2 text-right">
+            ) : (
+              <div>
+                {/* LK Section Filter Pills */}
+                <div className="flex flex-wrap items-center gap-1.5 border-b border-[#E2E8F0] bg-[#FAFBFD] px-3 py-2 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => setRatioSectionFilter("all")}
+                    className={`rounded-full px-2.5 py-0.5 font-semibold transition-colors ${
+                      ratioSectionFilter === "all"
+                        ? "bg-[#172B4D] text-white"
+                        : "border border-[#CBD5E1] bg-white text-[#475569] hover:border-[#3973B9]"
+                    }`}
+                  >
+                    {lang === "id" ? "Semua Bagian LK" : "All LK Sections"} ({(data.ratioMatrix ?? []).filter((r) => data.company.archetype === "bank" || r.sectionGroup !== "banking_kpis").length})
+                  </button>
+                  {RATIO_SECTIONS.filter(
+                    (s) => data.company.archetype === "bank" || s.id !== "banking_kpis"
+                  ).map((sec) => {
+                    const active = ratioSectionFilter === sec.id;
+                    const shortLbl: Record<RatioSectionGroup, string> = {
+                      income_profitability: lang === "id" ? "Laba Rugi (IS)" : "Income (IS)",
+                      balance_liquidity_leverage: lang === "id" ? "Neraca (BS)" : "Balance (BS)",
+                      efficiency_returns: lang === "id" ? "Efisiensi (IS×BS)" : "Returns (IS×BS)",
+                      cash_flow_quality: lang === "id" ? "Arus Kas (CF)" : "Cash Flow (CF)",
+                      market_valuation: lang === "id" ? "Valuasi Pasar" : "Market Valuation",
+                      banking_kpis: lang === "id" ? "KPI Perbankan" : "Banking KPIs",
+                    };
+                    return (
+                      <button
+                        key={sec.id}
+                        type="button"
+                        onClick={() => setRatioSectionFilter(sec.id)}
+                        className={`rounded-full px-2.5 py-0.5 font-semibold transition-colors ${
+                          active
+                            ? "bg-[#172B4D] text-white"
+                            : "border border-[#CBD5E1] bg-white text-[#475569] hover:border-[#3973B9]"
+                        }`}
+                      >
+                        {shortLbl[sec.id]}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Multi-Period Ratio Table + Unified Inline Chart Panel (1:1 identical structure to LK tables!) */}
+                <div className={`grid grid-cols-1 ${activeChartRow ? "lg:grid-cols-12" : ""}`}>
+                  <div
+                    ref={tableScrollRef}
+                    className={`overflow-x-auto ${activeChartRow ? "lg:col-span-7 border-b lg:border-b-0 lg:border-r border-[#E2E8F0]" : ""}`}
+                  >
+                    <table className="w-full border-collapse text-left">
+                      <thead>
+                        <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold text-[#64748B]">
+                          <th className="sticky left-0 z-20 min-w-[170px] max-w-[195px] sm:min-w-[245px] sm:max-w-[330px] border-r border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 text-[#172B4D]">
+                            {lang === "id"
+                              ? "Rasio Keuangan (Struktur LK)"
+                              : "Financial Ratios (LK-Aligned)"}
+                          </th>
+                          {orderedPeriods.map((p) => (
+                            <th
+                              key={p.id}
+                              className="min-w-[104px] px-3 py-2.5 text-right font-mono font-bold text-[#172B4D] tabular-nums"
+                            >
+                              <div>{p.label}</div>
+                              {p.isRestated === 1 && (
+                                <span className="text-[9px] font-semibold text-[#3973B9]">Restated v{p.versionNo}</span>
+                              )}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#E2E8F0]">
+                        {visibleRatioSections.length === 0 ? (
+                          <tr>
+                            <td colSpan={orderedPeriods.length + 1} className="px-4 py-8 text-center text-[12px] text-[#64748B]">
+                              Tidak ada rasio yang cocok dengan filter pencarian saat ini.
+                            </td>
+                          </tr>
+                        ) : (
+                          visibleRatioSections.map(({ section, rows, availableLatestCount }) => {
+                            const isExpanded = expandedRatioSections[section.id] !== false;
+                            const badgeColor = (src: RatioSourceSection) => {
+                              switch (src) {
+                                case "IS":
+                                  return "border-[#BFDBFE] bg-[#EFF6FF] text-[#1E40AF]";
+                                case "BS":
+                                  return "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]";
+                                case "CF":
+                                  return "border-[#DDD6FE] bg-[#F5F3FF] text-[#5B21B6]";
+                                case "MARKET":
+                                  return "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]";
+                              }
+                            };
+
+                            return [
+                              /* Section Group Header Row */
+                              <tr key={`sec_${section.id}`} className="bg-[#F1F5F9]/85">
+                                <td
+                                  colSpan={orderedPeriods.length + 1}
+                                  className="px-3 py-2 text-[11.5px] font-bold text-[#172B4D]"
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setExpandedRatioSections((prev) => ({
+                                        ...prev,
+                                        [section.id]: prev[section.id] === false,
+                                      }))
+                                    }
+                                    className="flex w-full items-center justify-between gap-2 text-left"
+                                  >
+                                    <span className="inline-flex flex-wrap items-center gap-1.5">
+                                      {isExpanded ? (
+                                        <ChevronDown className="h-3.5 w-3.5 text-[#475569]" />
+                                      ) : (
+                                        <ChevronRight className="h-3.5 w-3.5 text-[#475569]" />
+                                      )}
+                                      <span>{lang === "id" ? section.labelId : section.labelEn}</span>
+                                      <span className="inline-flex items-center gap-1">
+                                        {section.sourceBadges.map((src) => (
+                                          <span
+                                            key={src}
+                                            className={`rounded border px-1.5 py-0 text-[9.5px] font-mono font-semibold ${badgeColor(src)}`}
+                                          >
+                                            {src}
+                                          </span>
+                                        ))}
+                                      </span>
+                                    </span>
+                                    <span className="font-mono text-[10px] font-medium text-[#64748B]">
+                                      {availableLatestCount}/{rows.length} valid ({data.periods[0]?.label ?? "—"})
+                                    </span>
+                                  </button>
+                                </td>
+                              </tr>,
+
+                              /* Ratio Rows within Section */
+                              ...(isExpanded
+                                ? rows.map((row) => {
+                                    const label = lang === "id" ? row.labelId : row.labelEn;
+                                    const isActiveChart = activeChartCode === row.code;
+                                    const isFormulaOpen = openFormulaCode === row.code;
+                                    const latestCell = data.periods[0]
+                                      ? row.cellsByPeriod[data.periods[0].id]
+                                      : undefined;
+                                    const isSuppressedRow = latestCell?.status === "suppressed";
+                                    const padCls = compact ? "py-1.5 text-[11.5px]" : "py-2.5 text-[12px]";
+
+                                    return (
+                                      <tr
+                                        key={row.code}
+                                        className={`group transition-colors ${
+                                          isActiveChart
+                                            ? "bg-[#EFF6FF]"
+                                            : isSuppressedRow
+                                              ? "bg-[#F8FAFC] opacity-65"
+                                              : "bg-white hover:bg-[#F8FAFC]"
+                                        }`}
+                                      >
+                                        <td
+                                          title={row.descriptionId}
+                                          className={`sticky left-0 z-10 border-r border-[#E2E8F0] px-3 ${padCls} ${
+                                            isActiveChart
+                                              ? "bg-[#EFF6FF]"
+                                              : isSuppressedRow
+                                                ? "bg-[#F8FAFC]"
+                                                : "bg-white group-hover:bg-[#F8FAFC]"
+                                          }`}
+                                        >
+                                          <div className="flex items-center justify-between gap-2">
+                                            <div className="min-w-0">
+                                              <div className="flex items-center gap-1.5">
+                                                <span className="truncate font-medium text-[#172B4D]">
+                                                  {label}
+                                                </span>
+                                                {isSuppressedRow && (
+                                                  <span className="shrink-0 rounded border border-[#CBD5E1] bg-[#F1F5F9] px-1 py-0 text-[9px] font-semibold text-[#64748B]">
+                                                    Suppressed
+                                                  </span>
+                                                )}
+                                              </div>
+                                            </div>
+                                            <div className="flex shrink-0 items-center gap-1">
+                                              <button
+                                                type="button"
+                                                aria-label={`Lihat rumus ${label}`}
+                                                title={lang === "id" ? "Lihat rumus & input aktual" : "Inspect formula & inputs"}
+                                                onClick={() =>
+                                                  setOpenFormulaCode((prev) =>
+                                                    prev === row.code ? null : row.code
+                                                  )
+                                                }
+                                                className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold transition-colors ${
+                                                  isFormulaOpen
+                                                    ? "border-[#172B4D] bg-[#172B4D] text-white"
+                                                    : "border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#3973B9] hover:text-[#3973B9]"
+                                                }`}
+                                              >
+                                                fx
+                                              </button>
+                                              <button
+                                                type="button"
+                                                aria-label={`Lihat grafik tren ${label}`}
+                                                onClick={() =>
+                                                  setActiveChartCode((prev) =>
+                                                    prev === row.code ? null : row.code
+                                                  )
+                                                }
+                                                className={`rounded border p-1 transition-colors ${
+                                                  isActiveChart
+                                                    ? "border-[#3973B9] bg-[#3973B9] text-white"
+                                                    : "border-[#E2E8F0] bg-white text-[#94A3B8] hover:border-[#3973B9] hover:text-[#3973B9]"
+                                                }`}
+                                              >
+                                                <LineChartIcon className="h-3 w-3" />
+                                              </button>
+                                            </div>
+                                          </div>
+
+                                          {/* Inline Formula & Actual Inputs Inspector */}
+                                          {isFormulaOpen && (
+                                            <div className="mt-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2 font-mono text-[10px] leading-relaxed text-[#334155]">
+                                              <div className="font-semibold text-[#172B4D]">
+                                                {lang === "id" ? "Rumus:" : "Formula:"}{" "}
+                                                {lang === "id" ? row.formulaId : row.formulaEn}
+                                              </div>
+                                              <div className="mt-0.5 text-[#64748B]">
+                                                Sumber LK: {row.sourceStatements.join(" + ")} · Basis:{" "}
+                                                {latestCell?.balanceBasis ?? "na"}
+                                              </div>
+                                              {latestCell && Object.keys(latestCell.inputs).length > 0 && (
+                                                <div className="mt-0.5 break-words text-[#475569]">
+                                                  Input ({data.periods[0]?.label}):{" "}
+                                                  {Object.entries(latestCell.inputs)
+                                                    .map(
+                                                      ([k, v]) =>
+                                                        `${k}=${v !== null ? formatAccountingValue(v, { scale }) : "N/A"}`
+                                                    )
+                                                    .join(" · ")}
+                                                </div>
+                                              )}
+                                              {latestCell?.reason && (
+                                                <div className="mt-0.5 text-[#92400E]">
+                                                  Catatan: {latestCell.reason}
+                                                </div>
+                                              )}
+                                            </div>
+                                          )}
+                                        </td>
+
+                                        {orderedPeriods.map((p) => {
+                                          const cell = row.cellsByPeriod[p.id];
+                                          const status = cell?.status ?? "unavailable_missing_input";
+                                          const displayVal = formatRatioDisplayValue(
+                                            cell?.value ?? null,
+                                            row.valueFormat,
+                                            {
+                                              status,
+                                              currencyFormatter: (v) =>
+                                                formatAccountingValue(v, { scale }),
+                                            }
+                                          );
+                                          const isNa = displayVal === "N/A";
+                                          const isNeg =
+                                            !isNa && cell?.value !== null && cell?.value !== undefined && cell.value < 0;
+                                          const cellTitle =
+                                            status === "available"
+                                              ? `${label} (${p.label}): ${displayVal} · Basis: ${cell?.balanceBasis ?? "na"}`
+                                              : cell?.reason ?? "Data tidak mencukupi untuk menghitung rasio.";
+
+                                          return (
+                                            <td
+                                              key={p.id}
+                                              title={cellTitle}
+                                              className={`px-3 text-right font-mono tabular-nums ${padCls} ${
+                                                isNa
+                                                  ? "text-[#94A3B8] italic"
+                                                  : isNeg
+                                                    ? "text-[#C65353] font-semibold"
+                                                    : "text-[#172B4D] font-medium"
+                                              }`}
+                                            >
+                                              {displayVal}
+                                            </td>
+                                          );
+                                        })}
+                                      </tr>
+                                    );
+                                  })
+                                : []),
+                            ];
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Unified Inline Interactive Trend Chart Panel for Ratios */}
+                  {activeChartRow && (
+                    <aside className="p-4 lg:col-span-5 lg:sticky lg:top-28 lg:self-start space-y-3 bg-white">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="text-[13px] font-semibold text-[#172B4D]">
+                            {lang === "id" ? activeChartRow.labelId : activeChartRow.labelEn}
+                          </div>
+                          <div className="text-[11px] text-[#64748B]">
+                            {activeChartRow.description}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveChartCode(null)}
+                          aria-label="Tutup panel grafik"
+                          className="rounded p-1 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#172B4D]"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFC] p-0.5 font-semibold">
                           <button
                             type="button"
-                            onClick={() =>
-                              setOpenFormulaCode((prev) => (prev === r.metricCode ? null : r.metricCode))
-                            }
-                            className="text-[11px] font-semibold text-[#3973B9] hover:underline"
+                            onClick={() => setChartType("bar")}
+                            className={`inline-flex items-center gap-1 rounded px-2 py-0.5 ${
+                              chartType === "bar" ? "bg-[#172B4D] text-white" : "text-[#64748B]"
+                            }`}
                           >
-                            {openFormulaCode === r.metricCode ? "Tutup" : "Lihat Rumus"}
+                            <BarChart3 className="h-3 w-3" /> Batang
                           </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                          <button
+                            type="button"
+                            onClick={() => setChartType("line")}
+                            className={`inline-flex items-center gap-1 rounded px-2 py-0.5 ${
+                              chartType === "line" ? "bg-[#172B4D] text-white" : "text-[#64748B]"
+                            }`}
+                          >
+                            <LineChartIcon className="h-3 w-3" /> Garis
+                          </button>
+                        </div>
+
+                        <select
+                          aria-label="Bandingkan dengan rasio lain"
+                          value={compareChartCode}
+                          onChange={(e) => setCompareChartCode(e.target.value)}
+                          className="max-w-[190px] rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px]"
+                        >
+                          <option value="">+ Bandingkan Rasio...</option>
+                          {chartCompareOptions.map((opt) => (
+                            <option key={opt.code} value={opt.code}>
+                              {lang === "id" ? opt.labelId : opt.labelEn}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="h-[240px] w-full rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2">
+                        <ResponsiveContainer width="100%" height="100%">
+                          {chartType === "bar" ? (
+                            <BarChart data={chartSeries} margin={{ top: 8, right: 12, left: 4, bottom: 4 }}>
+                              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                              <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#64748B" }} />
+                              <YAxis
+                                domain={chartYDomain}
+                                tick={{ fontSize: 10, fill: "#64748B" }}
+                                tickFormatter={(v: number) =>
+                                  activeChartRow.valueFormat === "percent"
+                                    ? `${formatResponsiveAxisTick(v)}%`
+                                    : `${formatResponsiveAxisTick(v)}x`
+                                }
+                                width={54}
+                              />
+                              <Tooltip />
+                              <Bar
+                                dataKey="primary"
+                                name={lang === "id" ? activeChartRow.labelId : activeChartRow.labelEn}
+                                fill="#3973B9"
+                                radius={[3, 3, 0, 0]}
+                              />
+                              {compareChartRow && (
+                                <Bar
+                                  dataKey="compare"
+                                  name={lang === "id" ? compareChartRow.labelId : compareChartRow.labelEn}
+                                  fill="#23856D"
+                                  radius={[3, 3, 0, 0]}
+                                />
+                              )}
+                            </BarChart>
+                          ) : (
+                            <LineChart data={chartSeries} margin={{ top: 8, right: 12, left: 4, bottom: 4 }}>
+                              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                              <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#64748B" }} />
+                              <YAxis
+                                domain={chartYDomain}
+                                tick={{ fontSize: 10, fill: "#64748B" }}
+                                tickFormatter={(v: number) =>
+                                  activeChartRow.valueFormat === "percent"
+                                    ? `${formatResponsiveAxisTick(v)}%`
+                                    : `${formatResponsiveAxisTick(v)}x`
+                                }
+                                width={54}
+                              />
+                              <Tooltip />
+                              <Line
+                                type="monotone"
+                                dataKey="primary"
+                                name={lang === "id" ? activeChartRow.labelId : activeChartRow.labelEn}
+                                stroke="#172B4D"
+                                strokeWidth={2.2}
+                                dot={{ r: 3.5 }}
+                                connectNulls={false}
+                              />
+                              {compareChartRow && (
+                                <Line
+                                  type="monotone"
+                                  dataKey="compare"
+                                  name={lang === "id" ? compareChartRow.labelId : compareChartRow.labelEn}
+                                  stroke="#23856D"
+                                  strokeWidth={2}
+                                  dot={{ r: 3.5 }}
+                                  connectNulls={false}
+                                />
+                              )}
+                            </LineChart>
+                          )}
+                        </ResponsiveContainer>
+                      </div>
+                    </aside>
+                  )}
+                </div>
               </div>
-            </div>
+            )
           ) : statement === "DUPONT" ? (
             /* DUPONT & QUALITY OF EARNINGS VIEW */
             <div className="p-4 space-y-4">
@@ -995,7 +1566,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
 
               {/* Inline Interactive Trend Chart Panel */}
               {activeChartRow && (
-                <aside className="p-4 lg:col-span-5 space-y-3 bg-white">
+                <aside className="p-4 lg:col-span-5 lg:sticky lg:top-28 lg:self-start space-y-3 bg-white">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="text-[13px] font-semibold text-[#172B4D]">

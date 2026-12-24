@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/Badges";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { GicsTreePicker } from "@/components/ui/GicsTreePicker";
+import { formatRatioDisplayValue } from "@/lib/ratio-registry";
 import { formatNullableNumber, formatNullablePercent } from "@/lib/utils";
 
 export interface CompanySnapshotRow {
@@ -30,6 +31,7 @@ export interface CompanySnapshotRow {
   listingStatus: string;
   marketCapIdrBn: number | null;
   revGrowthPct: number | null;
+  roePct?: number | null;
   hasFinancials: number;
   dataCompletenessPct: number;
   logoUrl?: string | null;
@@ -394,6 +396,7 @@ export function IssuerDirectoryClient({
               <th className="px-3 py-2">Confidence</th>
               <th className="px-3 py-2 text-right">Mkt Cap (IDR bn)</th>
               <th className="px-3 py-2 text-right">Rev Growth</th>
+              <th className="px-3 py-2 text-right">ROE</th>
               <th className="px-3 py-2 text-right">Financials</th>
               <th className="px-3 py-2 text-right">
                 <button type="button" onClick={() => handleSort("completeness")} className="hover:text-[#172B4D]">
@@ -481,8 +484,23 @@ export function IssuerDirectoryClient({
                 <td className="px-3 py-2 text-right tabular-nums text-[#64748B]">
                   {formatNullableNumber(r.marketCapIdrBn)}
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums text-[#64748B]">
-                  {formatNullablePercent(r.revGrowthPct)}
+                <td className="px-3 py-2 text-right font-mono tabular-nums text-[#64748B]">
+                  {formatRatioDisplayValue(
+                    r.revGrowthPct,
+                    "percent",
+                    r.revGrowthPct !== null && r.revGrowthPct !== undefined
+                      ? "available"
+                      : "unavailable_missing_input"
+                  )}
+                </td>
+                <td className="px-3 py-2 text-right font-mono tabular-nums text-[#172B4D]">
+                  {formatRatioDisplayValue(
+                    r.roePct ?? null,
+                    "percent",
+                    r.roePct !== null && r.roePct !== undefined
+                      ? "available"
+                      : "unavailable_missing_input"
+                  )}
                 </td>
                 <td className="px-3 py-2 text-right text-[11px] text-[#64748B]">
                   {r.hasFinancials ? (

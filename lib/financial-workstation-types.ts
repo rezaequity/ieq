@@ -1,5 +1,10 @@
 import type { getArchetypeMetricPolicy } from "@/lib/archetypes";
-import type { computeFinancialRatiosForPeriod } from "@/lib/financial-engine";
+import type {
+  computeFinancialRatiosForPeriod,
+  WorkstationRatioRow,
+} from "@/lib/financial-engine";
+
+export type { WorkstationRatioRow };
 
 export interface DictionaryAccountRow {
   metricCode: string;
@@ -101,6 +106,7 @@ export interface CompanyFinancialWorkstationPayload {
     CF: WorkstationLineItem[];
   };
   latestRatios: ReturnType<typeof computeFinancialRatiosForPeriod>["ratios"];
+  ratioMatrix: WorkstationRatioRow[];
   dupont: ReturnType<typeof computeFinancialRatiosForPeriod>["dupont"];
   qualityOfEarnings: ReturnType<typeof computeFinancialRatiosForPeriod>["qualityOfEarnings"];
   valuationInputs: ValuationAutofillInputs;

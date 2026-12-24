@@ -9,12 +9,23 @@ export async function GET(
   request: Request,
   context: { params: Promise<{ ticker: string }> }
 ) {
-  const { ticker } = await context.params;
+  const { ticker: rawTicker } = await context.params;
+  let ticker = rawTicker;
+  try {
+    ticker = decodeURIComponent(rawTicker);
+  } catch {
+    ticker = rawTicker;
+  }
   const url = new URL(request.url);
   const frequency = (url.searchParams.get("frequency") ?? "quarterly") as "annual" | "quarterly" | "ttm" | "ytd";
   const view = (url.searchParams.get("view") ?? "standardized") as "reported" | "standardized";
   const currency = (url.searchParams.get("currency") ?? "reported") as "reported" | "IDR" | "USD";
-  const statement = (url.searchParams.get("statement") ?? "IS") as "IS" | "BS" | "CF";
+  const statementRaw = (url.searchParams.get("statement") ?? "IS").toUpperCase();
+  const statement = (["IS", "BS", "CF", "RATIOS"].includes(statementRaw) ? statementRaw : "IS") as
+    | "IS"
+    | "BS"
+    | "CF"
+    | "RATIOS";
   const scale = (url.searchParams.get("scale") ?? "B") as DisplayScale;
   const lang = (url.searchParams.get("lang") ?? "id") === "en" ? "en" : "id";
 
