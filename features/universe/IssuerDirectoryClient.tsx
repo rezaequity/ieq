@@ -9,6 +9,7 @@ import {
   ConfidenceBadge,
 } from "@/components/ui/Badges";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
+import { GicsTreePicker } from "@/components/ui/GicsTreePicker";
 import { formatNullableNumber, formatNullablePercent } from "@/lib/utils";
 
 export interface CompanySnapshotRow {
@@ -306,22 +307,16 @@ export function IssuerDirectoryClient({
           <option value="Watchlist">Watchlist (Pemantauan Khusus)</option>
         </select>
 
-        <select
-          aria-label="Filter by GICS Sector"
-          value={sector}
-          onChange={(e) => {
-            setSector(e.target.value);
+        <GicsTreePicker
+          maxDepth="sub_industry"
+          placeholder="All Sectors & Industries"
+          className="min-w-[220px]"
+          value={sector ? { level: "sector", sectorCode: sector } : { level: "all" }}
+          onChange={(sel) => {
+            setSector(sel.sectorCode ?? "");
             setPage(1);
           }}
-          className="h-8 rounded border border-[#CBD5E1] bg-white px-2 text-[12px] text-[#17202D]"
-        >
-          <option value="">All Sectors (11)</option>
-          {sectors.map((s) => (
-            <option key={s.code} value={s.code}>
-              {s.code} · {s.name}
-            </option>
-          ))}
-        </select>
+        />
 
         <select
           aria-label="Filter by Classification Status"

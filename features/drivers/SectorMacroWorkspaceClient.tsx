@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { InteractiveDriverChart } from "@/components/charts/InteractiveDriverChart";
+import { GicsTreePicker } from "@/components/ui/GicsTreePicker";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import {
   computeFreshnessStatus,
@@ -1533,19 +1534,14 @@ export function SectorMacroWorkspaceClient({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <select
-                aria-label="Filter sektor transmisi"
-                value={txSectorFilter}
-                onChange={(e) => setTxSectorFilter(e.target.value)}
-                className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px]"
-              >
-                <option value="ALL">Semua Sektor</option>
-                {sectors.map((s) => (
-                  <option key={s.code} value={s.code}>
-                    {s.code} · {s.name}
-                  </option>
-                ))}
-              </select>
+              <GicsTreePicker
+                maxDepth="sub_industry"
+                compact
+                placeholder="Semua Sektor"
+                className="min-w-[180px]"
+                value={txSectorFilter !== "ALL" ? { level: "sector", sectorCode: txSectorFilter } : { level: "all" }}
+                onChange={(sel) => setTxSectorFilter(sel.sectorCode ?? "ALL")}
+              />
               <select
                 aria-label="Filter arah transmisi"
                 value={txDirFilter}

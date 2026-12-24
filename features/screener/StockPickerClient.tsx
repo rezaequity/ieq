@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { PillarRadarChart } from "@/components/charts/PillarRadarChart";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
+import { GicsTreePicker } from "@/components/ui/GicsTreePicker";
 import type { RankingLens, ScoredIssuerOutput } from "@/lib/scoring-engine";
 import type { ScreenerPreviewOutput, ScreeningTemplateDto } from "@/services/screener-service";
 
@@ -440,22 +441,17 @@ export function StockPickerClient({
           <div className="flex flex-wrap items-center gap-2 text-[12px]">
             {!simulationMode && (
               <>
-                <select
-                  aria-label="Filter Sektor GICS"
-                  value={sectorFilter}
-                  onChange={(e) => {
-                    setSectorFilter(e.target.value);
-                    void executePreview({ nextSector: e.target.value });
+                <GicsTreePicker
+                  maxDepth="sub_industry"
+                  placeholder="Semua Sektor (11)"
+                  className="min-w-[210px]"
+                  value={sectorFilter ? { level: "sector", sectorCode: sectorFilter } : { level: "all" }}
+                  onChange={(sel) => {
+                    const nextSec = sel.sectorCode ?? "";
+                    setSectorFilter(nextSec);
+                    void executePreview({ nextSector: nextSec });
                   }}
-                  className="h-8 rounded border border-[#CBD5E1] bg-white px-2 text-[12px] text-[#17202D]"
-                >
-                  <option value="">Semua Sektor (11)</option>
-                  {sectors.map((s) => (
-                    <option key={s.code} value={s.code}>
-                      {s.code} · {s.name}
-                    </option>
-                  ))}
-                </select>
+                />
 
                 <label className="inline-flex items-center gap-1.5 text-[11px] text-[#294765]">
                   <input

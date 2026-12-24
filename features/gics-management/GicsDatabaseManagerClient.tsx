@@ -26,6 +26,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
+import { GicsTreePicker } from "@/components/ui/GicsTreePicker";
 import type { RoleCode } from "@/lib/rbac";
 import { formatByteSize } from "@/lib/logo-optimizer";
 import type {
@@ -628,44 +629,37 @@ export function GicsDatabaseManagerClient({
             />
           </div>
 
-          <div className="md:col-span-2">
-            <select
-              aria-label="Filter Sektor GICS"
-              value={sectorFilter}
-              onChange={(e) => {
-                setSectorFilter(e.target.value);
-                setIndustryFilter("ALL");
+          <div className="md:col-span-4">
+            <GicsTreePicker
+              maxDepth="industry"
+              includePendingOption
+              placeholder="Semua Sektor & Industri GICS"
+              value={
+                sectorFilter === "PENDING"
+                  ? { level: "pending" }
+                  : industryFilter !== "ALL"
+                    ? { level: "industry", sectorCode: sectorFilter !== "ALL" ? sectorFilter : undefined, industryCode: industryFilter }
+                    : sectorFilter !== "ALL"
+                      ? { level: "sector", sectorCode: sectorFilter }
+                      : { level: "all" }
+              }
+              onChange={(sel) => {
+                if (sel.level === "all") {
+                  setSectorFilter("ALL");
+                  setIndustryFilter("ALL");
+                } else if (sel.level === "pending") {
+                  setSectorFilter("PENDING");
+                  setIndustryFilter("ALL");
+                } else if (sel.level === "industry" && sel.industryCode) {
+                  setSectorFilter(sel.sectorCode ?? "ALL");
+                  setIndustryFilter(sel.industryCode);
+                } else if (sel.sectorCode) {
+                  setSectorFilter(sel.sectorCode);
+                  setIndustryFilter("ALL");
+                }
                 setPage(1);
               }}
-              className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
-            >
-              <option value="ALL">Semua Sektor ({taxonomy.sectors.length})</option>
-              <option value="PENDING">Pending / Belum Dipetakan</option>
-              {taxonomy.sectors.map((s) => (
-                <option key={s.code} value={s.code}>
-                  {s.code} · {s.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="md:col-span-2">
-            <select
-              aria-label="Filter Industri GICS"
-              value={industryFilter}
-              onChange={(e) => {
-                setIndustryFilter(e.target.value);
-                setPage(1);
-              }}
-              className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
-            >
-              <option value="ALL">Semua Industri</option>
-              {industryOptions.map((i) => (
-                <option key={i.code} value={i.code}>
-                  {i.code} · {i.name}
-                </option>
-              ))}
-            </select>
+            />
           </div>
 
           <div className="md:col-span-1">

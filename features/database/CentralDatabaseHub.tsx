@@ -16,6 +16,7 @@ import {
   Upload,
 } from "lucide-react";
 import { FinancialUploadWizard } from "@/features/company/FinancialUploadWizard";
+import { GicsTreePicker } from "@/components/ui/GicsTreePicker";
 import type { DictionaryAccountRow } from "@/lib/financial-workstation-types";
 
 export interface CentralDatabaseOverviewData {
@@ -89,6 +90,7 @@ export function CentralDatabaseHub({
   const [data, setData] = useState(initialData);
   const [activeTab, setActiveTab] = useState<DbTab>("statements");
   const [search, setSearch] = useState("");
+  const [sectorFilter, setSectorFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [wizardTicker, setWizardTicker] = useState<string | null>(null);
 
@@ -103,6 +105,7 @@ export function CentralDatabaseHub({
   const filteredCoverage = data.coverage.filter((c) => {
     const q = search.trim().toLowerCase();
     if (q && !(c.ticker.toLowerCase().includes(q) || c.officialName.toLowerCase().includes(q))) return false;
+    if (sectorFilter && c.sectorCode !== sectorFilter) return false;
     if (statusFilter !== "all" && c.qualityStatus !== statusFilter) return false;
     return true;
   });
@@ -236,6 +239,13 @@ export function CentralDatabaseHub({
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Cari ticker / nama perusahaan..."
                     className="w-60 rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px]"
+                  />
+                  <GicsTreePicker
+                    maxDepth="sub_industry"
+                    placeholder="Semua Sektor GICS"
+                    className="min-w-[210px]"
+                    value={sectorFilter ? { level: "sector", sectorCode: sectorFilter } : { level: "all" }}
+                    onChange={(sel) => setSectorFilter(sel.sectorCode ?? "")}
                   />
                   <select
                     value={statusFilter}
