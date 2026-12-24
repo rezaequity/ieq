@@ -19,6 +19,7 @@ import {
 import { getSectorIntelligence } from "@/services/driver-service";
 import { listIndustryCoverPhotos } from "@/services/industry-cover-service";
 import { listSectorCoverPhotos } from "@/services/sector-cover-service";
+import { ensureDriverBlueprintSchema } from "@/services/driver-rebalance-service";
 import { listSectorsWithStats } from "@/services/universe-service";
 
 function formatPeriodLabel(p: {
@@ -42,6 +43,7 @@ export async function getSectorWorkstationData(
   const base = await getSectorIntelligence(sectorCode);
   if (!base) return null;
 
+  await ensureDriverBlueprintSchema();
   const db = getDb();
 
   const [
@@ -63,6 +65,8 @@ export async function getSectorWorkstationData(
         d.category,
         d.unit,
         d.frequency,
+        COALESCE(d.data_status, 'unavailable') AS dataStatus,
+        COALESCE(d.ingestion_mode, 'manual') AS ingestionMode,
         sd.importance,
         sd.impact_direction AS impactDirection,
         sd.analytical_note AS analyticalNote,
@@ -70,7 +74,9 @@ export async function getSectorWorkstationData(
         sd.target_metric_text AS targetMetricText,
         sd.lag_text AS lagText,
         sd.evidence_note AS evidenceNote,
-        rs.source_name AS sourceName,
+        sd.sub_industry_scope AS subIndustryScope,
+        sd.impact_channels_json AS impactChannelsJson,
+        COALESCE(d.source_name, rs.source_name) AS sourceName,
         (SELECT COUNT(*) FROM driver_observations o WHERE o.driver_code = d.driver_code AND o.value IS NOT NULL) AS observationCount,
         (SELECT o.value FROM driver_observations o WHERE o.driver_code = d.driver_code AND o.value IS NOT NULL ORDER BY o.observation_date DESC LIMIT 1) AS latestValue,
         (SELECT o.observation_date FROM driver_observations o WHERE o.driver_code = d.driver_code AND o.value IS NOT NULL ORDER BY o.observation_date DESC LIMIT 1) AS latestDate
@@ -78,7 +84,11 @@ export async function getSectorWorkstationData(
        JOIN driver_definitions d ON d.driver_code = sd.driver_code
        LEFT JOIN research_sources rs ON rs.source_id = d.source_id
        WHERE sd.sector_code = ?
-       ORDER BY d.layer ASC, sd.importance ASC, d.driver_code ASC`
+         AND COALESCE(sd.is_active, 1) = 1
+         AND COALESCE(d.is_archived, 0) = 0
+       ORDER BY CASE sd.importance WHEN 'primary' THEN 1 WHEN 'secondary' THEN 2 ELSE 3 END ASC,
+                d.layer ASC,
+                d.driver_code ASC`
     )
       .bind(sectorCode)
       .all<Record<string, string | number | null>>(),
@@ -456,6 +466,15 @@ export async function getSectorWorkstationData(
 
   const drivers: WorkstationDriverItem[] = driverRows.map((row) => {
     const code = String(row.driverCode ?? "");
+    let impactChannels: WorkstationDriverItem["impactChannels"] = null;
+    if (row.impactChannelsJson) {
+      try {
+        impactChannels = JSON.parse(String(row.impactChannelsJson)) as WorkstationDriverItem["impactChannels"];
+      } catch {
+        impactChannels = null;
+      }
+    }
+    const obsCnt = Number(row.observationCount ?? 0);
     return {
       driverCode: code,
       driverName: String(row.driverName ?? code),
@@ -471,7 +490,11 @@ export async function getSectorWorkstationData(
       lagText: row.lagText ? String(row.lagText) : null,
       evidenceNote: row.evidenceNote ? String(row.evidenceNote) : null,
       sourceName: row.sourceName ? String(row.sourceName) : null,
-      observationCount: Number(row.observationCount ?? 0),
+      dataStatus: obsCnt > 0 ? "actual" : row.dataStatus ? String(row.dataStatus) : "unavailable",
+      ingestionMode: row.ingestionMode ? String(row.ingestionMode) : null,
+      subIndustryScope: row.subIndustryScope ? String(row.subIndustryScope) : null,
+      impactChannels,
+      observationCount: obsCnt,
       latestValue:
         row.latestValue !== null && row.latestValue !== undefined
           ? Number(row.latestValue)

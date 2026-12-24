@@ -11,6 +11,8 @@ import {
   risks,
 } from "@/database/schema";
 import { getIndustryDetail, getSectorDetail } from "@/services/universe-service";
+import { ensureDriverBlueprintSchema } from "@/services/driver-rebalance-service";
+import type { ConditionalImpactChannels } from "@/lib/driver-blueprint";
 
 export interface DriverListItem {
   driverCode: string;
@@ -552,6 +554,7 @@ export interface HomepageSectorDriverDto {
 }
 
 export async function getHomepageMacroShowcaseData() {
+  await ensureDriverBlueprintSchema();
   const [driversRes, transmissionsRes, sectorDriversRes] = await Promise.all([
     env.DB.prepare(
       `SELECT
@@ -615,7 +618,8 @@ export async function getHomepageMacroShowcaseData() {
        FROM sector_drivers sd
        JOIN gics_sectors s ON s.code = sd.sector_code
        JOIN driver_definitions d ON d.driver_code = sd.driver_code
-       ORDER BY sd.sector_code ASC, sd.importance ASC, d.layer ASC`
+       WHERE COALESCE(sd.is_active, 1) = 1 AND COALESCE(d.is_archived, 0) = 0
+       ORDER BY sd.sector_code ASC, CASE sd.importance WHEN 'primary' THEN 1 WHEN 'secondary' THEN 2 ELSE 3 END, d.layer ASC`
     ).all<HomepageSectorDriverDto>(),
   ]);
 
@@ -671,6 +675,12 @@ export interface WorkspaceDriverMaster {
   sourceUrl: string | null;
   description: string | null;
   isArchived: boolean;
+  scopeType?: string;
+  transformation?: string;
+  dataStatus?: string;
+  ingestionMode?: string;
+  replacedByCodes?: string[];
+  deprecationReason?: string | null;
   observationCount: number;
   latestDate: string | null;
   latestValue: number | null;
@@ -702,6 +712,8 @@ export interface WorkspaceSectorDriverLink {
   evidenceNote: string | null;
   reviewStatus: "draft" | "reviewed";
   recommendedChartType: string | null;
+  subIndustryScope?: string | null;
+  impactChannels?: ConditionalImpactChannels | null;
 }
 
 export interface WorkspacePeerCohort {
@@ -750,6 +762,7 @@ export interface WorkspaceImportBatch {
 }
 
 export async function getSectorMacroWorkspaceData() {
+  await ensureDriverBlueprintSchema();
   const [
     sectorsRes,
     driversRes,
@@ -777,7 +790,13 @@ export async function getSectorMacroWorkspaceData() {
         d.source_name AS sourceName,
         d.source_url AS sourceUrl,
         d.description,
-        COALESCE(d.is_archived, 0) AS isArchivedInt
+        COALESCE(d.is_archived, 0) AS isArchivedInt,
+        COALESCE(d.scope_type, 'macro') AS scopeType,
+        COALESCE(d.transformation, 'level') AS transformation,
+        COALESCE(d.data_status, 'unavailable') AS dataStatus,
+        COALESCE(d.ingestion_mode, 'manual') AS ingestionMode,
+        d.replaced_by_codes_json AS replacedByCodesJson,
+        d.deprecation_reason AS deprecationReason
        FROM driver_definitions d
        ORDER BY d.layer ASC, d.category ASC, d.driver_name ASC`
     ).all<{
@@ -794,6 +813,12 @@ export async function getSectorMacroWorkspaceData() {
       sourceUrl: string | null;
       description: string | null;
       isArchivedInt: number;
+      scopeType: string;
+      transformation: string;
+      dataStatus: string;
+      ingestionMode: string;
+      replacedByCodesJson: string | null;
+      deprecationReason: string | null;
     }>(),
     env.DB.prepare(
       `SELECT
@@ -833,15 +858,21 @@ export async function getSectorMacroWorkspaceData() {
         sd.analytical_note AS analyticalNote,
         sd.evidence_note AS evidenceNote,
         COALESCE(sd.review_status, 'draft') AS reviewStatus,
-        sd.recommended_chart_type AS recommendedChartType
+        sd.recommended_chart_type AS recommendedChartType,
+        sd.sub_industry_scope AS subIndustryScope,
+        sd.impact_channels_json AS impactChannelsJson
        FROM sector_drivers sd
        JOIN gics_sectors gs ON gs.code = sd.sector_code
        JOIN driver_definitions d ON d.driver_code = sd.driver_code
        WHERE COALESCE(d.is_archived, 0) = 0
+         AND COALESCE(sd.is_active, 1) = 1
        ORDER BY sd.sector_code ASC,
                 CASE sd.importance WHEN 'primary' THEN 1 WHEN 'secondary' THEN 2 ELSE 3 END,
+                d.layer ASC,
                 d.driver_name ASC`
-    ).all<WorkspaceSectorDriverLink>(),
+    ).all<
+      WorkspaceSectorDriverLink & { impactChannelsJson?: string | null }
+    >(),
     listAllTransmissionEdges(),
     env.DB.prepare(
       `SELECT id, name, description, sub_industry_code AS subIndustryCode
@@ -906,6 +937,14 @@ export async function getSectorMacroWorkspaceData() {
     const validPts = allPts.filter((p) => p.value !== null);
     const latest = validPts.length > 0 ? validPts[validPts.length - 1] : null;
     const prev = validPts.length > 1 ? validPts[validPts.length - 2] : null;
+    let replacedByCodes: string[] | undefined;
+    if (d.replacedByCodesJson) {
+      try {
+        replacedByCodes = JSON.parse(d.replacedByCodesJson) as string[];
+      } catch {
+        replacedByCodes = undefined;
+      }
+    }
     return {
       driverCode: d.driverCode,
       driverName: d.driverName,
@@ -920,6 +959,12 @@ export async function getSectorMacroWorkspaceData() {
       sourceUrl: d.sourceUrl,
       description: d.description,
       isArchived: Number(d.isArchivedInt ?? 0) === 1,
+      scopeType: d.scopeType,
+      transformation: d.transformation,
+      dataStatus: validPts.length > 0 ? "actual" : d.dataStatus,
+      ingestionMode: d.ingestionMode,
+      replacedByCodes,
+      deprecationReason: d.deprecationReason,
       observationCount: validPts.length,
       latestDate: latest?.observationDate ?? null,
       latestValue: latest?.value ?? null,
@@ -929,8 +974,36 @@ export async function getSectorMacroWorkspaceData() {
     };
   });
 
+  const parsedSectorLinks: WorkspaceSectorDriverLink[] = (linksRes.results ?? []).map((row) => {
+    let impactChannels: ConditionalImpactChannels | null = null;
+    if (row.impactChannelsJson) {
+      try {
+        impactChannels = JSON.parse(row.impactChannelsJson) as ConditionalImpactChannels;
+      } catch {
+        impactChannels = null;
+      }
+    }
+    return {
+      id: row.id,
+      sectorCode: row.sectorCode,
+      sectorName: row.sectorName,
+      driverCode: row.driverCode,
+      importance: row.importance,
+      impactDirection: row.impactDirection,
+      scenarioText: row.scenarioText,
+      targetMetricText: row.targetMetricText,
+      lagText: row.lagText,
+      analyticalNote: row.analyticalNote,
+      evidenceNote: row.evidenceNote,
+      reviewStatus: row.reviewStatus,
+      recommendedChartType: row.recommendedChartType,
+      subIndustryScope: row.subIndustryScope ?? null,
+      impactChannels,
+    };
+  });
+
   const driverMap = new Map(drivers.map((d) => [d.driverCode, d]));
-  const sectorLinks = linksRes.results ?? [];
+  const sectorLinks = parsedSectorLinks;
 
   const sectors: WorkspaceSectorSummary[] = (sectorsRes.results ?? []).map((s) => {
     const links = sectorLinks.filter((l) => l.sectorCode === s.code);

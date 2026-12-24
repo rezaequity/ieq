@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers";
 import { asc, desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/database";
 import {
@@ -18,6 +19,7 @@ import {
   sectorDrivers,
 } from "@/database/schema";
 import { isMetricSuppressedForArchetype } from "@/lib/archetypes";
+import { ensureDriverBlueprintSchema } from "@/services/driver-rebalance-service";
 import type { CompareRequestPayload } from "@/validations/valuation";
 
 export interface ComparisonCell {
@@ -188,6 +190,7 @@ const DEFAULT_COMPANY_RATIO_CODES = [
 ];
 
 async function runCompanyComparison(req: CompareRequestPayload): Promise<ComparisonResponse> {
+  await ensureDriverBlueprintSchema();
   const db = getDb();
   const tickers = req.entityIds.map((id) => id.trim().toUpperCase());
 
@@ -459,6 +462,75 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
       value: c.accountingArchetype,
       status: "available",
     })),
+    peerMedian: null,
+    peerMin: null,
+    peerMax: null,
+  });
+
+  // Primary Drivers exposure row (sub-industry KPIs + active sector primary drivers)
+  const subCodes = Array.from(
+    new Set(ordered.map((c) => c.subIndustryCode).filter((x): x is string => Boolean(x)))
+  );
+  const secCodes = Array.from(
+    new Set(ordered.map((c) => c.sectorCode).filter((x): x is string => Boolean(x)))
+  );
+  const [subDriversRes, secDriversRes] = await Promise.all([
+    subCodes.length > 0
+      ? env.DB.prepare(
+          `SELECT idr.sub_industry_code AS subCode, d.driver_name AS driverName
+           FROM industry_drivers idr
+           JOIN driver_definitions d ON d.driver_code = idr.driver_code
+           WHERE idr.sub_industry_code IN (${subCodes.map(() => "?").join(",")})
+             AND idr.importance = 'primary'
+           ORDER BY d.layer DESC, d.driver_code ASC`
+        )
+          .bind(...subCodes)
+          .all<{ subCode: string; driverName: string }>()
+      : Promise.resolve({ results: [] as Array<{ subCode: string; driverName: string }> }),
+    secCodes.length > 0
+      ? env.DB.prepare(
+          `SELECT sd.sector_code AS secCode, d.driver_name AS driverName
+           FROM sector_drivers sd
+           JOIN driver_definitions d ON d.driver_code = sd.driver_code
+           WHERE sd.sector_code IN (${secCodes.map(() => "?").join(",")})
+             AND sd.importance = 'primary'
+             AND COALESCE(sd.is_active, 1) = 1
+             AND COALESCE(d.is_archived, 0) = 0
+           ORDER BY d.layer ASC, d.driver_code ASC`
+        )
+          .bind(...secCodes)
+          .all<{ secCode: string; driverName: string }>()
+      : Promise.resolve({ results: [] as Array<{ secCode: string; driverName: string }> }),
+  ]);
+
+  const driversBySubCode = new Map<string, string[]>();
+  for (const r of subDriversRes.results ?? []) {
+    const arr = driversBySubCode.get(r.subCode) ?? [];
+    if (!arr.includes(r.driverName)) arr.push(r.driverName);
+    driversBySubCode.set(r.subCode, arr);
+  }
+  const driversBySecCode = new Map<string, string[]>();
+  for (const r of secDriversRes.results ?? []) {
+    const arr = driversBySecCode.get(r.secCode) ?? [];
+    if (!arr.includes(r.driverName)) arr.push(r.driverName);
+    driversBySecCode.set(r.secCode, arr);
+  }
+
+  rows.push({
+    rowKey: "PRIMARY_DRIVERS",
+    label: "Driver Utama (Sub-Industri & Sektor)",
+    category: "Classification & Profile",
+    valueFormat: "text",
+    cells: ordered.map((c) => {
+      const subD = c.subIndustryCode ? driversBySubCode.get(c.subIndustryCode) ?? [] : [];
+      const secD = c.sectorCode ? driversBySecCode.get(c.sectorCode) ?? [] : [];
+      const combined = Array.from(new Set([...subD, ...secD])).slice(0, 3);
+      return {
+        entityId: c.primaryTicker,
+        value: combined.length > 0 ? combined.join(" · ") : null,
+        status: combined.length > 0 ? "available" : "missing",
+      };
+    }),
     peerMedian: null,
     peerMin: null,
     peerMax: null,

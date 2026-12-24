@@ -42,6 +42,7 @@ import type {
   WorkspaceTransmissionEdge,
 } from "@/services/driver-service";
 import { DriverDataManagerModal } from "./DriverDataManagerModal";
+import { DriverRebalanceModal } from "./DriverRebalanceModal";
 
 interface SectorMacroWorkspaceClientProps {
   userRole: RoleCode | null;
@@ -94,6 +95,8 @@ export function SectorMacroWorkspaceClient({
   const [sortBy, setSortBy] = useState<"relevance" | "name" | "latest" | "layer">("relevance");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<10 | 20 | 50>(20);
+
+  const [showRebalanceModal, setShowRebalanceModal] = useState(false);
 
   // Selected driver & right detail panel state (Desktop sticky panel + Mobile full-screen sheet)
   const [selectedDriverCode, setSelectedDriverCode] = useState<string | null>(
@@ -669,6 +672,40 @@ export function SectorMacroWorkspaceClient({
                       {selectedDriverSectorLink.analyticalNote}
                     </p>
                   )}
+                  {selectedDriverSectorLink.impactChannels && (
+                    <div className="mt-2 space-y-1 border-t border-[#E2E8F0] pt-2 text-[10.5px]">
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span className="font-semibold text-[#64748B]">Jalur Bersyarat:</span>
+                        {(
+                          [
+                            ["revenue", "Pendapatan"],
+                            ["cost", "Biaya"],
+                            ["balanceSheet", "Neraca"],
+                            ["valuation", "Valuasi"],
+                          ] as const
+                        ).map(([k, lbl]) => {
+                          const dir = selectedDriverSectorLink.impactChannels?.[k];
+                          if (!dir || dir === "neutral") return null;
+                          const cls =
+                            dir === "positive"
+                              ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]"
+                              : dir === "negative"
+                                ? "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
+                                : "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]";
+                          return (
+                            <span key={k} className={`rounded border px-1.5 py-0 font-semibold ${cls}`}>
+                              {lbl}: {dir === "positive" ? "+" : dir === "negative" ? "−" : "±"}
+                            </span>
+                          );
+                        })}
+                      </div>
+                      {selectedDriverSectorLink.impactChannels.conditionNote && (
+                        <p className="text-[10.5px] text-[#475569]">
+                          {selectedDriverSectorLink.impactChannels.conditionNote}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </>
@@ -868,9 +905,18 @@ export function SectorMacroWorkspaceClient({
               />
             </div>
 
-            {/* Kelola Data & Auto-Sync CTAs (Editors/Admins) */}
+            {/* Kelola Data, Blueprint Rebalance & Auto-Sync CTAs (Editors/Admins) */}
             {canEdit ? (
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowRebalanceModal(true)}
+                  title="Pratinjau diff 11 sektor, pemisahan seri gabungan, konflik, & audit korelasi"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#3973B9] bg-[#EFF6FF] px-3 py-1.5 text-[12px] font-semibold text-[#1E40AF] hover:bg-[#DBEAFE]"
+                >
+                  <Scale className="h-3.5 w-3.5" />
+                  Audit Blueprint
+                </button>
                 <button
                   type="button"
                   disabled={syncingQuick}
@@ -1907,6 +1953,13 @@ export function SectorMacroWorkspaceClient({
             setBanner(msg);
             router.refresh();
           }}
+        />
+      )}
+      {showRebalanceModal && (
+        <DriverRebalanceModal
+          isAdmin={isAdmin}
+          onClose={() => setShowRebalanceModal(false)}
+          onApplied={() => router.refresh()}
         />
       )}
     </div>

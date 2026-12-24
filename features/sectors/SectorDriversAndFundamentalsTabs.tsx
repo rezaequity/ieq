@@ -175,6 +175,38 @@ export function SectorDriversTab({
                       {d.scenarioText || d.analyticalNote}
                     </p>
                   )}
+
+                  {d.impactChannels && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1 text-[10px]">
+                      {(
+                        [
+                          ["revenue", "Pendapatan"],
+                          ["cost", "Biaya"],
+                          ["balanceSheet", "Neraca"],
+                          ["valuation", "Valuasi"],
+                        ] as const
+                      ).map(([k, lbl]) => {
+                        const dir = d.impactChannels?.[k];
+                        if (!dir || dir === "neutral") return null;
+                        const cls =
+                          dir === "positive"
+                            ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]"
+                            : dir === "negative"
+                              ? "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
+                              : "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]";
+                        return (
+                          <span key={k} className={`rounded border px-1.5 py-0.5 font-semibold ${cls}`}>
+                            {lbl} {dir === "positive" ? "+" : dir === "negative" ? "−" : "±"}
+                          </span>
+                        );
+                      })}
+                      {d.subIndustryScope && (
+                        <span className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-0.5 font-medium text-[#475569]">
+                          Sub: {d.subIndustryScope}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2 text-[10.5px] text-[#64748B]">

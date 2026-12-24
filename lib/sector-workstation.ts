@@ -119,6 +119,16 @@ export interface WorkstationDriverItem {
   lagText: string | null;
   evidenceNote: string | null;
   sourceName: string | null;
+  dataStatus?: string | null;
+  ingestionMode?: string | null;
+  subIndustryScope?: string | null;
+  impactChannels?: {
+    revenue?: string;
+    cost?: string;
+    balanceSheet?: string;
+    valuation?: string;
+    conditionNote?: string;
+  } | null;
   observationCount: number;
   latestValue: number | null;
   latestDate: string | null;

@@ -14,6 +14,7 @@ import {
   subsidiaries,
 } from "@/database/schema";
 import { getArchetypeMetricPolicy } from "@/lib/archetypes";
+import { ensureDriverBlueprintSchema } from "@/services/driver-rebalance-service";
 import type { CompanyFinancialsQuery } from "@/validations/financials";
 
 export interface FinancialPeriodSummary {
@@ -263,6 +264,7 @@ export async function getCompanyDriversAndBusiness(tickerRaw: string) {
     .limit(1);
 
   if (!snapshot) return null;
+  await ensureDriverBlueprintSchema();
 
   const [
     segmentsList,
@@ -321,6 +323,7 @@ export async function getCompanyDriversAndBusiness(tickerRaw: string) {
             d.unit,
             d.frequency,
             idr.importance,
+            CASE idr.importance WHEN 'primary' THEN 1 WHEN 'secondary' THEN 2 ELSE 3 END AS importanceRank,
             idr.impact_direction AS impactDirection,
             idr.kpi_link_metric_code AS kpiLinkMetricCode,
             idr.analytical_note AS analyticalNote,
@@ -337,6 +340,7 @@ export async function getCompanyDriversAndBusiness(tickerRaw: string) {
             d.unit,
             d.frequency,
             sd.importance,
+            CASE sd.importance WHEN 'primary' THEN 1 WHEN 'secondary' THEN 2 ELSE 3 END AS importanceRank,
             sd.impact_direction AS impactDirection,
             NULL AS kpiLinkMetricCode,
             sd.analytical_note AS analyticalNote,
@@ -344,8 +348,10 @@ export async function getCompanyDriversAndBusiness(tickerRaw: string) {
            FROM sector_drivers sd
            JOIN driver_definitions d ON d.driver_code = sd.driver_code
            WHERE sd.sector_code = ?
+             AND COALESCE(sd.is_active, 1) = 1
+             AND COALESCE(d.is_archived, 0) = 0
              AND sd.driver_code NOT IN (SELECT driver_code FROM industry_drivers WHERE sub_industry_code = ?)
-           ORDER BY layer ASC, scope DESC`
+           ORDER BY scope DESC, importanceRank ASC, layer ASC`
         )
           .bind(snapshot.subIndustryCode, snapshot.sectorCode ?? "", snapshot.subIndustryCode)
           .all()
