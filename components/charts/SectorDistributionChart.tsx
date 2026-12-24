@@ -20,37 +20,40 @@ export interface SubIndustryDistributionPoint {
 export function SectorDistributionChart({
   sectorName,
   data,
+  onSelectSubIndustry,
 }: {
   sectorName: string;
   data: SubIndustryDistributionPoint[];
+  onSelectSubIndustry?: (subIndustryCode: string) => void;
 }) {
   if (data.length === 0) {
     return (
-      <div className="rounded-md border border-[#E2E8F0] bg-white p-4 text-[12px] text-[#64748B]">
-        No mapped issuers in {sectorName} in Research Build v0.1.
+      <div className="rounded-lg border border-[#E2E8F0] bg-white p-4 text-[12px] text-[#64748B]">
+        Belum ada emiten terpetakan pada sektor {sectorName}.
       </div>
     );
   }
 
-  const chartHeight = Math.max(180, data.length * 36 + 40);
+  const chartHeight = Math.max(190, data.length * 36 + 40);
   const xDomain = computeResponsiveAxisDomain(
     data.map((d) => d.issuerCount),
     { paddingRatio: 0.14, includeZero: true, clampZeroFloor: true }
   );
 
   return (
-    <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
+    <section className="rounded-lg border border-[#E2E8F0] bg-white p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h2 className="text-[14px] font-semibold text-[#172B4D]">
-            Issuer Distribution by GICS Sub-Industry
+            Distribusi Emiten per Sub-Industri GICS
           </h2>
           <p className="text-[11px] text-[#64748B]">
-            Count of analyst-provisional mapped IDX issuers in {sectorName} (unit: issuers)
+            Jumlah emiten IDX terpetakan di {sectorName}
+            {onSelectSubIndustry ? " · Klik batang atau chip di bawah untuk memfilter daftar emiten" : ""}
           </p>
         </div>
         <span className="text-[11px] text-[#64748B] tabular-nums">
-          {data.length} represented Sub-Industries
+          {data.length} Sub-Industri terwakili
         </span>
       </div>
 
@@ -87,16 +90,44 @@ export function SectorDistributionChart({
                 borderRadius: "6px",
                 fontSize: "12px",
               }}
-              formatter={(value) => [`${value} issuers`, "Mapped Count"]}
+              formatter={(value) => [`${value} emiten`, "Jumlah Terpetakan"]}
             />
-            <Bar dataKey="issuerCount" fill="#3973B9" radius={[0, 3, 3, 0]} barSize={18} />
+            <Bar
+              dataKey="issuerCount"
+              fill="#3973B9"
+              radius={[0, 3, 3, 0]}
+              barSize={18}
+              className={onSelectSubIndustry ? "cursor-pointer" : undefined}
+              onClick={(entry) => {
+                const payload = (entry as { payload?: SubIndustryDistributionPoint })?.payload;
+                if (onSelectSubIndustry && payload?.code) {
+                  onSelectSubIndustry(payload.code);
+                }
+              }}
+            />
           </BarChart>
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-2 border-t border-[#F1F5F9] pt-2 text-[10px] text-[#64748B]">
-        Source: Indonesia_GICS_Industry_Mapping_Research_Build_2026-12-13.xlsx (Provisional subset; not full IDX universe).
-      </div>
+      {/* Keyboard-accessible clickable chips for direct sub-industry drilldown */}
+      {onSelectSubIndustry && (
+        <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#F1F5F9] pt-2.5">
+          {data.map((d) => (
+            <button
+              key={d.code}
+              type="button"
+              data-testid={`dist-chip-${d.code}`}
+              onClick={() => onSelectSubIndustry(d.code)}
+              className="inline-flex items-center gap-1 rounded-full border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1 text-[10.5px] font-medium text-[#172B4D] transition-colors hover:border-[#3973B9] hover:bg-[#EEF4FB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
+            >
+              <span>{d.name}</span>
+              <span className="font-mono text-[10px] font-bold text-[#3973B9] tabular-nums">
+                {d.issuerCount}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

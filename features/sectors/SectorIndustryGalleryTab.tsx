@@ -1,0 +1,592 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import {
+  ArrowUpRight,
+  CheckSquare,
+  Filter,
+  Info,
+  Layers,
+  Scale,
+  Square,
+  X,
+} from "lucide-react";
+import { ArchetypeBadge } from "@/components/ui/Badges";
+import { formatTileInteger, formatTilePct } from "@/lib/sector-tiles";
+import {
+  formatRatioMetricValue,
+  getIndustryFallbackTheme,
+  toggleBoundedSelection,
+  type WorkstationIndustryItem,
+} from "@/lib/sector-workstation";
+
+interface SectorIndustryGalleryTabProps {
+  sectorCode: string;
+  sectorName: string;
+  subIndustries: WorkstationIndustryItem[];
+  industries: WorkstationIndustryItem[];
+  selectedCompareCodes: string[];
+  onChangeSelectedCompare: (next: string[]) => void;
+  onViewIssuersForTaxonomy: (item: WorkstationIndustryItem) => void;
+}
+
+export function SectorIndustryGalleryTab({
+  sectorCode,
+  sectorName,
+  subIndustries,
+  industries,
+  selectedCompareCodes,
+  onChangeSelectedCompare,
+  onViewIssuersForTaxonomy,
+}: SectorIndustryGalleryTabProps) {
+  const [taxonomyView, setTaxonomyView] = useState<"sub_industry" | "industry">("sub_industry");
+  const [limitNotice, setLimitNotice] = useState(false);
+  const [showComparePanel, setShowComparePanel] = useState(false);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+
+  const activeItems = taxonomyView === "sub_industry" ? subIndustries : industries;
+
+  // Keep selected compare items aligned with current taxonomy level
+  const selectedItems = activeItems.filter((item) =>
+    selectedCompareCodes.includes(item.code)
+  );
+
+  const handleToggleCompare = (code: string) => {
+    const res = toggleBoundedSelection(selectedCompareCodes, code, 4);
+    setLimitNotice(res.limitReached);
+    onChangeSelectedCompare(res.next);
+    if (res.next.length < 2) {
+      setShowComparePanel(false);
+    }
+  };
+
+  const handleTaxonomySwitch = (nextLevel: "sub_industry" | "industry") => {
+    if (nextLevel === taxonomyView) return;
+    setTaxonomyView(nextLevel);
+    setLimitNotice(false);
+    setShowComparePanel(false);
+    onChangeSelectedCompare([]);
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Toolbar: Level Taksonomi + Status Perbandingan */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E2E8F0] bg-white px-4 py-3">
+        <div>
+          <h2 className="text-[14px] font-semibold text-[#172B4D]">
+            Galeri {taxonomyView === "sub_industry" ? "Sub-Industri" : "Industri"} — {sectorName}
+          </h2>
+          <p className="mt-0.5 text-[11.5px] text-[#64748B]">
+            {taxonomyView === "sub_industry"
+              ? `Menampilkan ${subIndustries.length} Sub-Industri (8-digit GICS) terwakili beserta profil lokal IDX.`
+              : `Menampilkan ${industries.length} Industri (6-digit GICS) sebagai agregasi sub-industri di bawah ${sectorName}.`}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Tingkat taksonomi GICS"
+            className="inline-flex rounded-md border border-[#CBD5E1] bg-[#F8FAFC] p-0.5 text-[11px]"
+          >
+            <button
+              type="button"
+              data-testid="taxonomy-toggle-sub"
+              onClick={() => handleTaxonomySwitch("sub_industry")}
+              aria-pressed={taxonomyView === "sub_industry"}
+              className={`rounded px-2.5 py-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] ${
+                taxonomyView === "sub_industry"
+                  ? "bg-[#172B4D] text-white"
+                  : "text-[#475569] hover:text-[#172B4D]"
+              }`}
+            >
+              Sub-Industri ({subIndustries.length})
+            </button>
+            <button
+              type="button"
+              data-testid="taxonomy-toggle-ind"
+              onClick={() => handleTaxonomySwitch("industry")}
+              aria-pressed={taxonomyView === "industry"}
+              className={`rounded px-2.5 py-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] ${
+                taxonomyView === "industry"
+                  ? "bg-[#172B4D] text-white"
+                  : "text-[#475569] hover:text-[#172B4D]"
+              }`}
+            >
+              Industri ({industries.length})
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Bar Perbandingan 2-4 Industri */}
+      {selectedItems.length > 0 && (
+        <div
+          role="region"
+          aria-label="Pilihan perbandingan industri"
+          className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-[#3973B9]/40 bg-[#EEF4FB] px-4 py-2.5 text-[12px]"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-[#172B4D]">
+              Dipilih untuk dibandingkan ({selectedItems.length}/4):
+            </span>
+            {selectedItems.map((item) => (
+              <span
+                key={item.code}
+                className="inline-flex items-center gap-1 rounded-full border border-[#BFDBFE] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#172B4D]"
+              >
+                <span className="font-mono text-[10px] text-[#3973B9]">{item.code}</span>
+                <span className="max-w-[140px] truncate">{item.name}</span>
+                <button
+                  type="button"
+                  onClick={() => handleToggleCompare(item.code)}
+                  aria-label={`Hapus ${item.name} dari perbandingan`}
+                  className="text-[#64748B] hover:text-[#172B4D]"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              data-testid="open-industry-compare-btn"
+              disabled={selectedItems.length < 2}
+              onClick={() => setShowComparePanel((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#172B4D] px-3 py-1.5 text-[11.5px] font-medium text-white hover:bg-[#294765] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
+            >
+              <Scale className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {showComparePanel
+                  ? "Tutup Perbandingan"
+                  : `Bandingkan ${selectedItems.length} ${
+                      taxonomyView === "sub_industry" ? "Sub-Industri" : "Industri"
+                    }`}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onChangeSelectedCompare([]);
+                setShowComparePanel(false);
+                setLimitNotice(false);
+              }}
+              className="rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[11.5px] font-medium text-[#475569] hover:bg-[#F5F7FA]"
+            >
+              Hapus Pilihan
+            </button>
+          </div>
+        </div>
+      )}
+
+      {limitNotice && (
+        <div
+          role="alert"
+          className="rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2 text-[11.5px] font-medium text-[#92400E]"
+        >
+          Batas maksimal perbandingan industri adalah 4 item sekaligus. Hapus salah satu pilihan untuk menambah yang lain.
+        </div>
+      )}
+
+      {/* Panel Perbandingan 2–4 Industri Berdampingan */}
+      {showComparePanel && selectedItems.length >= 2 && (
+        <IndustryComparisonPanel
+          items={selectedItems}
+          isFinancialSector={sectorCode === "40"}
+          onClose={() => setShowComparePanel(false)}
+        />
+      )}
+
+      {/* Galeri Kartu Industri / Sub-Industri */}
+      {activeItems.length === 0 ? (
+        <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center text-[12px] text-[#64748B]">
+          Belum ada data industri terwakili pada sektor ini.
+        </div>
+      ) : (
+        <div
+          data-testid="industry-gallery-grid"
+          className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3"
+        >
+          {activeItems.map((item) => {
+            const isSelected = selectedCompareCodes.includes(item.code);
+            const theme = getIndustryFallbackTheme(item.code, sectorCode);
+            const showPhoto = Boolean(item.coverUrl && !failedImages[item.code]);
+
+            return (
+              <article
+                key={item.code}
+                className={`group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border bg-white transition-all duration-150 motion-reduce:transition-none ${
+                  isSelected
+                    ? "border-[#3973B9] ring-2 ring-[#3973B9]/25 shadow-sm"
+                    : "border-[#D8E2EE] hover:border-[#3973B9] hover:shadow-md"
+                }`}
+              >
+                {/* Cover Preview (R2 or curated business fallback) */}
+                <div className="relative h-[96px] w-full shrink-0 overflow-hidden">
+                  <Link
+                    href={`/industries/${item.code}`}
+                    aria-label={`Buka profil ${item.name}`}
+                    className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+                  >
+                    <div
+                      className="h-full w-full"
+                      style={{
+                        background: `linear-gradient(135deg, ${theme.from}, ${theme.to})`,
+                      }}
+                    >
+                      {showPhoto && item.coverUrl ? (
+                        <img
+                          src={item.coverUrl}
+                          alt={`Ilustrasi aktivitas bisnis ${item.name}`}
+                          loading="lazy"
+                          onError={() =>
+                            setFailedImages((prev) => ({ ...prev, [item.code]: true }))
+                          }
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <svg
+                          viewBox="0 0 360 110"
+                          preserveAspectRatio="xMidYMid slice"
+                          aria-hidden="true"
+                          className="h-full w-full"
+                        >
+                          <defs>
+                            <pattern
+                              id={`ind-grid-${item.code}`}
+                              width="18"
+                              height="18"
+                              patternUnits="userSpaceOnUse"
+                            >
+                              <path
+                                d="M 18 0 L 0 0 0 18"
+                                fill="none"
+                                stroke="rgba(255,255,255,0.08)"
+                                strokeWidth="1"
+                              />
+                            </pattern>
+                          </defs>
+                          <rect width="360" height="110" fill={`url(#ind-grid-${item.code})`} />
+                          <circle cx="308" cy="24" r="46" fill="rgba(255,255,255,0.09)" />
+                          <path
+                            d="M0 92 L70 60 L138 78 L210 42 L286 68 L360 36 L360 110 L0 110 Z"
+                            fill="rgba(15,23,42,0.32)"
+                          />
+                        </svg>
+                      )}
+                    </div>
+                    <div
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/20 via-transparent to-slate-950/55"
+                      aria-hidden="true"
+                    />
+                    <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
+                      <span className="rounded border border-white/25 bg-[#0F172A]/80 px-2 py-0.5 font-mono text-[10.5px] font-bold text-white backdrop-blur-[2px]">
+                        {item.code}
+                      </span>
+                      <span className="rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-[#172B4D]">
+                        {item.taxonomyLevel === "sub_industry" ? "Sub-Industri" : "Industri"}
+                      </span>
+                    </div>
+                    <div className="absolute bottom-2 left-2.5 flex items-center gap-1.5 text-[10px] text-white/90">
+                      <Layers className="h-3 w-3" aria-hidden="true" />
+                      <span className="truncate max-w-[200px]">
+                        {item.taxonomyLevel === "sub_industry"
+                          ? item.parentIndustryName
+                          : item.industryGroupName}
+                      </span>
+                    </div>
+                  </Link>
+                </div>
+
+                {/* Body */}
+                <div className="flex flex-1 flex-col justify-between p-3.5">
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <Link
+                        href={`/industries/${item.code}`}
+                        className="break-words text-[13.5px] font-semibold leading-snug text-[#172B4D] hover:text-[#3973B9] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] rounded"
+                      >
+                        {item.name}
+                      </Link>
+                      <ArchetypeBadge archetype={item.accountingArchetype} />
+                    </div>
+
+                    <p className="mt-1.5 line-clamp-2 text-[11.5px] leading-relaxed text-[#64748B]">
+                      {item.principalActivities ??
+                        "Belum ada ringkasan profil lokal IDX untuk taksonomi ini."}
+                    </p>
+                  </div>
+
+                  <div className="mt-3 space-y-2.5">
+                    {/* Emiten unik & Coverage LK */}
+                    <div className="grid grid-cols-2 gap-2 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2 text-[11px] tabular-nums">
+                      <div>
+                        <div className="text-[10px] uppercase text-[#64748B]">Emiten Unik</div>
+                        <div className="font-bold text-[#172B4D]">
+                          {formatTileInteger(item.issuerCount)} emiten
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-[10px] uppercase text-[#64748B]">Coverage LK</div>
+                        <div className="font-bold text-[#17202D]">
+                          {item.issuersWithFinancials}/{item.issuerCount} (
+                          {formatTilePct(item.financialCoveragePct, 0)})
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2.5 text-[11px]">
+                      <button
+                        type="button"
+                        data-testid={`compare-ind-${item.code}`}
+                        onClick={() => handleToggleCompare(item.code)}
+                        aria-pressed={isSelected}
+                        className={`inline-flex items-center gap-1 rounded px-2 py-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] ${
+                          isSelected
+                            ? "bg-[#EEF4FB] text-[#172B4D]"
+                            : "text-[#475569] hover:bg-[#F5F7FA] hover:text-[#172B4D]"
+                        }`}
+                      >
+                        {isSelected ? (
+                          <CheckSquare className="h-3.5 w-3.5 text-[#3973B9]" aria-hidden="true" />
+                        ) : (
+                          <Square className="h-3.5 w-3.5 text-[#94A3B8]" aria-hidden="true" />
+                        )}
+                        <span>{isSelected ? "Dipilih" : "Bandingkan"}</span>
+                      </button>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          data-testid={`view-issuers-ind-${item.code}`}
+                          onClick={() => onViewIssuersForTaxonomy(item)}
+                          className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 font-medium text-[#172B4D] hover:border-[#3973B9] hover:bg-[#EEF4FB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
+                        >
+                          <Filter className="h-3 w-3 text-[#3973B9]" aria-hidden="true" />
+                          <span>Lihat Emiten</span>
+                        </button>
+                        <Link
+                          href={`/industries/${item.code}`}
+                          aria-label={`Detail profil ${item.name}`}
+                          className="inline-flex items-center rounded bg-[#172B4D] p-1.5 text-white hover:bg-[#294765] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
+                        >
+                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function IndustryComparisonPanel({
+  items,
+  isFinancialSector,
+  onClose,
+}: {
+  items: WorkstationIndustryItem[];
+  isFinancialSector: boolean;
+  onClose: () => void;
+}) {
+  const distinctArchetypes = new Set(items.map((i) => i.accountingArchetype));
+  const distinctPeriods = new Set(
+    items.map((i) => i.fundamentalPeriodLabel).filter(Boolean)
+  );
+
+  // Collect union of ratio codes shown across selected items
+  const ratioSpecs = items[0]?.ratios ?? [];
+
+  return (
+    <section
+      data-testid="industry-comparison-panel"
+      aria-label="Perbandingan Industri Berdampingan"
+      className="overflow-hidden rounded-xl border border-[#3973B9]/40 bg-white shadow-md"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#172B4D] px-4 py-3 text-white">
+        <div>
+          <h3 className="text-[14px] font-semibold">
+            Perbandingan {items.length} Industri Berdampingan
+          </h3>
+          <p className="text-[11px] text-slate-300">
+            Struktur bisnis, cakupan emiten &amp; LK, median rasio valid, driver, katalis, dan risiko.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Tutup panel perbandingan industri"
+          className="rounded p-1 text-slate-300 hover:bg-white/10 hover:text-white"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* Peringatan kesebandingan bila archetype atau periode berbeda */}
+      {(distinctArchetypes.size > 1 || distinctPeriods.size > 1 || isFinancialSector) && (
+        <div className="flex items-start gap-2 border-b border-[#E2E8F0] bg-[#FFFBEB] px-4 py-2.5 text-[11.5px] text-[#92400E]">
+          <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <div className="space-y-0.5">
+            {isFinancialSector && (
+              <p>
+                <strong>Catatan Sektor Financials:</strong> DER dan EV/EBITDA ditandai{" "}
+                <em>Disupresi</em> karena tidak relevan untuk lembaga keuangan/perbankan.
+              </p>
+            )}
+            {distinctArchetypes.size > 1 && (
+              <p>
+                <strong>Arketipe Akuntansi Berbeda:</strong> Berhati-hatilah saat membandingkan
+                margin dan leverage antar industri dengan struktur bisnis berbeda.
+              </p>
+            )}
+            {distinctPeriods.size > 1 && (
+              <p>
+                <strong>Periode Laporan Berbeda:</strong> Data rasio berasal dari periode terbaru
+                yang tersedia pada masing-masing industri ({Array.from(distinctPeriods).join(", ")}).
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] border-collapse text-left text-[12px]">
+          <thead>
+            <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold text-[#172B4D]">
+              <th className="w-[180px] px-4 py-2.5 text-[#64748B] uppercase">Dimensi</th>
+              {items.map((item) => (
+                <th key={item.code} className="px-4 py-2.5">
+                  <div className="font-mono text-[10px] text-[#3973B9]">{item.code}</div>
+                  <Link href={`/industries/${item.code}`} className="hover:underline">
+                    {item.name}
+                  </Link>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#E2E8F0]">
+            <tr>
+              <td className="px-4 py-2.5 font-medium text-[#64748B]">Struktur Bisnis</td>
+              {items.map((item) => (
+                <td key={item.code} className="px-4 py-2.5 align-top text-[11.5px] text-[#17202D]">
+                  <div className="mb-1">
+                    <ArchetypeBadge archetype={item.accountingArchetype} />
+                  </div>
+                  <p className="line-clamp-3 text-[#475569]">
+                    {item.principalActivities ?? "Belum tersedia profil lokal."}
+                  </p>
+                </td>
+              ))}
+            </tr>
+            <tr className="bg-[#FAFBFD]">
+              <td className="px-4 py-2.5 font-medium text-[#64748B]">Emiten Unik &amp; Coverage LK</td>
+              {items.map((item) => (
+                <td key={item.code} className="px-4 py-2.5 tabular-nums">
+                  <div className="font-semibold text-[#172B4D]">
+                    {formatTileInteger(item.issuerCount)} emiten
+                  </div>
+                  <div className="text-[11px] text-[#64748B]">
+                    LK: {item.issuersWithFinancials}/{item.issuerCount} (
+                    {formatTilePct(item.financialCoveragePct, 0)})
+                  </div>
+                </td>
+              ))}
+            </tr>
+            <tr>
+              <td className="px-4 py-2.5 font-medium text-[#64748B]">Periode Acuan Rasio</td>
+              {items.map((item) => (
+                <td key={item.code} className="px-4 py-2.5 text-[11.5px] text-[#475569]">
+                  {item.fundamentalPeriodLabel ?? "Belum ada LK"}
+                </td>
+              ))}
+            </tr>
+            {ratioSpecs.slice(0, 8).map((spec) => (
+              <tr key={spec.metricCode}>
+                <td className="px-4 py-2 font-medium text-[#64748B]">{spec.label}</td>
+                {items.map((item) => {
+                  const r = item.ratios.find((x) => x.metricCode === spec.metricCode);
+                  if (!r) {
+                    return (
+                      <td key={item.code} className="px-4 py-2 text-[#94A3B8]">
+                        N/A
+                      </td>
+                    );
+                  }
+                  if (r.suppressed) {
+                    return (
+                      <td key={item.code} className="px-4 py-2">
+                        <span className="rounded bg-[#FEF3C7] px-1.5 py-0.5 text-[10px] font-medium text-[#92400E]">
+                          Tidak Sebanding / Disupresi
+                        </span>
+                      </td>
+                    );
+                  }
+                  return (
+                    <td key={item.code} className="px-4 py-2 tabular-nums">
+                      <span className="font-semibold text-[#17202D]">
+                        {formatRatioMetricValue(r.median, r.format)}
+                      </span>
+                      <span className="ml-1.5 text-[10.5px] text-[#64748B]">
+                        (n={r.validCount}/{r.totalIssuers})
+                      </span>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+            <tr className="bg-[#FAFBFD]">
+              <td className="px-4 py-2.5 font-medium text-[#64748B]">Driver Utama</td>
+              {items.map((item) => (
+                <td key={item.code} className="px-4 py-2.5 align-top text-[11px] text-[#475569]">
+                  {item.driverNames.length > 0 ? (
+                    <ul className="list-disc space-y-0.5 pl-4">
+                      {item.driverNames.slice(0, 3).map((d) => (
+                        <li key={d}>{d}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <span>Belum dipetakan</span>
+                  )}
+                </td>
+              ))}
+            </tr>
+            <tr>
+              <td className="px-4 py-2.5 font-medium text-[#64748B]">Katalis &amp; Risiko</td>
+              {items.map((item) => (
+                <td key={item.code} className="px-4 py-2.5 align-top text-[11px] text-[#475569]">
+                  {item.catalysts.length === 0 && item.risks.length === 0 ? (
+                    <span className="text-[#94A3B8]">
+                      Lihat katalis &amp; risiko tingkat sektor di tab Ringkasan
+                    </span>
+                  ) : (
+                    <div className="space-y-1">
+                      {item.catalysts.slice(0, 2).map((c) => (
+                        <div key={c} className="text-[#23856D]">
+                          + {c}
+                        </div>
+                      ))}
+                      {item.risks.slice(0, 2).map((rk) => (
+                        <div key={rk} className="text-[#B91C1C]">
+                          − {rk}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}

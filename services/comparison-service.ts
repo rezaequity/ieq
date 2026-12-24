@@ -277,6 +277,24 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
     };
   });
 
+  const distinctSubIndustries = new Set(
+    ordered.map((c) => c.subIndustryCode).filter(Boolean)
+  );
+  if (distinctSubIndustries.size > 1) {
+    warnings.push(
+      "Perbandingan Lintas Sub-Industri: Emiten terpilih berasal dari beberapa sub-industri berbeda; perhatikan perbedaan struktur margin, model bisnis, dan basis aset saat membaca median benchmark."
+    );
+  }
+
+  const distinctPeriods = new Set(
+    entities.map((e) => e.latestPeriodLabel).filter(Boolean)
+  );
+  if (distinctPeriods.size > 1) {
+    warnings.push(
+      `Perbedaan Periode Laporan Terakhir (${Array.from(distinctPeriods).join(", ")}): Perhatikan kesebandingan waktu antar emiten sebelum menarik kesimpulan.`
+    );
+  }
+
   let suppressedCellCount = 0;
   let missingCellCount = 0;
 
@@ -311,6 +329,66 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
     peerMedian: null,
     peerMin: null,
     peerMax: null,
+  });
+
+  rows.push({
+    rowKey: "LATEST_PERIOD",
+    label: "Periode Laporan Terakhir",
+    category: "Classification & Profile",
+    valueFormat: "text",
+    cells: entities.map((e) => ({
+      entityId: e.id,
+      value: e.latestPeriodLabel ?? null,
+      status: e.latestPeriodLabel ? "available" : "missing",
+    })),
+    peerMedian: null,
+    peerMin: null,
+    peerMax: null,
+  });
+
+  // Revenue & Net Income rows from snapshot (if available)
+  const revNums: number[] = [];
+  const revCells: ComparisonCell[] = ordered.map((c) => {
+    if (c.revenueIdrBn !== null && c.revenueIdrBn !== undefined) {
+      revNums.push(c.revenueIdrBn);
+      return { entityId: c.primaryTicker, value: c.revenueIdrBn, status: "available" };
+    }
+    missingCellCount++;
+    return { entityId: c.primaryTicker, value: null, status: "missing" };
+  });
+  const revStats = computeStats(revNums);
+  rows.push({
+    rowKey: "REVENUE_IDR_BN",
+    label: "Pendapatan (IDR Miliar)",
+    category: "Laporan Keuangan",
+    valueFormat: "currency",
+    isHigherBetter: 1,
+    cells: revCells,
+    peerMedian: revStats.median,
+    peerMin: revStats.min,
+    peerMax: revStats.max,
+  });
+
+  const niNums: number[] = [];
+  const niCells: ComparisonCell[] = ordered.map((c) => {
+    if (c.netIncomeIdrBn !== null && c.netIncomeIdrBn !== undefined) {
+      niNums.push(c.netIncomeIdrBn);
+      return { entityId: c.primaryTicker, value: c.netIncomeIdrBn, status: "available" };
+    }
+    missingCellCount++;
+    return { entityId: c.primaryTicker, value: null, status: "missing" };
+  });
+  const niStats = computeStats(niNums);
+  rows.push({
+    rowKey: "NET_INCOME_IDR_BN",
+    label: "Laba Bersih (IDR Miliar)",
+    category: "Laporan Keuangan",
+    valueFormat: "currency",
+    isHigherBetter: 1,
+    cells: niCells,
+    peerMedian: niStats.median,
+    peerMin: niStats.min,
+    peerMax: niStats.max,
   });
 
   rows.push({
