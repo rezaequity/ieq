@@ -1044,6 +1044,170 @@ export async function deleteGicsCompany(
   return { companyId, primaryTicker: prevCompany.primaryTicker };
 }
 
+let multiExchangeSchemaEnsured = false;
+
+async function safeAlterAddColumn(sql: string) {
+  try {
+    await env.DB.prepare(sql).run();
+  } catch {
+    // Ignore "duplicate column name" if already applied
+  }
+}
+
+async function ensureMultiExchangeSchema() {
+  if (multiExchangeSchemaEnsured) return;
+
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS exchanges (
+      code TEXT PRIMARY KEY,
+      mic_code TEXT NOT NULL,
+      name TEXT NOT NULL,
+      country_code TEXT NOT NULL,
+      country_name TEXT NOT NULL,
+      region TEXT NOT NULL,
+      currency_code TEXT NOT NULL,
+      timezone TEXT NOT NULL,
+      default_accounting_standard TEXT NOT NULL,
+      default_fy_end_month INTEGER NOT NULL DEFAULT 12,
+      yahoo_suffix TEXT NOT NULL DEFAULT '',
+      priority_order INTEGER NOT NULL DEFAULT 50,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL
+    )`
+  ).run();
+
+  await env.DB.prepare(
+    `INSERT OR IGNORE INTO exchanges (
+      code, mic_code, name, country_code, country_name, region, currency_code,
+      timezone, default_accounting_standard, default_fy_end_month, yahoo_suffix, priority_order, is_active, created_at
+    ) VALUES
+      ('IDX',    'XIDX', 'Indonesia Stock Exchange',           'ID', 'Indonesia',     'ASEAN',         'IDR', 'Asia/Jakarta',      'PSAK',    12, '.JK', 1, 1, '2026-12-25T00:00:00Z'),
+      ('NSE',    'XNSE', 'National Stock Exchange of India',   'IN', 'India',         'SOUTH_ASIA',    'INR', 'Asia/Kolkata',      'IND_AS',   3, '.NS', 2, 1, '2026-12-25T00:00:00Z'),
+      ('NASDAQ', 'XNAS', 'Nasdaq Stock Market',                'US', 'United States', 'NORTH_AMERICA', 'USD', 'America/New_York',  'US_GAAP', 12, '',    3, 1, '2026-12-25T00:00:00Z'),
+      ('NYSE',   'XNYS', 'New York Stock Exchange',            'US', 'United States', 'NORTH_AMERICA', 'USD', 'America/New_York',  'US_GAAP', 12, '',    4, 1, '2026-12-25T00:00:00Z'),
+      ('BSE',    'XBOM', 'BSE India (Bombay Stock Exchange)',  'IN', 'India',         'SOUTH_ASIA',    'INR', 'Asia/Kolkata',      'IND_AS',   3, '.BO', 5, 1, '2026-12-25T00:00:00Z'),
+      ('SET',    'XBKK', 'Stock Exchange of Thailand',         'TH', 'Thailand',      'ASEAN',         'THB', 'Asia/Bangkok',      'TFRS',    12, '.BK', 6, 1, '2026-12-25T00:00:00Z'),
+      ('MYX',    'XKLS', 'Bursa Malaysia',                     'MY', 'Malaysia',      'ASEAN',         'MYR', 'Asia/Kuala_Lumpur', 'MFRS',    12, '.KL', 7, 1, '2026-12-25T00:00:00Z')`
+  ).run();
+
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS market_indices (
+      code TEXT PRIMARY KEY,
+      exchange_code TEXT NOT NULL,
+      name TEXT NOT NULL,
+      description TEXT,
+      target_constituents INTEGER,
+      priority_order INTEGER NOT NULL DEFAULT 50,
+      is_active INTEGER NOT NULL DEFAULT 1
+    )`
+  ).run();
+
+  await env.DB.prepare(
+    `INSERT OR IGNORE INTO market_indices (code, exchange_code, name, description, target_constituents, priority_order, is_active) VALUES
+      ('LQ45',     'IDX',    'IDX LQ45',          '45 saham utama BEI',                45,  1, 1),
+      ('IDX80',    'IDX',    'IDX80',             '80 emiten utama BEI',               80,  2, 1),
+      ('NIFTY50',  'NSE',    'NIFTY 50',          '50 emiten unggulan NSE India',      50,  3, 1),
+      ('NIFTY500', 'NSE',    'NIFTY 500',         '500 emiten luas NSE India',        500,  4, 1),
+      ('NDX100',   'NASDAQ', 'NASDAQ-100',        '100 emiten utama Nasdaq',          100,  5, 1),
+      ('SP500',    'NYSE',   'S&P 500',           '500 emiten utama pasar ekuitas AS',500,  6, 1),
+      ('SENSEX',   'BSE',    'BSE SENSEX 30',     '30 emiten utama BSE India',         30,  7, 1),
+      ('SET50',    'SET',    'SET50',             '50 saham utama Thailand',           50,  8, 1),
+      ('SET100',   'SET',    'SET100',            '100 saham likuid Thailand',        100,  9, 1),
+      ('KLCI',     'MYX',    'FTSE Bursa KLCI',   '30 emiten utama Bursa Malaysia',    30, 10, 1)`
+  ).run();
+
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS company_listings (
+      id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL,
+      exchange_code TEXT NOT NULL,
+      ticker TEXT NOT NULL,
+      security_type TEXT NOT NULL DEFAULT 'common_equity',
+      listing_board TEXT,
+      listing_status TEXT NOT NULL DEFAULT 'active',
+      currency_code TEXT NOT NULL DEFAULT 'IDR',
+      is_primary_listing INTEGER NOT NULL DEFAULT 1,
+      isin TEXT,
+      external_symbol TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      UNIQUE(exchange_code, ticker)
+    )`
+  ).run();
+
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS index_constituents (
+      index_code TEXT NOT NULL,
+      company_id TEXT NOT NULL,
+      weight_pct REAL,
+      as_of_date TEXT,
+      source_name TEXT,
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (index_code, company_id)
+    )`
+  ).run();
+
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS exchange_taxonomy_crosswalk (
+      id TEXT PRIMARY KEY,
+      exchange_code TEXT NOT NULL,
+      local_sector_name TEXT,
+      local_industry_name TEXT NOT NULL,
+      target_sub_industry_code TEXT NOT NULL,
+      mapping_confidence TEXT NOT NULL DEFAULT 'medium',
+      mapping_notes TEXT,
+      source_name TEXT,
+      updated_at TEXT NOT NULL
+    )`
+  ).run();
+
+  await Promise.all([
+    safeAlterAddColumn("ALTER TABLE companies ADD COLUMN canonical_symbol TEXT"),
+    safeAlterAddColumn("ALTER TABLE companies ADD COLUMN isin TEXT"),
+    safeAlterAddColumn("ALTER TABLE companies ADD COLUMN country_code TEXT NOT NULL DEFAULT 'ID'"),
+    safeAlterAddColumn("ALTER TABLE companies ADD COLUMN accounting_standard TEXT NOT NULL DEFAULT 'PSAK'"),
+    safeAlterAddColumn("ALTER TABLE companies ADD COLUMN fiscal_year_end_month INTEGER NOT NULL DEFAULT 12"),
+    safeAlterAddColumn("ALTER TABLE company_latest_snapshots ADD COLUMN canonical_symbol TEXT"),
+    safeAlterAddColumn("ALTER TABLE company_latest_snapshots ADD COLUMN isin TEXT"),
+    safeAlterAddColumn("ALTER TABLE company_latest_snapshots ADD COLUMN country_code TEXT NOT NULL DEFAULT 'ID'"),
+    safeAlterAddColumn("ALTER TABLE company_latest_snapshots ADD COLUMN accounting_standard TEXT NOT NULL DEFAULT 'PSAK'"),
+    safeAlterAddColumn("ALTER TABLE company_latest_snapshots ADD COLUMN fiscal_year_end_month INTEGER NOT NULL DEFAULT 12"),
+    safeAlterAddColumn("ALTER TABLE company_latest_snapshots ADD COLUMN index_memberships_csv TEXT"),
+    safeAlterAddColumn("ALTER TABLE company_latest_snapshots ADD COLUMN revenue_usd_mn REAL"),
+    safeAlterAddColumn("ALTER TABLE company_latest_snapshots ADD COLUMN net_income_usd_mn REAL"),
+    safeAlterAddColumn("ALTER TABLE company_latest_snapshots ADD COLUMN market_cap_usd_mn REAL"),
+  ]);
+
+  await env.DB.prepare(
+    `UPDATE companies
+     SET canonical_symbol = COALESCE(canonical_symbol, UPPER(COALESCE(exchange_code, 'IDX')) || ':' || UPPER(primary_ticker))
+     WHERE canonical_symbol IS NULL`
+  ).run();
+
+  await env.DB.prepare(
+    `INSERT OR IGNORE INTO company_listings (
+       id, company_id, exchange_code, ticker, security_type, listing_board,
+       listing_status, currency_code, is_primary_listing, isin, created_at, updated_at
+     )
+     SELECT
+       'lst_' || lower(COALESCE(exchange_code, 'idx')) || '_' || lower(primary_ticker),
+       id,
+       UPPER(COALESCE(exchange_code, 'IDX')),
+       UPPER(primary_ticker),
+       'common_equity',
+       listing_board,
+       COALESCE(listing_status, 'active'),
+       COALESCE(reporting_currency, 'IDR'),
+       1,
+       isin,
+       COALESCE(created_at, '2026-12-25T00:00:00Z'),
+       COALESCE(updated_at, '2026-12-25T00:00:00Z')
+     FROM companies`
+  ).run();
+
+  multiExchangeSchemaEnsured = true;
+}
+
 export async function previewOrCommitBulkImport(params: {
   mode: "preview" | "commit";
   sourceName: string;
@@ -1053,6 +1217,7 @@ export async function previewOrCommitBulkImport(params: {
   actorUserId: string;
   ipAddress?: string | null;
 }) {
+  await ensureMultiExchangeSchema();
   // Load existing companies, listings, crosswalks, and official GICS sub-industries for fast O(1) validation & ISIN deduplication
   const [existingRes, subRes, listingsRes, crosswalkRes] = await Promise.all([
     env.DB.prepare(

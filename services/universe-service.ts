@@ -313,14 +313,48 @@ export async function listCompanies(input: CompanyQueryInput) {
 }
 
 export async function getCompanyDetail(tickerRaw: string) {
-  const ticker = tickerRaw.trim().toUpperCase();
+  let decoded = tickerRaw;
+  try {
+    decoded = decodeURIComponent(tickerRaw);
+  } catch {
+    // Keep raw if malformed encoding
+  }
+  const ticker = decoded.trim().toUpperCase();
   const db = getDb();
 
-  const [companyRow] = await db
+  let [companyRow] = await db
     .select()
     .from(companies)
     .where(eq(companies.primaryTicker, ticker))
     .limit(1);
+
+  if (!companyRow) {
+    // Fallback lookup by canonical_symbol or company_listings bare ticker (e.g. /companies/AAPL or /companies/RELIANCE)
+    const fallbackMatch = await env.DB.prepare(
+      `SELECT c.id AS companyId
+       FROM companies c
+       WHERE UPPER(c.canonical_symbol) = ?
+          OR c.id IN (
+            SELECT l.company_id FROM company_listings l
+            WHERE UPPER(l.ticker) = ?
+            ORDER BY l.is_primary_listing DESC
+            LIMIT 1
+          )
+       LIMIT 1`
+    )
+      .bind(ticker, ticker)
+      .first<{ companyId: string }>()
+      .catch(() => null);
+
+    if (fallbackMatch?.companyId) {
+      const [found] = await db
+        .select()
+        .from(companies)
+        .where(eq(companies.id, fallbackMatch.companyId))
+        .limit(1);
+      companyRow = found;
+    }
+  }
 
   if (!companyRow) return null;
 
@@ -368,7 +402,7 @@ export async function getCompanyDetail(tickerRaw: string) {
     classification: activeClassification,
     classificationHistory: classificationRows,
     industryProfile: industryProfileRows[0] ?? null,
-    peers: peerRows.filter((p) => p.primaryTicker !== ticker),
+    peers: peerRows.filter((p) => p.primaryTicker !== companyRow.primaryTicker),
   };
 }
 

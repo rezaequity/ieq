@@ -18,22 +18,27 @@ export default async function CompanyDetailPage({
 }: {
   params: Promise<{ ticker: string }>;
 }) {
-  const { ticker } = await params;
+  const { ticker: rawTicker } = await params;
+  const decodedTicker = decodeURIComponent(rawTicker).trim().toUpperCase();
   const reqHeaders = await headers();
   const fakeReq = new Request("http://localhost/companies", {
     headers: { cookie: reqHeaders.get("cookie") ?? "" },
   });
 
-  const [detail, financials, driversData, researchData, financialWorkstation, sessionUser] = await Promise.all([
-    getCompanyDetail(ticker),
-    getCompanyFinancials(ticker, { frequency: "annual", currency: "reported" }),
-    getCompanyDriversAndBusiness(ticker),
-    getCompanyResearchWorkspaceData(ticker),
-    getCompanyFinancialWorkstationData(ticker, { frequency: "quarterly", view: "standardized", currency: "reported" }),
+  const detail = await getCompanyDetail(decodedTicker);
+  if (!detail) notFound();
+
+  const resolvedTicker = detail.company.primaryTicker;
+
+  const [financials, driversData, researchData, financialWorkstation, sessionUser] = await Promise.all([
+    getCompanyFinancials(resolvedTicker, { frequency: "annual", currency: "reported" }),
+    getCompanyDriversAndBusiness(resolvedTicker),
+    getCompanyResearchWorkspaceData(resolvedTicker),
+    getCompanyFinancialWorkstationData(resolvedTicker, { frequency: "quarterly", view: "standardized", currency: "reported" }),
     getSessionUser(fakeReq),
   ]);
 
-  if (!detail || !financials || !driversData || !researchData || !financialWorkstation) notFound();
+  if (!financials || !driversData || !researchData || !financialWorkstation) notFound();
 
   const { company, profile, snapshot, classification, industryProfile, peers } = detail;
   const canEdit = Boolean(sessionUser && hasRole(sessionUser, ["researcher", "admin"]));

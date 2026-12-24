@@ -205,7 +205,9 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded bg-[#172B4D] px-2 py-0.5 font-mono text-[13px] font-bold text-white">
-                    IDX:{company.primaryTicker}
+                    {company.primaryTicker.includes(":")
+                      ? company.primaryTicker
+                      : `IDX:${company.primaryTicker}`}
                   </span>
                   <h1 className="text-[20px] font-semibold text-[#172B4D]">{company.officialName}</h1>
                 </div>
