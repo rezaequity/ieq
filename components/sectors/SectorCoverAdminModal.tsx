@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Trash2, Upload, X } from "lucide-react";
+import { ImagePlus, Sparkles, Trash2, Upload, X } from "lucide-react";
 import {
   focalPointToObjectPosition,
   getSectorPlaceholderPalette,
@@ -9,6 +9,12 @@ import {
   type SectorCoverMeta,
   type SectorFocalPoint,
 } from "@/lib/sector-cover";
+import {
+  autoCompressSectorCover,
+  COVER_MAX_RAW_INPUT_BYTES,
+  formatFileSizeShort,
+  type CoverCompressionResult,
+} from "@/lib/sector-cover-compressor";
 import { formatTileInteger, formatTilePct, type SectorTileMetricItem } from "@/lib/sector-tiles";
 
 interface SectorCoverAdminModalProps {
@@ -36,6 +42,8 @@ export function SectorCoverAdminModal({
 }: SectorCoverAdminModalProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [compressionInfo, setCompressionInfo] = useState<CoverCompressionResult | null>(null);
+  const [compressing, setCompressing] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(currentCover?.coverUrl ?? null);
   const [focalPoint, setFocalPoint] = useState<SectorFocalPoint>(
     currentCover?.focalPoint ?? "center"
@@ -62,22 +70,36 @@ export function SectorCoverAdminModal({
     };
   }, [previewUrl]);
 
-  const handleFilePicked = (file: File | null) => {
+  const handleFilePicked = async (file: File | null) => {
     setErrorMsg(null);
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       setErrorMsg("Format file harus JPG, PNG, atau WebP.");
       return;
     }
-    if (file.size > MAX_SECTOR_COVER_BYTES) {
-      setErrorMsg("Ukuran file melebihi batas maksimal 5 MB.");
+    if (file.size > COVER_MAX_RAW_INPUT_BYTES) {
+      setErrorMsg("Ukuran file mentah terlalu besar (maksimal 20 MB sebelum kompresi).");
       return;
     }
-    if (previewUrl && previewUrl.startsWith("blob:")) {
-      URL.revokeObjectURL(previewUrl);
+
+    setCompressing(true);
+    try {
+      const result = await autoCompressSectorCover(file);
+      if (result.file.size > MAX_SECTOR_COVER_BYTES) {
+        setErrorMsg("Setelah kompresi ukuran file masih melebihi batas 5 MB.");
+        return;
+      }
+      if (previewUrl && previewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(previewUrl);
+      }
+      setSelectedFile(result.file);
+      setCompressionInfo(result);
+      setPreviewUrl(URL.createObjectURL(result.file));
+    } catch {
+      setErrorMsg("Gagal memproses & mengompresi gambar. Pastikan file gambar valid.");
+    } finally {
+      setCompressing(false);
     }
-    setSelectedFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
   };
 
   const handleSave = async () => {
@@ -254,12 +276,22 @@ export function SectorCoverAdminModal({
               }}
               className="flex w-full flex-col items-center justify-center rounded-lg border border-dashed border-[#93C5FD] bg-[#F8FAFC] px-4 py-4 text-center transition-colors hover:border-[#3973B9] hover:bg-[#EEF4FB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
             >
-              {selectedFile ? (
+              {compressing ? (
+                <>
+                  <Sparkles className="h-5 w-5 animate-pulse text-[#3973B9]" />
+                  <span className="mt-1 font-semibold text-[#172B4D]">
+                    Mengompresi &amp; mengoptimalkan foto...
+                  </span>
+                  <span className="text-[11px] text-[#64748B]">
+                    Resize otomatis maks 960×540 px · WebP
+                  </span>
+                </>
+              ) : selectedFile ? (
                 <>
                   <Upload className="h-5 w-5 text-[#3973B9]" />
                   <span className="mt-1 font-semibold text-[#172B4D]">{selectedFile.name}</span>
                   <span className="text-[11px] text-[#64748B]">
-                    {(selectedFile.size / 1024).toFixed(0)} KB · Klik untuk ganti file
+                    {formatFileSizeShort(selectedFile.size)} · Klik untuk ganti file
                   </span>
                 </>
               ) : (
@@ -269,11 +301,32 @@ export function SectorCoverAdminModal({
                     {currentCover ? "Ganti Cover Foto Sektor" : "Unggah Cover Foto Sektor"}
                   </span>
                   <span className="text-[11px] text-[#64748B]">
-                    Format JPG, PNG, WebP · Maksimal 5 MB · Klik atau tarik file ke sini
+                    JPG, PNG, WebP · Auto-compress ke WebP (maks 960×540 px, hasil ≤ 5 MB)
                   </span>
                 </>
               )}
             </button>
+
+            {compressionInfo && (
+              <div
+                data-testid="cover-compression-badge"
+                className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-1.5 text-[11px] text-[#166534] tabular-nums"
+              >
+                <span className="inline-flex items-center gap-1.5 font-semibold">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  {compressionInfo.wasCompressed
+                    ? `Auto-Compressed (${compressionInfo.mimeType === "image/webp" ? "WebP" : "JPEG"}): ${formatFileSizeShort(
+                        compressionInfo.originalBytes
+                      )} → ${formatFileSizeShort(compressionInfo.compressedBytes)} (-${
+                        compressionInfo.savedPct
+                      }%)`
+                    : `Sudah optimal: ${formatFileSizeShort(compressionInfo.compressedBytes)}`}
+                </span>
+                <span className="text-[10.5px] text-[#15803D]">
+                  {compressionInfo.width}×{compressionInfo.height} px
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Focal Point */}
@@ -357,10 +410,10 @@ export function SectorCoverAdminModal({
             <button
               type="button"
               onClick={handleSave}
-              disabled={busy || (!selectedFile && !currentCover)}
+              disabled={busy || compressing || (!selectedFile && !currentCover)}
               className="rounded-md bg-[#172B4D] px-3.5 py-1.5 text-[11.5px] font-medium text-white hover:bg-[#294765] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
             >
-              {busy ? "Menyimpan..." : "Simpan Cover Foto"}
+              {busy ? "Menyimpan..." : compressing ? "Mengompresi..." : "Simpan Cover Foto"}
             </button>
           </div>
         </div>

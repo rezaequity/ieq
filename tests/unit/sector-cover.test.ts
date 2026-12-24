@@ -7,6 +7,11 @@ import {
   sanitizeAltText,
   validateCoverUpload,
 } from "@/lib/sector-cover";
+import {
+  computeCompressionSavingsPct,
+  computeTargetCoverDimensions,
+  formatFileSizeShort,
+} from "@/lib/sector-cover-compressor";
 
 const FAKE_PNG = new Uint8Array([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
@@ -48,5 +53,25 @@ describe("sector-cover validation and helpers", () => {
 
     expect(sanitizeAltText("  Skyline   Jakarta  ", "Financials")).toBe("Skyline Jakarta");
     expect(sanitizeAltText("", "Financials")).toBe("Cover foto sektor Financials");
+  });
+
+  it("computes cover auto-compress target dimensions and savings percentage accurately", () => {
+    // 1920x1080 -> 960x540 (resized = true)
+    expect(computeTargetCoverDimensions(1920, 1080)).toEqual({
+      width: 960,
+      height: 540,
+      resized: true,
+    });
+    // 600x400 -> unchanged (resized = false)
+    expect(computeTargetCoverDimensions(600, 400)).toEqual({
+      width: 600,
+      height: 400,
+      resized: false,
+    });
+    expect(computeCompressionSavingsPct(250_000, 50_000)).toBe(80);
+    expect(computeCompressionSavingsPct(50_000, 60_000)).toBe(0);
+    expect(formatFileSizeShort(512)).toBe("512 B");
+    expect(formatFileSizeShort(42_500)).toBe("41.5 KB");
+    expect(formatFileSizeShort(1_572_864)).toBe("1.50 MB");
   });
 });
