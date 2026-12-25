@@ -12,6 +12,7 @@ import {
 } from "@/database/schema";
 import { getIndustryDetail, getSectorDetail } from "@/services/universe-service";
 import { ensureDriverBlueprintSchema } from "@/services/driver-rebalance-service";
+import { ensureDriverUpdatePolicySchema } from "@/services/driver-policy-service";
 import type { ConditionalImpactChannels } from "@/lib/driver-blueprint";
 
 export interface DriverListItem {
@@ -681,6 +682,14 @@ export interface WorkspaceDriverMaster {
   ingestionMode?: string;
   replacedByCodes?: string[];
   deprecationReason?: string | null;
+  updatePolicy?: "AUTO" | "MANUAL" | "UNAVAILABLE";
+  policyReason?: string | null;
+  verifiedConnectorId?: string | null;
+  syncSchedule?: string;
+  connectionStatus?: "connected" | "stale" | "error" | "manual_only" | "unavailable";
+  lastSyncAt?: string | null;
+  lastSyncStatus?: string | null;
+  lastSyncError?: string | null;
   observationCount: number;
   latestDate: string | null;
   latestValue: number | null;
@@ -762,7 +771,7 @@ export interface WorkspaceImportBatch {
 }
 
 export async function getSectorMacroWorkspaceData() {
-  await ensureDriverBlueprintSchema();
+  await ensureDriverUpdatePolicySchema();
   const [
     sectorsRes,
     driversRes,
@@ -796,7 +805,15 @@ export async function getSectorMacroWorkspaceData() {
         COALESCE(d.data_status, 'unavailable') AS dataStatus,
         COALESCE(d.ingestion_mode, 'manual') AS ingestionMode,
         d.replaced_by_codes_json AS replacedByCodesJson,
-        d.deprecation_reason AS deprecationReason
+        d.deprecation_reason AS deprecationReason,
+        COALESCE(d.update_policy, 'MANUAL') AS updatePolicy,
+        d.policy_reason AS policyReason,
+        d.verified_connector_id AS verifiedConnectorId,
+        COALESCE(d.sync_schedule, 'manual') AS syncSchedule,
+        COALESCE(d.connection_status, 'manual_only') AS connectionStatus,
+        d.last_sync_at AS lastSyncAt,
+        d.last_sync_status AS lastSyncStatus,
+        d.last_sync_error AS lastSyncError
        FROM driver_definitions d
        ORDER BY d.layer ASC, d.category ASC, d.driver_name ASC`
     ).all<{
@@ -819,6 +836,14 @@ export async function getSectorMacroWorkspaceData() {
       ingestionMode: string;
       replacedByCodesJson: string | null;
       deprecationReason: string | null;
+      updatePolicy: "AUTO" | "MANUAL" | "UNAVAILABLE";
+      policyReason: string | null;
+      verifiedConnectorId: string | null;
+      syncSchedule: string;
+      connectionStatus: "connected" | "stale" | "error" | "manual_only" | "unavailable";
+      lastSyncAt: string | null;
+      lastSyncStatus: string | null;
+      lastSyncError: string | null;
     }>(),
     env.DB.prepare(
       `SELECT
@@ -965,6 +990,14 @@ export async function getSectorMacroWorkspaceData() {
       ingestionMode: d.ingestionMode,
       replacedByCodes,
       deprecationReason: d.deprecationReason,
+      updatePolicy: d.updatePolicy,
+      policyReason: d.policyReason,
+      verifiedConnectorId: d.verifiedConnectorId,
+      syncSchedule: d.syncSchedule,
+      connectionStatus: d.connectionStatus,
+      lastSyncAt: d.lastSyncAt,
+      lastSyncStatus: d.lastSyncStatus,
+      lastSyncError: d.lastSyncError,
       observationCount: validPts.length,
       latestDate: latest?.observationDate ?? null,
       latestValue: latest?.value ?? null,

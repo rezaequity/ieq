@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowRight,
   BarChart3,
   CheckCircle2,
@@ -17,6 +18,7 @@ import {
   RefreshCw,
   Scale,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
   Users,
   X,
@@ -42,6 +44,7 @@ import type {
   WorkspaceTransmissionEdge,
 } from "@/services/driver-service";
 import { DriverDataManagerModal } from "./DriverDataManagerModal";
+import { DriverPolicyModal } from "./DriverPolicyModal";
 import { DriverRebalanceModal } from "./DriverRebalanceModal";
 
 interface SectorMacroWorkspaceClientProps {
@@ -63,6 +66,32 @@ const LAYER_META: Record<number, { short: string; label: string }> = {
   2: { short: "L2", label: "Sektor & Regulasi" },
   3: { short: "L3", label: "Ekonomi Industri" },
   4: { short: "L4", label: "KPI Operasional" },
+};
+
+const POLICY_STYLE: Record<
+  "AUTO" | "MANUAL" | "UNAVAILABLE",
+  { label: string; cls: string }
+> = {
+  AUTO: {
+    label: "AUTO",
+    cls: "border-[#23856D]/40 bg-[#ECFDF5] text-[#166534]",
+  },
+  MANUAL: {
+    label: "MANUAL",
+    cls: "border-[#3973B9]/35 bg-[#EFF6FF] text-[#1E40AF]",
+  },
+  UNAVAILABLE: {
+    label: "UNAVAILABLE",
+    cls: "border-[#CBD5E1] bg-[#F1F5F9] text-[#475569]",
+  },
+};
+
+const CONNECTION_LABEL: Record<string, { label: string; cls: string }> = {
+  connected: { label: "Terhubung", cls: "bg-[#ECFDF5] text-[#166534]" },
+  stale: { label: "Kedaluwarsa", cls: "bg-[#FFFBEB] text-[#92400E]" },
+  error: { label: "Sync Gagal", cls: "bg-[#FEF2F2] text-[#B91C1C]" },
+  manual_only: { label: "Manual", cls: "bg-[#F1F5F9] text-[#475569]" },
+  unavailable: { label: "Belum Tersedia", cls: "bg-[#F1F5F9] text-[#64748B]" },
 };
 
 export function SectorMacroWorkspaceClient({
@@ -92,11 +121,13 @@ export function SectorMacroWorkspaceClient({
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [layerFilter, setLayerFilter] = useState<number | null>(initialLayer ?? null);
   const [statusFilter, setStatusFilter] = useState<"ALL" | "has_data" | "no_data" | "reviewed" | "draft">("ALL");
+  const [policyFilter, setPolicyFilter] = useState<"ALL" | "AUTO" | "MANUAL" | "UNAVAILABLE">("ALL");
   const [sortBy, setSortBy] = useState<"relevance" | "name" | "latest" | "layer">("relevance");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<10 | 20 | 50>(20);
 
   const [showRebalanceModal, setShowRebalanceModal] = useState(false);
+  const [showPolicyModal, setShowPolicyModal] = useState(false);
 
   // Selected driver & right detail panel state (Desktop sticky panel + Mobile full-screen sheet)
   const [selectedDriverCode, setSelectedDriverCode] = useState<string | null>(
@@ -279,6 +310,7 @@ export function SectorMacroWorkspaceClient({
       if (statusFilter === "no_data" && row.driver.observationCount > 0) return false;
       if (statusFilter === "reviewed" && row.reviewStatus !== "reviewed") return false;
       if (statusFilter === "draft" && row.reviewStatus !== "draft") return false;
+      if (policyFilter !== "ALL" && (row.driver.updatePolicy ?? "MANUAL") !== policyFilter) return false;
       return true;
     });
 
@@ -311,6 +343,7 @@ export function SectorMacroWorkspaceClient({
     relevanceFilter,
     categoryFilter,
     statusFilter,
+    policyFilter,
     sortBy,
   ]);
 
@@ -440,6 +473,7 @@ export function SectorMacroWorkspaceClient({
     setCategoryFilter("ALL");
     setLayerFilter(null);
     setStatusFilter("ALL");
+    setPolicyFilter("ALL");
     setPage(1);
   }
 
@@ -448,7 +482,8 @@ export function SectorMacroWorkspaceClient({
     relevanceFilter !== "ALL" ||
     categoryFilter !== "ALL" ||
     layerFilter !== null ||
-    statusFilter !== "ALL";
+    statusFilter !== "ALL" ||
+    policyFilter !== "ALL";
 
   const comparableSeries = useMemo(
     () =>
@@ -507,6 +542,21 @@ export function SectorMacroWorkspaceClient({
                 >
                   {freshness.label}
                 </span>
+                <span
+                  className={`rounded border px-1.5 py-0.5 font-mono text-[9.5px] font-bold ${
+                    POLICY_STYLE[selectedDriverObj.updatePolicy ?? "MANUAL"].cls
+                  }`}
+                >
+                  {POLICY_STYLE[selectedDriverObj.updatePolicy ?? "MANUAL"].label}
+                  {selectedDriverObj.updatePolicy === "AUTO" ? ` · ${selectedDriverObj.syncSchedule ?? "manual"}` : ""}
+                </span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                    (CONNECTION_LABEL[selectedDriverObj.connectionStatus ?? "manual_only"] ?? CONNECTION_LABEL.manual_only).cls
+                  }`}
+                >
+                  {(CONNECTION_LABEL[selectedDriverObj.connectionStatus ?? "manual_only"] ?? CONNECTION_LABEL.manual_only).label}
+                </span>
               </div>
               <h3 className="mt-1 text-[15px] font-semibold text-[#172B4D] leading-snug">
                 {selectedDriverObj.driverName}
@@ -517,7 +567,50 @@ export function SectorMacroWorkspaceClient({
                 <span>Frekuensi: <strong className="text-[#17202D]">{selectedDriverObj.frequency}</strong></span>
                 <span>·</span>
                 <span>Sumber: {selectedDriverObj.sourceName || "Tier 1/2"}</span>
+                {selectedDriverObj.lastSyncAt && (
+                  <>
+                    <span>·</span>
+                    <span className="font-mono text-[10px]">
+                      Sync: {selectedDriverObj.lastSyncAt.slice(0, 16).replace("T", " ")}Z
+                    </span>
+                  </>
+                )}
               </div>
+              {selectedDriverObj.policyReason && (
+                <p className="mt-1 text-[10.5px] leading-snug text-[#475569]">
+                  {selectedDriverObj.policyReason}
+                </p>
+              )}
+              {(selectedDriverObj.connectionStatus === "error" ||
+                (selectedDriverObj.updatePolicy === "AUTO" &&
+                  selectedDriverObj.connectionStatus === "stale")) && (
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-1.5 text-[10.5px] text-[#92400E]">
+                  <span className="flex items-center gap-1.5">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      {selectedDriverObj.connectionStatus === "error"
+                        ? `Sync gagal (${selectedDriverObj.lastSyncError || "koneksi bermasalah"}). Observasi terakhir tetap dipertahankan.`
+                        : "Observasi terakhir sudah kedaluwarsa untuk jadwal sinkronisasi ini."}
+                    </span>
+                  </span>
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setManagerModal({
+                          open: true,
+                          tab: "observations",
+                          driverCode: selectedDriverObj.driverCode,
+                          sectorCode: selectedSector !== "ALL" ? selectedSector : undefined,
+                        })
+                      }
+                      className="rounded border border-[#D97706] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#92400E] hover:bg-[#FEF3C7]"
+                    >
+                      Perbarui Manual
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
@@ -905,6 +998,17 @@ export function SectorMacroWorkspaceClient({
               />
             </div>
 
+            {/* Policy Matrix Modal Button (visible to all users for full transparency) */}
+            <button
+              type="button"
+              onClick={() => setShowPolicyModal(true)}
+              title="Lihat matriks kebijakan pembaruan AUTO / MANUAL / UNAVAILABLE untuk seluruh 11 sektor"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#172B4D]/30 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#172B4D] hover:border-[#3973B9] hover:text-[#3973B9]"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-[#23856D]" />
+              Kebijakan Update
+            </button>
+
             {/* Kelola Data, Blueprint Rebalance & Auto-Sync CTAs (Editors/Admins) */}
             {canEdit ? (
               <div className="flex flex-wrap items-center gap-1.5">
@@ -1147,7 +1251,7 @@ export function SectorMacroWorkspaceClient({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 <select
                   aria-label="Filter kategori"
                   value={categoryFilter}
@@ -1163,6 +1267,21 @@ export function SectorMacroWorkspaceClient({
                       {c}
                     </option>
                   ))}
+                </select>
+
+                <select
+                  aria-label="Filter mode pembaruan"
+                  value={policyFilter}
+                  onChange={(e) => {
+                    setPolicyFilter(e.target.value as typeof policyFilter);
+                    setPage(1);
+                  }}
+                  className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] text-[#17202D]"
+                >
+                  <option value="ALL">Semua Mode Update</option>
+                  <option value="AUTO">AUTO (Terverifikasi)</option>
+                  <option value="MANUAL">MANUAL</option>
+                  <option value="UNAVAILABLE">UNAVAILABLE</option>
                 </select>
 
                 <select
@@ -1264,10 +1383,35 @@ export function SectorMacroWorkspaceClient({
                           }`}
                         >
                           <td className="px-3.5 py-2.5">
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               <span className="rounded border border-[#E2E8F0] bg-white px-1 py-0.5 font-mono text-[10px] font-semibold text-[#294765]">
                                 L{row.driver.layer}
                               </span>
+                              <span
+                                className={`rounded border px-1 py-0 font-mono text-[9px] font-bold ${
+                                  POLICY_STYLE[row.driver.updatePolicy ?? "MANUAL"].cls
+                                }`}
+                              >
+                                {POLICY_STYLE[row.driver.updatePolicy ?? "MANUAL"].label}
+                              </span>
+                              {(row.driver.connectionStatus === "stale" ||
+                                row.driver.connectionStatus === "error") &&
+                                row.driver.updatePolicy === "AUTO" && (
+                                  <span
+                                    title={
+                                      row.driver.connectionStatus === "error"
+                                        ? "Sync terakhir gagal — observasi terakhir dipertahankan"
+                                        : "Observasi AUTO kedaluwarsa"
+                                    }
+                                    className={`rounded px-1 py-0 text-[9px] font-semibold ${
+                                      row.driver.connectionStatus === "error"
+                                        ? "bg-[#FEF2F2] text-[#B91C1C]"
+                                        : "bg-[#FFFBEB] text-[#92400E]"
+                                    }`}
+                                  >
+                                    {row.driver.connectionStatus === "error" ? "Sync Error" : "Kedaluwarsa"}
+                                  </span>
+                                )}
                               <span className="font-semibold text-[#172B4D]">
                                 {row.driver.driverName}
                               </span>
@@ -1960,6 +2104,27 @@ export function SectorMacroWorkspaceClient({
           isAdmin={isAdmin}
           onClose={() => setShowRebalanceModal(false)}
           onApplied={() => router.refresh()}
+        />
+      )}
+      {showPolicyModal && (
+        <DriverPolicyModal
+          isAdmin={isAdmin}
+          canEdit={canEdit}
+          initialSectorCode={selectedSector}
+          onClose={() => setShowPolicyModal(false)}
+          onOpenManualInput={(driverCode) => {
+            setShowPolicyModal(false);
+            setManagerModal({
+              open: true,
+              tab: "observations",
+              driverCode,
+              sectorCode: selectedSector !== "ALL" ? selectedSector : undefined,
+            });
+          }}
+          onUpdated={(msg) => {
+            if (msg) setBanner(msg);
+            router.refresh();
+          }}
         />
       )}
     </div>

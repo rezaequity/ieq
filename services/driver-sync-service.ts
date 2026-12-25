@@ -8,6 +8,8 @@ import {
   previewOrCommitDriverObservations,
   type ObservationBatchInputRow,
 } from "@/services/driver-management-service";
+import { ensureDriverUpdatePolicySchema } from "@/services/driver-policy-service";
+import { VERIFIED_AUTO_CONNECTORS } from "@/lib/driver-update-policy";
 
 const DRIVER_SYNC_SETTING_KEY = "driver_auto_sync_config";
 
@@ -190,8 +192,22 @@ async function fetchWithTimeout(url: string, timeoutMs = 15000): Promise<Respons
 
 async function syncFrankfurterUsdIdr(
   actorUserId: string,
+  allowedAutoCodes: Set<string>,
   ipAddress?: string | null
 ): Promise<ProviderSyncResult> {
+  if (!allowedAutoCodes.has("USD_IDR_RATE")) {
+    return {
+      provider: "frankfurter_fx",
+      label: "ECB / Frankfurter FX (USD/IDR)",
+      status: "succeeded",
+      seriesSynced: 0,
+      insertedRows: 0,
+      revisedRows: 0,
+      skippedRows: 0,
+      failedRows: 0,
+      message: "Dilewati: USD_IDR_RATE saat ini disetel ke mode MANUAL oleh admin.",
+    };
+  }
   try {
     const res = await fetchWithTimeout(
       "https://api.frankfurter.dev/v1/2021-01-01..?base=USD&symbols=IDR",
@@ -236,6 +252,7 @@ async function syncFrankfurterUsdIdr(
     const resCommit = await previewOrCommitDriverObservations({
       mode: "commit",
       conflictPolicy: "revise",
+      origin: "auto_sync",
       sourceName: "Auto-Sync: ECB / Frankfurter FX",
       filename: "frankfurter_usdidr.json",
       rows,
@@ -271,6 +288,7 @@ async function syncFrankfurterUsdIdr(
 
 async function syncWorldBankIndonesiaMacro(
   actorUserId: string,
+  allowedAutoCodes: Set<string>,
   ipAddress?: string | null
 ): Promise<ProviderSyncResult> {
   const indicators = [
@@ -279,7 +297,21 @@ async function syncWorldBankIndonesiaMacro(
     { code: "ID_MONEY_SUPPLY_M2", wbId: "FM.LBL.BMNY.ZG", unit: "%" },
     { code: "ID_INTERNET_PENETRATION", wbId: "IT.NET.USER.ZS", unit: "%" },
     { code: "ID_DEMOGRAPHIC_AGE_60PLUS", wbId: "SP.POP.65UP.TO.ZS", unit: "%" },
-  ];
+  ].filter((ind) => allowedAutoCodes.has(ind.code));
+
+  if (indicators.length === 0) {
+    return {
+      provider: "worldbank_macro",
+      label: "World Bank Open Data (5 Seri Makro IDN)",
+      status: "succeeded",
+      seriesSynced: 0,
+      insertedRows: 0,
+      revisedRows: 0,
+      skippedRows: 0,
+      failedRows: 0,
+      message: "Dilewati: seluruh seri World Bank Makro IDN saat ini disetel ke mode MANUAL.",
+    };
+  }
 
   try {
     const rows: ObservationBatchInputRow[] = [];
@@ -321,6 +353,7 @@ async function syncWorldBankIndonesiaMacro(
     const resCommit = await previewOrCommitDriverObservations({
       mode: "commit",
       conflictPolicy: "revise",
+      origin: "auto_sync",
       sourceName: "Auto-Sync: World Bank Open Data (IDN)",
       filename: "worldbank_idn_macro.json",
       rows,
@@ -356,8 +389,23 @@ async function syncWorldBankIndonesiaMacro(
 
 async function syncWorldBankPinkSheetCommodities(
   actorUserId: string,
+  allowedAutoCodes: Set<string>,
   ipAddress?: string | null
 ): Promise<ProviderSyncResult> {
+  const activeCols = PINK_SHEET_COLUMN_MAP.filter((c) => allowedAutoCodes.has(c.driverCode));
+  if (activeCols.length === 0) {
+    return {
+      provider: "worldbank_commodities",
+      label: "World Bank Pink Sheet (15 Komoditas Global)",
+      status: "succeeded",
+      seriesSynced: 0,
+      insertedRows: 0,
+      revisedRows: 0,
+      skippedRows: 0,
+      failedRows: 0,
+      message: "Dilewati: seluruh seri World Bank Pink Sheet saat ini disetel ke mode MANUAL.",
+    };
+  }
   try {
     const res = await fetchWithTimeout(WORLD_BANK_PINK_SHEET_URL, 25000);
     const buf = await res.arrayBuffer();
@@ -378,7 +426,7 @@ async function syncWorldBankPinkSheetCommodities(
       if (year < 2021 || month < 1 || month > 12) continue;
 
       const obsDate = `${m[1]}-${m[2]}-01`;
-      for (const col of PINK_SHEET_COLUMN_MAP) {
+      for (const col of activeCols) {
         const rawVal = (r[col.colIndex] ?? "").trim();
         if (!rawVal || rawVal === "…" || rawVal === "..." || rawVal === "..") continue;
         const num = Number(rawVal);
@@ -414,6 +462,7 @@ async function syncWorldBankPinkSheetCommodities(
       const commitRes = await previewOrCommitDriverObservations({
         mode: "commit",
         conflictPolicy: "revise",
+        origin: "auto_sync",
         sourceName: "Auto-Sync: World Bank Pink Sheet",
         filename: "CMO-Historical-Data-Monthly.xlsx",
         rows: chunk,
@@ -457,16 +506,61 @@ export async function runDriverAutoSync(params: {
   actorUserId: string;
   ipAddress?: string | null;
 }) {
+  await ensureDriverUpdatePolicySchema();
+  const autoRowsRes = await env.DB.prepare(
+    `SELECT driver_code AS driverCode FROM driver_definitions WHERE update_policy = 'AUTO' AND COALESCE(is_archived, 0) = 0`
+  ).all<{ driverCode: string }>();
+  const allowedAutoCodes = new Set(
+    (autoRowsRes.results ?? []).map((r) => r.driverCode.toUpperCase())
+  );
+
   const results: ProviderSyncResult[] = [];
+  const syncTimestamp = new Date().toISOString();
 
   if (params.provider === "all" || params.provider === "frankfurter_fx") {
-    results.push(await syncFrankfurterUsdIdr(params.actorUserId, params.ipAddress));
+    results.push(await syncFrankfurterUsdIdr(params.actorUserId, allowedAutoCodes, params.ipAddress));
   }
   if (params.provider === "all" || params.provider === "worldbank_macro") {
-    results.push(await syncWorldBankIndonesiaMacro(params.actorUserId, params.ipAddress));
+    results.push(await syncWorldBankIndonesiaMacro(params.actorUserId, allowedAutoCodes, params.ipAddress));
   }
   if (params.provider === "all" || params.provider === "worldbank_commodities") {
-    results.push(await syncWorldBankPinkSheetCommodities(params.actorUserId, params.ipAddress));
+    results.push(await syncWorldBankPinkSheetCommodities(params.actorUserId, allowedAutoCodes, params.ipAddress));
+  }
+
+  // Record per-driver connection status, last sync timestamp & any error (keeping last valid observation intact!)
+  for (const res of results) {
+    const connector = VERIFIED_AUTO_CONNECTORS[res.provider];
+    if (!connector) continue;
+    const codes = Object.keys(connector.verifiedDrivers).filter((c) => allowedAutoCodes.has(c));
+    for (const code of codes) {
+      await env.DB.prepare(
+        `UPDATE driver_definitions
+         SET last_sync_at = ?,
+             last_sync_status = ?,
+             last_sync_error = ?,
+             connection_status = CASE
+               WHEN update_policy != 'AUTO' THEN connection_status
+               WHEN ? = 'failed' THEN 'error'
+               ELSE 'connected'
+             END,
+             data_status = CASE
+               WHEN ? = 'succeeded' THEN 'actual'
+               ELSE data_status
+             END,
+             updated_at = ?
+         WHERE driver_code = ?`
+      )
+        .bind(
+          syncTimestamp,
+          res.status,
+          res.status === "failed" ? res.message : null,
+          res.status,
+          res.status,
+          syncTimestamp,
+          code
+        )
+        .run();
+    }
   }
 
   const totalInserted = results.reduce((s, r) => s + r.insertedRows, 0);

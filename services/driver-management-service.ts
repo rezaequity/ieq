@@ -1,5 +1,7 @@
 import { env } from "cloudflare:workers";
+import { shouldProtectExistingManualObservation } from "@/lib/driver-update-policy";
 import { writeAuditLog } from "@/services/admin-service";
+import { ensureDriverUpdatePolicySchema } from "@/services/driver-policy-service";
 
 function newId(prefix: string): string {
   return `${prefix}_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
@@ -182,7 +184,7 @@ export interface ObservationPreviewRow {
   unit: string;
   existingValue: number | null;
   nextRevisionNo: number;
-  action: "insert" | "revise" | "skip_duplicate" | "skip_conflict" | "error";
+  action: "insert" | "revise" | "skip_duplicate" | "skip_conflict" | "skip_protected_manual" | "error";
   errors: string[];
   note: string;
 }
@@ -192,16 +194,21 @@ export async function previewOrCommitDriverObservations(params: {
   conflictPolicy: "skip" | "revise";
   sourceName: string;
   filename?: string | null;
+  origin?: "auto_sync" | "manual";
   rows: ObservationBatchInputRow[];
   actorUserId: string;
   ipAddress?: string | null;
 }) {
+  await ensureDriverUpdatePolicySchema();
+  const incomingOrigin = params.origin ?? "manual";
+  const targetEntryOrigin = incomingOrigin === "auto_sync" ? "auto_sync" : "manual_verified";
+
   const [driversRes, existingObsRes] = await Promise.all([
     env.DB.prepare(
-      `SELECT driver_code AS driverCode, unit, COALESCE(is_archived, 0) AS isArchivedInt FROM driver_definitions`
-    ).all<{ driverCode: string; unit: string; isArchivedInt: number }>(),
+      `SELECT driver_code AS driverCode, unit, COALESCE(is_archived, 0) AS isArchivedInt, COALESCE(update_policy, 'MANUAL') AS updatePolicy FROM driver_definitions`
+    ).all<{ driverCode: string; unit: string; isArchivedInt: number; updatePolicy: string }>(),
     env.DB.prepare(
-      `SELECT driver_code AS driverCode, observation_date AS observationDate, value, unit, COALESCE(revision_no, 1) AS revisionNo
+      `SELECT driver_code AS driverCode, observation_date AS observationDate, value, unit, COALESCE(revision_no, 1) AS revisionNo, COALESCE(entry_origin, 'manual_verified') AS entryOrigin, source_name AS sourceName
        FROM driver_observations`
     ).all<{
       driverCode: string;
@@ -209,6 +216,8 @@ export async function previewOrCommitDriverObservations(params: {
       value: number | null;
       unit: string;
       revisionNo: number;
+      entryOrigin: string;
+      sourceName: string | null;
     }>(),
   ]);
 
@@ -217,13 +226,15 @@ export async function previewOrCommitDriverObservations(params: {
   );
   const existingMap = new Map<
     string,
-    { value: number | null; unit: string; revisionNo: number }
+    { value: number | null; unit: string; revisionNo: number; entryOrigin: string; sourceName: string | null }
   >();
   for (const o of existingObsRes.results ?? []) {
     existingMap.set(`${o.driverCode.toUpperCase()}::${o.observationDate}`, {
       value: o.value,
       unit: o.unit,
       revisionNo: Number(o.revisionNo ?? 1),
+      entryOrigin: o.entryOrigin,
+      sourceName: o.sourceName,
     });
   }
 
@@ -315,8 +326,8 @@ export async function previewOrCommitDriverObservations(params: {
             `INSERT INTO driver_observations (
                driver_code, observation_date, value, unit, data_type,
                collected_at, publication_date, revision_no, revision_reason,
-               source_name, edited_by, import_batch_id
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`
+               source_name, edited_by, import_batch_id, entry_origin
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)`
           ).bind(
             code,
             obsDate,
@@ -328,7 +339,8 @@ export async function previewOrCommitDriverObservations(params: {
             row.revisionReason?.trim() || "Initial verified entry",
             effectiveSource,
             params.actorUserId,
-            batchId
+            batchId,
+            targetEntryOrigin
           ),
           env.DB.prepare(
             `INSERT INTO driver_observation_revisions (
@@ -366,6 +378,27 @@ export async function previewOrCommitDriverObservations(params: {
         action: "skip_duplicate",
         errors: [],
         note: "Duplikat identik — dilewati otomatis",
+      });
+    } else if (
+      shouldProtectExistingManualObservation({
+        incomingOrigin,
+        existingEntryOrigin: existing.entryOrigin,
+        existingSourceName: existing.sourceName,
+      })
+    ) {
+      skippedRows++;
+      previewRows.push({
+        rowNumber: row.rowNumber,
+        driverCode: code,
+        observationDate: obsDate,
+        publicationDate: pubDate,
+        value: row.value,
+        unit: canonicalUnit,
+        existingValue: existing.value,
+        nextRevisionNo: existing.revisionNo,
+        action: "skip_protected_manual",
+        errors: [],
+        note: `Dilindungi: data manual terverifikasi (${existing.value ?? "NULL"}) tidak ditimpa oleh Auto-Sync.`,
       });
     } else if (params.conflictPolicy === "skip") {
       skippedRows++;
@@ -413,7 +446,8 @@ export async function previewOrCommitDriverObservations(params: {
                  revision_reason = ?,
                  source_name = ?,
                  edited_by = ?,
-                 import_batch_id = ?
+                 import_batch_id = ?,
+                 entry_origin = ?
              WHERE driver_code = ? AND observation_date = ?`
           ).bind(
             row.value,
@@ -426,6 +460,7 @@ export async function previewOrCommitDriverObservations(params: {
             effectiveSource,
             params.actorUserId,
             batchId,
+            targetEntryOrigin,
             code,
             obsDate
           ),
@@ -461,6 +496,32 @@ export async function previewOrCommitDriverObservations(params: {
     const CHUNK_SIZE = 50;
     for (let i = 0; i < statementsToExecute.length; i += CHUNK_SIZE) {
       await env.DB.batch(statementsToExecute.slice(i, i + CHUNK_SIZE));
+    }
+
+    // If manual observations were committed for UNAVAILABLE drivers, automatically activate them as MANUAL with actual data
+    if (incomingOrigin === "manual") {
+      const touchedManualCodes = new Set(
+        previewRows
+          .filter((r) => (r.action === "insert" || r.action === "revise") && r.value !== null)
+          .map((r) => r.driverCode)
+      );
+      for (const code of touchedManualCodes) {
+        await env.DB.prepare(
+          `UPDATE driver_definitions
+           SET data_status = 'actual',
+               update_policy = CASE WHEN update_policy = 'UNAVAILABLE' THEN 'MANUAL' ELSE update_policy END,
+               connection_status = CASE WHEN update_policy = 'UNAVAILABLE' THEN 'manual_only' ELSE connection_status END,
+               policy_reason = CASE
+                 WHEN update_policy = 'UNAVAILABLE'
+                   THEN 'Diaktifkan ke MANUAL setelah observasi aktual berreferensi sumber diinput secara manual.'
+                 ELSE policy_reason
+               END,
+               updated_at = ?
+           WHERE driver_code = ?`
+        )
+          .bind(now, code)
+          .run();
+      }
     }
 
     const errorRowsSummary = previewRows
