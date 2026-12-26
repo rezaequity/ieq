@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { GlobalSearch } from "@/components/search/GlobalSearch";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { UiModeSwitcher, useUiMode } from "@/components/layout/UiModeProvider";
 import { cn } from "@/lib/utils";
 
@@ -249,11 +250,8 @@ export function AppSidebarShell({ children }: { children: React.ReactNode }) {
               title="IEQ Intelligence — Command Center"
               className={cn("flex min-w-0 items-center gap-2.5", isMini && "justify-center")}
             >
-              <span
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] font-display text-[11px] font-extrabold tracking-tight text-white shadow-xs"
-                style={{ background: "linear-gradient(135deg, #2563EB 0%, #4F46E5 100%)" }}
-              >
-                IEQ
+              <span className="inline-flex shrink-0 rounded-[8px] shadow-xs">
+                <BrandLogo size={32} />
               </span>
               {!isMini && (
                 <span className="min-w-0 leading-tight">
@@ -545,11 +543,8 @@ export function AppSidebarShell({ children }: { children: React.ReactNode }) {
               <Menu className="h-4.5 w-4.5" />
             </button>
             <Link href="/" className="flex shrink-0 items-center gap-2">
-              <span
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-display text-[10px] font-extrabold text-white"
-                style={{ background: "linear-gradient(135deg, #2563EB 0%, #4F46E5 100%)" }}
-              >
-                IEQ
+              <span className="inline-flex shrink-0 rounded-[7px] shadow-2xs">
+                <BrandLogo size={28} />
               </span>
               <span className={cn("font-display text-[13.5px] font-extrabold tracking-tight text-[#0B1221]", isTerminal && "md:hidden")}>
                 <span className="sm:hidden">IEQ</span>

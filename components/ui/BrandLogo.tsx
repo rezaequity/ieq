@@ -9,18 +9,32 @@ export function BrandLogo({ size = 28 }: { size?: number }) {
       aria-hidden="true"
       className="shrink-0"
     >
-      <rect width="32" height="32" rx="7" fill="url(#ieq-grad)" />
-      <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="6.25" stroke="white" strokeOpacity="0.16" strokeWidth="1.5" />
-      {/* 3 ascending structured equity pillars */}
-      <rect x="6.5" y="17.5" width="4.2" height="8" rx="1.2" fill="#93C5FD" />
-      <rect x="13.9" y="12.5" width="4.2" height="13" rx="1.2" fill="#E0F2FE" />
-      <rect x="21.3" y="7" width="4.2" height="18.5" rx="1.2" fill="#FFFFFF" />
-      {/* Precision analytical baseline */}
-      <path d="M6.5 14.5L15.8 9.8L23.4 5.8" stroke="#60A5FA" strokeWidth="1.4" strokeLinecap="round" strokeOpacity="0.85" />
+      <rect width="32" height="32" rx="8" fill="url(#ieq-brand-grad)" />
+      <rect
+        x="0.6"
+        y="0.6"
+        width="30.8"
+        height="30.8"
+        rx="7.4"
+        stroke="#FFFFFF"
+        strokeOpacity="0.2"
+        strokeWidth="1.2"
+      />
+      {/* 3 ascending structured equity pillars (Opsi 1 — Cobalt-Indigo) */}
+      <rect x="6.5" y="17.5" width="4.4" height="8" rx="1.4" fill="#BFDBFE" />
+      <rect x="13.8" y="12.5" width="4.4" height="13" rx="1.4" fill="#E0E7FF" />
+      <rect x="21.1" y="6.8" width="4.4" height="18.7" rx="1.4" fill="#FFFFFF" />
       <defs>
-        <linearGradient id="ieq-grad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="ieq-brand-grad"
+          x1="0"
+          y1="0"
+          x2="32"
+          y2="32"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop stopColor="#2563EB" />
-          <stop offset="1" stopColor="#1D3E68" />
+          <stop offset="1" stopColor="#4F46E5" />
         </linearGradient>
       </defs>
     </svg>
