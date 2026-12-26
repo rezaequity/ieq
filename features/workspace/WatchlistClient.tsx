@@ -17,6 +17,10 @@ interface WatchlistItemDto {
   companyName: string | null;
   sectorCode: string | null;
   sectorName: string | null;
+  latestFairValue?: number | null;
+  latestFairValueMethod?: string | null;
+  latestFairValueCurrency?: string | null;
+  latestFairValueAt?: string | null;
 }
 
 interface WatchlistDto {
@@ -268,7 +272,8 @@ export function WatchlistClient({
                   <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase text-[#64748B]">
                     <th className="px-3 py-2.5">Emiten</th>
                     <th className="px-3 py-2.5">Conviction</th>
-                    <th className="px-3 py-2.5 text-right">Target Price (IDR)</th>
+                    <th className="px-3 py-2.5 text-right">Target Price</th>
+                    <th className="px-3 py-2.5 text-right">Saved Fair Value</th>
                     <th className="px-3 py-2.5">Catatan</th>
                     <th className="px-3 py-2.5 text-right">Aksi</th>
                   </tr>
@@ -276,7 +281,7 @@ export function WatchlistClient({
                 <tbody className="divide-y divide-[#F1F5F9]">
                   {activeList.items.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-[#64748B]">
+                      <td colSpan={6} className="px-4 py-8 text-center text-[#64748B]">
                         Watchlist ini masih kosong. Tambahkan emiten IDX di form atas.
                       </td>
                     </tr>
@@ -308,6 +313,22 @@ export function WatchlistClient({
                         </td>
                         <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#17202D]">
                           {it.targetPriceIdr ? `Rp ${it.targetPriceIdr.toLocaleString("en-US")}` : "—"}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono tabular-nums">
+                          {it.latestFairValue !== null && it.latestFairValue !== undefined ? (
+                            <div>
+                              <span className="font-semibold text-[#23856D]">
+                                {it.latestFairValueCurrency ?? "IDR"}{" "}
+                                {Math.round(it.latestFairValue).toLocaleString("en-US")}
+                              </span>
+                              <div className="text-[10px] font-sans text-[#64748B]">
+                                {it.latestFairValueMethod?.replace("_", "/")} ·{" "}
+                                {it.latestFairValueAt ? it.latestFairValueAt.slice(0, 10) : ""}
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="text-[#94A3B8]">Belum ada model</span>
+                          )}
                         </td>
                         <td className="px-3 py-2.5 max-w-[220px] truncate text-[#64748B]">
                           {it.note ?? "—"}

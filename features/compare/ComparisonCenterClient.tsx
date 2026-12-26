@@ -312,7 +312,7 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
                 ))}
               </div>
               <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFC] p-0.5">
-                {(["IDR", "USD", "reported"] as const).map((c) => (
+                {(["reported", "USD", "IDR"] as const).map((c) => (
                   <button
                     key={c}
                     type="button"
@@ -324,7 +324,7 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
                       currency === c ? "bg-[#3973B9] text-white" : "text-[#64748B] hover:text-[#172B4D]"
                     }`}
                   >
-                    {c === "reported" ? "Reported" : c}
+                    {c === "reported" ? "Original" : c}
                   </button>
                 ))}
               </div>
@@ -417,6 +417,43 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
               <span>{w}</span>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Multi-Currency FX Metadata Bar */}
+      {dimension === "company" && comparison.meta.fxMeta && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#CBD5E1] bg-[#F8FAFC] px-4 py-2 text-[11px] text-[#475569]">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-[#172B4D]">
+              Mata Uang Tampilan:{" "}
+              {comparison.meta.fxMeta.displayCurrency === "reported"
+                ? "Original (Sesuai Laporan)"
+                : comparison.meta.fxMeta.displayCurrency}
+            </span>
+            <span>· Rasio tak berdimensi (ROE, Margin, P/E, P/B, DER) tetap tidak berubah.</span>
+            {comparison.meta.fxMeta.latestRateDate ? (
+              <span className="rounded border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#065F46]">
+                Kurs FX tersedia per {comparison.meta.fxMeta.latestRateDate}
+              </span>
+            ) : (
+              <span className="rounded border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-[10px] font-semibold text-[#92400E]">
+                fx_rates belum terisi (jalankan Auto-Sync FX di /drivers)
+              </span>
+            )}
+            {comparison.meta.fxMeta.ratesUsed.map((rt) => (
+              <span
+                key={rt.pair}
+                className="rounded border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#1E40AF]"
+              >
+                {rt.pair}: {rt.rate.toLocaleString("en-US", { maximumFractionDigits: 4 })} ({rt.rateDate ?? "—"})
+              </span>
+            ))}
+          </div>
+          {comparison.meta.fxMeta.missingPairs.length > 0 && (
+            <span className="rounded border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 font-semibold text-[#92400E]">
+              Kurs belum tersedia: {comparison.meta.fxMeta.missingPairs.join(", ")} (jalankan Auto-Sync FX)
+            </span>
+          )}
         </div>
       )}
 

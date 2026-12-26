@@ -8,6 +8,8 @@ import {
   researchNotes,
   savedComparisons,
   supportTickets,
+  valuationModels,
+  valuationOutputs,
   watchlistItems,
   watchlists,
 } from "@/database/schema";
@@ -30,10 +32,11 @@ export async function listUserWatchlists(userId: string) {
 
   if (lists.length === 0) return [];
 
-  const [allItems, snaps] = await Promise.all([
+  const [allItems, snaps, userVals] = await Promise.all([
     db.select().from(watchlistItems).orderBy(desc(watchlistItems.addedAt)),
     db
       .select({
+        companyId: companyLatestSnapshots.companyId,
         primaryTicker: companyLatestSnapshots.primaryTicker,
         officialName: companyLatestSnapshots.officialName,
         sectorCode: companyLatestSnapshots.sectorCode,
@@ -42,9 +45,40 @@ export async function listUserWatchlists(userId: string) {
         classificationStatus: companyLatestSnapshots.classificationStatus,
       })
       .from(companyLatestSnapshots),
+    db
+      .select({
+        companyId: valuationModels.companyId,
+        methodCode: valuationModels.methodCode,
+        currencyCode: valuationModels.currencyCode,
+        baseFairValuePerShare: valuationOutputs.baseFairValuePerShare,
+        computedAt: valuationOutputs.computedAt,
+      })
+      .from(valuationModels)
+      .innerJoin(valuationOutputs, eq(valuationOutputs.modelId, valuationModels.id))
+      .where(and(eq(valuationModels.userId, userId), eq(valuationModels.isActive, 1)))
+      .orderBy(desc(valuationOutputs.computedAt)),
   ]);
 
-  const snapByTicker = new Map(snaps.map((s) => [s.primaryTicker, s]));
+  const snapByTicker = new Map(snaps.map((s) => [s.primaryTicker.toUpperCase(), s]));
+  const latestValByCompanyId = new Map<
+    string,
+    {
+      baseFairValuePerShare: number | null;
+      methodCode: string;
+      currencyCode: string;
+      computedAt: string;
+    }
+  >();
+  for (const v of userVals) {
+    if (!latestValByCompanyId.has(v.companyId)) {
+      latestValByCompanyId.set(v.companyId, {
+        baseFairValuePerShare: v.baseFairValuePerShare,
+        methodCode: v.methodCode,
+        currencyCode: v.currencyCode,
+        computedAt: v.computedAt,
+      });
+    }
+  }
   const listIds = new Set(lists.map((l) => l.id));
 
   return lists.map((wl) => ({
@@ -53,6 +87,7 @@ export async function listUserWatchlists(userId: string) {
       .filter((it) => listIds.has(it.watchlistId) && it.watchlistId === wl.id)
       .map((it) => {
         const meta = it.entityType === "company" ? snapByTicker.get(it.entityId.toUpperCase()) : undefined;
+        const latestVal = meta ? latestValByCompanyId.get(meta.companyId) : undefined;
         return {
           ...it,
           companyName: meta?.officialName ?? null,
@@ -60,6 +95,10 @@ export async function listUserWatchlists(userId: string) {
           sectorName: meta?.sectorName ?? null,
           accountingArchetype: meta?.accountingArchetype ?? null,
           classificationStatus: meta?.classificationStatus ?? null,
+          latestFairValue: latestVal?.baseFairValuePerShare ?? null,
+          latestFairValueMethod: latestVal?.methodCode ?? null,
+          latestFairValueCurrency: latestVal?.currencyCode ?? null,
+          latestFairValueAt: latestVal?.computedAt ?? null,
         };
       }),
   }));

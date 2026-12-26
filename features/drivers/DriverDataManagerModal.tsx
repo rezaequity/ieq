@@ -20,6 +20,7 @@ import {
 import {
   buildDriverObservationsCsvTemplate,
   buildImportErrorReportCsv,
+  buildPriorityMacroDriversCsvTemplate,
   parseDriverObservationsFile,
 } from "@/lib/driver-import-parser";
 import type {
@@ -929,19 +930,34 @@ export function DriverDataManagerModal({
                       e.target.value = "";
                     }}
                   />
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      downloadCsvFile(
-                        "driver_observations_template.csv",
-                        buildDriverObservationsCsvTemplate()
-                      );
-                    }}
-                    className="mt-3 inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#172B4D] hover:bg-[#EBF2FA]"
-                  >
-                    <Download className="h-3 w-3 text-[#3973B9]" /> Unduh Template CSV
-                  </button>
+                  <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        downloadCsvFile(
+                          "driver_observations_template.csv",
+                          buildDriverObservationsCsvTemplate()
+                        );
+                      }}
+                      className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#172B4D] hover:bg-[#EBF2FA]"
+                    >
+                      <Download className="h-3 w-3 text-[#3973B9]" /> Template Umum CSV
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        downloadCsvFile(
+                          "ieq_priority_8_macro_drivers_template.csv",
+                          buildPriorityMacroDriversCsvTemplate()
+                        );
+                      }}
+                      className="inline-flex items-center gap-1 rounded border border-[#23856D]/50 bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#166534] hover:bg-[#D1FAE5]"
+                    >
+                      <Download className="h-3 w-3 text-[#23856D]" /> Template 8 Driver Prioritas
+                    </button>
+                  </div>
                 </div>
 
                 {/* Recent Batch History */}

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const companyQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
+  exchange: z.enum(["IDX", "NSE", "BSE", "NASDAQ", "NYSE", "SET", "MYX"]).optional(),
   sector: z.string().trim().regex(/^\d{2}$/).optional(),
   industryGroup: z.string().trim().regex(/^\d{4}$/).optional(),
   industry: z.string().trim().regex(/^\d{6}$/).optional(),

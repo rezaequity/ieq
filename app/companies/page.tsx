@@ -52,6 +52,7 @@ export default async function CompaniesPage({
           status: query.status,
           confidence: query.confidence,
           specialCase: query.specialCase,
+          hasFinancials: query.hasFinancials,
         }}
       />
     </div>

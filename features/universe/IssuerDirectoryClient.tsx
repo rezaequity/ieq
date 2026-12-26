@@ -42,6 +42,13 @@ interface DirectoryMeta {
   limit: number;
   total: number;
   totalPages: number;
+  coverage?: {
+    totalUniverse: number;
+    mappedCount: number;
+    withFinancialsCount: number;
+    mainBoardCount: number;
+    pendingCount: number;
+  };
 }
 
 export function IssuerDirectoryClient({
@@ -60,17 +67,20 @@ export function IssuerDirectoryClient({
     status?: string;
     confidence?: string;
     specialCase?: string;
+    hasFinancials?: string;
   };
 }) {
   const [rows, setRows] = useState<CompanySnapshotRow[]>(initialRows);
   const [meta, setMeta] = useState<DirectoryMeta>(initialMeta);
   const [q, setQ] = useState("");
+  const [exchange, setExchange] = useState("");
   const [sector, setSector] = useState(initialFilters.sector ?? "");
   const [board, setBoard] = useState(initialFilters.board ?? "");
   const [mappedOnly, setMappedOnly] = useState(initialFilters.mappedOnly ?? "");
   const [status, setStatus] = useState(initialFilters.status ?? "");
   const [confidence, setConfidence] = useState(initialFilters.confidence ?? "");
   const [specialCase, setSpecialCase] = useState(initialFilters.specialCase ?? "");
+  const [hasFinancials, setHasFinancials] = useState(initialFilters.hasFinancials ?? "");
   const [sort, setSort] = useState<"ticker" | "name" | "sector" | "status" | "completeness">("completeness");
   const [order, setOrder] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(initialMeta.page);
@@ -83,12 +93,14 @@ export function IssuerDirectoryClient({
       try {
         const params = new URLSearchParams();
         if (q.trim()) params.set("q", q.trim());
+        if (exchange) params.set("exchange", exchange);
         if (sector) params.set("sector", sector);
         if (board) params.set("board", board);
         if (mappedOnly) params.set("mappedOnly", mappedOnly);
         if (status) params.set("status", status);
         if (confidence) params.set("confidence", confidence);
         if (specialCase) params.set("specialCase", specialCase);
+        if (hasFinancials) params.set("hasFinancials", hasFinancials);
         params.set("sort", sort);
         params.set("order", order);
         params.set("page", String(page));
@@ -116,7 +128,7 @@ export function IssuerDirectoryClient({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [q, sector, board, mappedOnly, status, confidence, specialCase, sort, order, page]);
+  }, [q, exchange, sector, board, mappedOnly, status, confidence, specialCase, hasFinancials, sort, order, page]);
 
   const handleSort = (col: typeof sort) => {
     if (sort === col) {
@@ -200,44 +212,67 @@ export function IssuerDirectoryClient({
         <button
           type="button"
           onClick={() => {
+            setHasFinancials(hasFinancials === "true" ? "" : "true");
+            setBoard("");
+            setMappedOnly("");
+            setStatus("");
+            setSpecialCase("");
+            setSort("completeness");
+            setOrder("desc");
+            setPage(1);
+          }}
+          className={`rounded-full px-3 py-1 font-semibold transition-colors ${
+            hasFinancials === "true"
+              ? "bg-[#23856D] text-white"
+              : "border border-[#23856D]/40 bg-[#ECFDF5] text-[#166534] hover:bg-[#D1FAE5]"
+          }`}
+        >
+          Emiten Ber-LK Lengkap ({meta.coverage?.withFinancialsCount ?? 0})
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setHasFinancials("");
             setBoard("");
             setMappedOnly("true");
             setStatus("");
             setSpecialCase("");
-            setSort("ticker");
-            setOrder("asc");
+            setSort("completeness");
+            setOrder("desc");
             setPage(1);
           }}
           className={`rounded-full px-3 py-1 font-medium transition-colors ${
-            mappedOnly === "true" && !board && !specialCase
+            mappedOnly === "true" && !board && !specialCase && !hasFinancials
               ? "bg-[#172B4D] text-white"
               : "border border-[#E2E8F0] bg-[#F8FAFC] text-[#294765] hover:border-[#3973B9]"
           }`}
         >
-          Core GICS Terpetakan (343)
+          GICS Terpetakan ({meta.coverage?.mappedCount ?? 0})
         </button>
         <button
           type="button"
           onClick={() => {
+            setHasFinancials("");
             setBoard("Main");
             setMappedOnly("");
             setStatus("");
             setSpecialCase("");
-            setSort("ticker");
-            setOrder("asc");
+            setSort("completeness");
+            setOrder("desc");
             setPage(1);
           }}
           className={`rounded-full px-3 py-1 font-medium transition-colors ${
-            board === "Main" && !mappedOnly
+            board === "Main" && !mappedOnly && !hasFinancials
               ? "bg-[#172B4D] text-white"
               : "border border-[#E2E8F0] bg-[#F8FAFC] text-[#294765] hover:border-[#3973B9]"
           }`}
         >
-          Papan Utama / Main (255)
+          Papan Utama / Main ({meta.coverage?.mainBoardCount ?? 0})
         </button>
         <button
           type="button"
           onClick={() => {
+            setHasFinancials("");
             setBoard("");
             setMappedOnly("");
             setStatus("");
@@ -257,28 +292,36 @@ export function IssuerDirectoryClient({
         <button
           type="button"
           onClick={() => {
+            setHasFinancials("");
             setBoard("");
             setMappedOnly("");
             setStatus("");
             setConfidence("");
             setSpecialCase("");
             setSector("");
+            setExchange("");
             setSort("completeness");
             setOrder("desc");
             setPage(1);
           }}
           className={`rounded-full px-3 py-1 font-medium transition-colors ${
-            !board && !mappedOnly && !specialCase && !status && !sector
+            !board && !mappedOnly && !specialCase && !status && !sector && !hasFinancials && !exchange
               ? "bg-[#172B4D] text-white"
               : "border border-[#E2E8F0] bg-[#F8FAFC] text-[#294765] hover:border-[#3973B9]"
           }`}
         >
-          Semua 945 IDX (Peer-Ready)
+          Semua Universe ({meta.coverage?.totalUniverse ?? meta.total})
         </button>
+        <Link
+          href="/financial-database"
+          className="ml-auto text-[11px] font-semibold text-[#3973B9] hover:underline"
+        >
+          + Unggah LK Emiten →
+        </Link>
       </div>
 
       {/* Filters */}
-      <div className="grid grid-cols-1 gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:grid-cols-2 lg:grid-cols-7">
+      <div className="grid grid-cols-1 gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:grid-cols-2 lg:grid-cols-8">
         <div className="relative lg:col-span-2">
           <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#64748B]" />
           <input
@@ -288,10 +331,29 @@ export function IssuerDirectoryClient({
               setQ(e.target.value);
               setPage(1);
             }}
-            placeholder="Filter ticker, nama emiten, atau sub-industri (945 IDX)..."
+            placeholder="Filter ticker, nama emiten, atau sub-industri..."
             className="h-8 w-full rounded border border-[#CBD5E1] bg-white pl-8 pr-3 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
           />
         </div>
+
+        <select
+          aria-label="Filter by Exchange"
+          value={exchange}
+          onChange={(e) => {
+            setExchange(e.target.value);
+            setPage(1);
+          }}
+          className="h-8 rounded border border-[#CBD5E1] bg-white px-2 text-[12px] text-[#17202D]"
+        >
+          <option value="">All Exchanges (7)</option>
+          <option value="IDX">IDX (Indonesia · IDR)</option>
+          <option value="NSE">NSE (India · INR)</option>
+          <option value="BSE">BSE (India · INR · 30 Dual)</option>
+          <option value="NASDAQ">NASDAQ (US · USD)</option>
+          <option value="NYSE">NYSE (US · USD)</option>
+          <option value="SET">SET (Thailand · THB)</option>
+          <option value="MYX">MYX (Malaysia · MYR)</option>
+        </select>
 
         <select
           aria-label="Filter by Listing Board"

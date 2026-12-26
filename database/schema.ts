@@ -241,6 +241,7 @@ export const companyLatestSnapshots = sqliteTable("company_latest_snapshots", {
   pbX: real("pb_x"),
   evEbitdaX: real("ev_ebitda_x"),
   fcfYieldPct: real("fcf_yield_pct"),
+  dividendYieldPct: real("dividend_yield_pct"),
   hasFinancials: integer("has_financials").notNull().default(0),
   hasSegments: integer("has_segments").notNull().default(0),
   hasOperatingKpis: integer("has_operating_kpis").notNull().default(0),
@@ -584,10 +585,15 @@ export const marketCapitalization = sqliteTable("market_capitalization", {
   companyId: text("company_id").notNull(),
   asOfDate: text("as_of_date").notNull(),
   closePriceIdr: real("close_price_idr"),
+  closePrice: real("close_price"),
   sharesOutstanding: real("shares_outstanding"),
   marketCapIdrBn: real("market_cap_idr_bn").notNull(),
+  marketCap: real("market_cap"),
+  currencyCode: text("currency_code").notNull().default("IDR"),
+  dataSourceName: text("data_source_name"),
   avgDailyTurnover30dIdrBn: real("avg_daily_turnover_30d_idr_bn"),
   sourceId: text("source_id"),
+  createdAt: text("created_at"),
 });
 
 export const companyResearch = sqliteTable("company_research", {

@@ -82,6 +82,7 @@ export function StockPickerClient({
   const [lens, setLens] = useState<RankingLens>(initialPreview.result.lens);
   const [sectorFilter, setSectorFilter] = useState("");
   const [excludePending, setExcludePending] = useState(false);
+  const [onlyWithFinancials, setOnlyWithFinancials] = useState(false);
   const [minCompleteness, setMinCompleteness] = useState(60);
   const [simulationMode, setSimulationMode] = useState(initialPreview.isSyntheticSimulation);
   const [showWeights, setShowWeights] = useState(false);
@@ -152,6 +153,7 @@ export function StockPickerClient({
     nextLens?: RankingLens;
     nextSector?: string;
     nextExcludePending?: boolean;
+    nextOnlyWithFinancials?: boolean;
     nextMinComp?: number;
     nextSim?: boolean;
     nextWeights?: Record<string, number>;
@@ -160,6 +162,7 @@ export function StockPickerClient({
     const lCode = overrides?.nextLens ?? lens;
     const sec = overrides?.nextSector ?? sectorFilter;
     const exPend = overrides?.nextExcludePending ?? excludePending;
+    const onlyFin = overrides?.nextOnlyWithFinancials ?? onlyWithFinancials;
     const minComp = overrides?.nextMinComp ?? minCompleteness;
     const sim = overrides?.nextSim ?? simulationMode;
     const wMap = overrides?.nextWeights ?? weights;
@@ -181,6 +184,7 @@ export function StockPickerClient({
           filters: {
             ...(sec ? { sectorCodes: [sec] } : {}),
             excludePending: exPend,
+            onlyWithFinancials: onlyFin,
           },
         }),
       });
@@ -441,6 +445,22 @@ export function StockPickerClient({
           <div className="flex flex-wrap items-center gap-2 text-[12px]">
             {!simulationMode && (
               <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !onlyWithFinancials;
+                    setOnlyWithFinancials(next);
+                    void executePreview({ nextOnlyWithFinancials: next });
+                  }}
+                  className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
+                    onlyWithFinancials
+                      ? "bg-[#23856D] text-white"
+                      : "border border-[#23856D]/40 bg-[#ECFDF5] text-[#166534] hover:bg-[#D1FAE5]"
+                  }`}
+                >
+                  Emiten Ber-LK Lengkap ({preview.coverageSummary?.withFinancialsCount ?? 0} /{" "}
+                  {preview.coverageSummary?.totalUniverse ?? r.cohortCount})
+                </button>
                 <GicsTreePicker
                   maxDepth="sub_industry"
                   placeholder="Semua Sektor (11)"

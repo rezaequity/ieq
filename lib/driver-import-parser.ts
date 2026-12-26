@@ -198,6 +198,105 @@ export async function parseDriverObservationsFile(
   throw new Error("Format tidak didukung. Gunakan file .csv atau .xlsx.");
 }
 
+export interface PriorityMacroTemplateSpec {
+  variableCode: string;
+  driverLabel: string;
+  unit: string;
+  frequency: string;
+  officialSource: string;
+  notes: string;
+}
+
+export const PRIORITY_MACRO_DRIVER_TEMPLATES: PriorityMacroTemplateSpec[] = [
+  {
+    variableCode: "ID_BANK_COFOF",
+    driverLabel: "Indonesia Banking Industry Cost of Funds (CoF)",
+    unit: "%",
+    frequency: "monthly",
+    officialSource: "OJK SPI / Bank Indonesia Suku Bunga Simpanan",
+    notes: "Masukkan rata-rata tertimbang biaya dana / suku bunga deposito bulanan (%)",
+  },
+  {
+    variableCode: "ID_BANK_LDR",
+    driverLabel: "Indonesia Banking Industry Loan-to-Deposit Ratio (LDR)",
+    unit: "%",
+    frequency: "monthly",
+    officialSource: "OJK Statistik Perbankan Indonesia (SPI)",
+    notes: "Rasio kredit terhadap DPK perbankan nasional (%)",
+  },
+  {
+    variableCode: "ID_BANK_NPL_RATIO",
+    driverLabel: "Indonesia Banking Industry Gross NPL Ratio",
+    unit: "%",
+    frequency: "monthly",
+    officialSource: "OJK Statistik Perbankan Indonesia (SPI)",
+    notes: "Non-Performing Loan Gross industri perbankan (%)",
+  },
+  {
+    variableCode: "ID_BANK_CREDIT_GROWTH",
+    driverLabel: "Indonesia Banking Industry Loan Growth (YoY)",
+    unit: "%",
+    frequency: "monthly",
+    officialSource: "OJK / Bank Indonesia",
+    notes: "Pertumbuhan kredit perbankan YoY (%)",
+  },
+  {
+    variableCode: "ID_SBN_10Y_YIELD",
+    driverLabel: "Indonesia 10-Year Government Bond (SBN) Yield",
+    unit: "%",
+    frequency: "daily",
+    officialSource: "PHEI / DJPPR Kemenkeu",
+    notes: "Yield obligasi pemerintah RI tenor 10 tahun (%)",
+  },
+  {
+    variableCode: "ID_CPI_INFLATION",
+    driverLabel: "Indonesia Headline CPI Inflation (YoY)",
+    unit: "%",
+    frequency: "monthly",
+    officialSource: "Badan Pusat Statistik (BPS)",
+    notes: "Inflasi Indeks Harga Konsumen (IHK) YoY (%)",
+  },
+  {
+    variableCode: "ID_CONSUMER_CONFIDENCE",
+    driverLabel: "Indonesia Consumer Confidence Index (IKK)",
+    unit: "index",
+    frequency: "monthly",
+    officialSource: "Bank Indonesia",
+    notes: "Indeks Keyakinan Konsumen BI (>100 = zona optimis)",
+  },
+  {
+    variableCode: "ID_REAL_RETAIL_SALES_GROWTH",
+    driverLabel: "Indonesia Real Retail Sales Growth (IPR YoY)",
+    unit: "%",
+    frequency: "monthly",
+    officialSource: "Bank Indonesia — Survei Penjualan Eceran (IPR)",
+    notes: "Pertumbuhan Indeks Penjualan Riil YoY (%)",
+  },
+];
+
+export function buildPriorityMacroDriversCsvTemplate(): string {
+  const lines = [
+    "# Template Terstruktur 8 Driver Makroekonomi Prioritas — IEQ Intelligence",
+    "# Petunjuk: Isi kolom observation_date (YYYY-MM-DD) dan value dengan angka aktual resmi (jangan gunakan angka estimasi/dummy).",
+    "# Hapus baris yang belum memiliki data aktual sebelum mengunggah ke /drivers -> Kelola Data -> Import CSV/Excel.",
+    "variable_code,driver_name,observation_date,publication_date,value,unit,frequency,source,revision_reason",
+    ...PRIORITY_MACRO_DRIVER_TEMPLATES.map((t) =>
+      [
+        t.variableCode,
+        `"${t.driverLabel}"`,
+        "YYYY-MM-DD",
+        "",
+        "",
+        t.unit,
+        t.frequency,
+        `"${t.officialSource}"`,
+        `"${t.notes}"`,
+      ].join(",")
+    ),
+  ];
+  return `${lines.join("\n")}\n`;
+}
+
 export function buildDriverObservationsCsvTemplate(): string {
   const lines = [
     "# Template Import Observasi Economic Drivers — Indonesia Equity Intelligence",

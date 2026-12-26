@@ -16,6 +16,7 @@ import {
   Upload,
 } from "lucide-react";
 import { FinancialUploadWizard } from "@/features/company/FinancialUploadWizard";
+import { EodMarketPricesPanel } from "@/features/database/EodMarketPricesPanel";
 import { GicsTreePicker } from "@/components/ui/GicsTreePicker";
 import type { DictionaryAccountRow } from "@/lib/financial-workstation-types";
 
@@ -53,6 +54,7 @@ export interface CentralDatabaseOverviewData {
 
 type DbTab =
   | "statements"
+  | "market_prices"
   | "registry"
   | "dictionary"
   | "periods"
@@ -64,6 +66,7 @@ type DbTab =
 const TABS: Array<{ id: DbTab; label: string }> = [
   { id: "registry", label: "Company Registry" },
   { id: "statements", label: "Financial Statements" },
+  { id: "market_prices", label: "EOD Market Prices" },
   { id: "dictionary", label: "Account Dictionary" },
   { id: "periods", label: "Financial Periods" },
   { id: "imports", label: "Import History" },
@@ -227,6 +230,11 @@ export function CentralDatabaseHub({
                 Buka GICS Database Management →
               </Link>
             </div>
+          )}
+
+          {/* TAB: EOD MARKET PRICES */}
+          {activeTab === "market_prices" && (
+            <EodMarketPricesPanel canEdit={canEdit} onCommitted={() => void reload()} />
           )}
 
           {/* TAB: FINANCIAL STATEMENTS COVERAGE */}

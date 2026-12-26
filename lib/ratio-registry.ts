@@ -1390,6 +1390,59 @@ export const RATIO_REGISTRY: RatioDefinition[] = [
       };
     },
   },
+  {
+    code: "DIVIDEND_YIELD",
+    labelId: "Imbal Hasil Dividen (Dividend Yield)",
+    labelEn: "Dividend Yield",
+    descriptionId: "Total dividen kas tahunan / TTM dibagi kapitalisasi pasar.",
+    sectionGroup: "market_valuation",
+    legacyGroup: "valuation",
+    calcBasis: "stock_flow",
+    sourceStatements: ["MARKET", "CF"],
+    formulaId: "|Dividen Kas Dibayar (TTM / Tahunan)| ÷ Kapitalisasi Pasar × 100%",
+    formulaEn: "|Cash Dividends Paid (TTM / Annual)| / Market Capitalization × 100%",
+    valueFormat: "percent",
+    archetypeScope: "all",
+    evaluate: (ctx): RatioEvalOutcome => {
+      const mcap = resolveAlignedMarketCap(ctx);
+      const resolveDiv = (s: Record<string, number | null | undefined>): number | null => {
+        const raw = s.DIVIDENDS_PAID ?? s.CASH_DIVIDENDS_PAID ?? s.DIVIDEND_PAID ?? null;
+        return isFiniteNum(raw) ? Math.abs(raw) : null;
+      };
+      const flow = resolveAnnualizedFlowComponent(ctx, resolveDiv);
+      if (mcap.marketCapInReportingCurrency === null) {
+        return {
+          value: null,
+          status: mcap.status ?? "unavailable_missing_input",
+          balanceBasis: "na",
+          appliedFlowBasis: flow.appliedFlowBasis,
+          annualizationFactor: flow.annualizationFactor,
+          inputs: { DIVIDENDS_PAID: flow.val, MARKET_CAP: null },
+          reason: mcap.reason,
+        };
+      }
+      if (flow.status) {
+        return {
+          value: null,
+          status: flow.status,
+          balanceBasis: "na",
+          appliedFlowBasis: flow.appliedFlowBasis,
+          annualizationFactor: flow.annualizationFactor,
+          inputs: { DIVIDENDS_PAID: null, MARKET_CAP: mcap.marketCapInReportingCurrency },
+          reason: flow.note,
+        };
+      }
+      const calc = safeDiv(flow.val, mcap.marketCapInReportingCurrency, 100);
+      return {
+        ...calc,
+        balanceBasis: "na",
+        appliedFlowBasis: flow.appliedFlowBasis,
+        annualizationFactor: flow.annualizationFactor,
+        inputs: { DIVIDENDS_PAID: flow.val, MARKET_CAP: mcap.marketCapInReportingCurrency },
+        reason: calc.reason ?? flow.note,
+      };
+    },
+  },
 
   // === 6. RASIO KHUSUS PERBANKAN (IS × BS BANK) ===
   {

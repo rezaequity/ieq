@@ -19,6 +19,8 @@ export async function GET(request: Request) {
       country: sp.get("country") ?? undefined,
       exchange: sp.get("exchange") ?? undefined,
       status: (sp.get("status") as GicsCompanyListQuery["status"]) ?? "all",
+      classificationStatus:
+        (sp.get("classificationStatus") as GicsCompanyListQuery["classificationStatus"]) ?? "all",
       logo: (sp.get("logo") as GicsCompanyListQuery["logo"]) ?? "all",
       sort: (sp.get("sort") as GicsCompanyListQuery["sort"]) ?? "ticker",
       dir: sp.get("dir") === "desc" ? "desc" : "asc",

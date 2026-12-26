@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Database, Lock } from "lucide-react";
+import { ArrowRight, Database } from "lucide-react";
 import {
   ArchetypeBadge,
   ClassificationStatusBadge,
@@ -22,6 +22,7 @@ import type {
   FinancialRatioCell,
 } from "@/services/company-intelligence-service";
 import { ValuationWorkbench } from "@/features/company/ValuationWorkbench";
+import { InlineCompanyThesisPanel } from "@/features/company/InlineCompanyThesisPanel";
 import { FinancialsWorkstation } from "@/features/company/FinancialsWorkstation";
 import type { CompanyFinancialWorkstationPayload } from "@/lib/financial-workstation-types";
 import {
@@ -148,6 +149,7 @@ export interface CompanyWorkstationProps {
   researchData: CompanyResearchWorkspacePayload;
   financialWorkstation: CompanyFinancialWorkstationPayload;
   canEdit?: boolean;
+  isAuthenticated?: boolean;
 }
 
 function formatRatioValue(value: number | null, valueFormat: string): string {
@@ -170,6 +172,7 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
     researchData,
     financialWorkstation,
     canEdit = false,
+    isAuthenticated = false,
   } = props;
 
   const [activeTab, setActiveTab] = useState<TabId>("overview");
@@ -751,27 +754,10 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
             )}
           </section>
 
-          <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
-            <div className="flex items-center gap-2 text-[#172B4D]">
-              <Lock className="h-4 w-4 text-[#3973B9]" />
-              <h2 className="text-[14px] font-semibold">
-                Private Investment Thesis &amp; Versioned Research Notes
-              </h2>
-            </div>
-            <p className="mt-2 text-[12px] leading-relaxed text-[#64748B]">
-              Personal investment theses, invalidation triggers, and timestamped research notes are
-              strictly isolated per authenticated user (`WHERE user_id = session.userId`) and are
-              never exposed on unauthenticated public endpoints.
-            </p>
-            <div className="mt-4">
-              <Link
-                href="/auth/sign-in"
-                className="inline-block rounded bg-[#172B4D] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#294765]"
-              >
-                Sign In to Access Research Notes
-              </Link>
-            </div>
-          </section>
+          <InlineCompanyThesisPanel
+            ticker={company.primaryTicker}
+            isAuthenticated={isAuthenticated}
+          />
         </div>
       )}
 

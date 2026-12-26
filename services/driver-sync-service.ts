@@ -3,6 +3,10 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/database";
 import { platformSettings } from "@/database/schema";
 import { parseXlsxMatrix } from "@/lib/gics-import-parser";
+import {
+  parseWorldBankPinkSheetMatrix,
+  WORLD_BANK_COMMODITY_SPECS,
+} from "@/lib/pink-sheet-parser";
 import { writeAuditLog } from "@/services/admin-service";
 import {
   previewOrCommitDriverObservations,
@@ -20,7 +24,7 @@ export type DriverSyncProviderId =
   | "worldbank_commodities";
 
 export interface DriverAutoSyncConfig {
-  schedule: "manual" | "daily" | "weekly" | "monthly";
+  schedule: "manual" | "daily" | "weekly" | "monthly" | "annual";
   enabled: boolean;
   lastRunAt: string | null;
   lastRunStatus: "never" | "succeeded" | "partial" | "failed";
@@ -87,31 +91,37 @@ export const OFFICIAL_AUTO_SYNC_CATALOG = [
   },
 ] as const;
 
-const WORLD_BANK_PINK_SHEET_URL =
-  "https://thedocs.worldbank.org/en/doc/5d903e848db1d1b83e0ec8f744e55570-0350012021/related/CMO-Historical-Data-Monthly.xlsx";
+const WORLD_BANK_COMMODITY_PORTAL_URL =
+  "https://www.worldbank.org/en/research/commodity-markets";
 
-const PINK_SHEET_COLUMN_MAP: Array<{
-  colIndex: number;
-  driverCode: string;
-  unit: string;
-  multiplier: number;
-}> = [
-  { colIndex: 2, driverCode: "BRENT_CRUDE_USD", unit: "USD/bbl", multiplier: 1 },
-  { colIndex: 4, driverCode: "WTI_CRUDE_USD", unit: "USD/bbl", multiplier: 1 },
-  { colIndex: 5, driverCode: "NEWCASTLE_COAL_USD", unit: "USD/tonne", multiplier: 1 },
-  { colIndex: 9, driverCode: "REGIONAL_GAS_JKM_USD", unit: "USD/MMBtu", multiplier: 1 },
-  { colIndex: 11, driverCode: "COCOA_PRICE_USD", unit: "USD/tonne", multiplier: 1000 },
-  { colIndex: 13, driverCode: "COFFEE_PRICE_USD", unit: "USD/tonne", multiplier: 1000 },
-  { colIndex: 22, driverCode: "CPO_BENCHMARK_MYR", unit: "USD/tonne", multiplier: 1 },
-  { colIndex: 26, driverCode: "SOYBEAN_MEAL_USD", unit: "USD/tonne", multiplier: 1 },
-  { colIndex: 30, driverCode: "GLOBAL_CORN_USD", unit: "USD/tonne", multiplier: 1 },
-  { colIndex: 37, driverCode: "GLOBAL_WHEAT_USD", unit: "USD/tonne", multiplier: 1 },
-  { colIndex: 47, driverCode: "GLOBAL_SUGAR_USD", unit: "USc/lb", multiplier: 45.359237 },
-  { colIndex: 64, driverCode: "LME_COPPER_USD", unit: "USD/tonne", multiplier: 1 },
-  { colIndex: 66, driverCode: "LME_TIN_USD", unit: "USD/tonne", multiplier: 1 },
-  { colIndex: 67, driverCode: "LME_NICKEL_USD", unit: "USD/tonne", multiplier: 1 },
-  { colIndex: 69, driverCode: "LBMA_GOLD_USD", unit: "USD/oz", multiplier: 1 },
+const WORLD_BANK_PINK_SHEET_FALLBACK_URLS = [
+  "https://thedocs.worldbank.org/en/doc/18675f1d1639c7a34d463f59263ba0a2-0050012025/related/CMO-Historical-Data-Monthly.xlsx",
+  "https://thedocs.worldbank.org/en/doc/5d903e848db1d1b83e0ec8f744e55570-0350012021/related/CMO-Historical-Data-Monthly.xlsx",
 ];
+
+async function discoverOfficialPinkSheetUrl(): Promise<string[]> {
+  const candidates: string[] = [];
+  try {
+    const portalRes = await fetchWithTimeout(WORLD_BANK_COMMODITY_PORTAL_URL, 10000);
+    const html = await portalRes.text();
+    const matches = html.match(
+      /https:\/\/thedocs\.worldbank\.org\/en\/doc\/[^"'\s<>]+CMO-Historical-Data-Monthly\.xlsx/gi
+    );
+    if (matches) {
+      for (const m of matches) {
+        if (!candidates.includes(m)) candidates.push(m);
+      }
+    }
+  } catch {
+    // Fallback cleanly to known official document URLs
+  }
+  for (const fb of WORLD_BANK_PINK_SHEET_FALLBACK_URLS) {
+    if (!candidates.includes(fb)) candidates.push(fb);
+  }
+  return candidates;
+}
+
+export const MULTI_CURRENCY_FX_SYMBOLS = ["IDR", "INR", "THB", "MYR", "SGD", "EUR"] as const;
 
 export async function getDriverAutoSyncConfig(): Promise<DriverAutoSyncConfig> {
   try {
@@ -136,7 +146,7 @@ export async function getDriverAutoSyncConfig(): Promise<DriverAutoSyncConfig> {
 }
 
 export async function saveDriverAutoSyncConfig(
-  input: { schedule: "manual" | "daily" | "weekly" | "monthly"; enabled: boolean },
+  input: { schedule: "manual" | "daily" | "weekly" | "monthly" | "annual"; enabled: boolean },
   actorUserId: string,
   ipAddress?: string | null
 ): Promise<DriverAutoSyncConfig> {
@@ -190,6 +200,52 @@ async function fetchWithTimeout(url: string, timeoutMs = 15000): Promise<Respons
   }
 }
 
+async function upsertFxRateQuote(
+  baseCurrency: string,
+  quoteCurrency: string,
+  rateDate: string,
+  rateValue: number
+): Promise<void> {
+  await env.DB.prepare(
+    `INSERT INTO fx_rates (base_currency, quote_currency, rate_date, rate_type, rate_value)
+     VALUES (?, ?, ?, 'spot_close', ?)
+     ON CONFLICT(base_currency, quote_currency, rate_date, rate_type) DO UPDATE SET
+       rate_value = excluded.rate_value`
+  )
+    .bind(baseCurrency, quoteCurrency, rateDate, Number(rateValue.toFixed(6)))
+    .run();
+}
+
+/**
+ * Syncs verified multi-currency USD FX quotes (IDR, INR, THB, MYR, SGD, EUR) into `fx_rates`
+ * using the official ECB / Frankfurter FX API so /compare and EOD valuations stay current.
+ */
+export async function syncMultiCurrencyFxRates(): Promise<{
+  latestDate: string | null;
+  pairsUpserted: number;
+  quotes: Record<string, number>;
+}> {
+  const symbolsParam = MULTI_CURRENCY_FX_SYMBOLS.join(",");
+  const res = await fetchWithTimeout(
+    `https://api.frankfurter.dev/v1/latest?base=USD&symbols=${symbolsParam}`,
+    15000
+  );
+  const json = (await res.json()) as { date?: string; rates?: Record<string, number> };
+  const rateDate = json.date ?? null;
+  const rates = json.rates ?? {};
+  if (!rateDate || Object.keys(rates).length === 0) {
+    throw new Error("Frankfurter FX API tidak mengembalikan kurs terbaru.");
+  }
+
+  let count = 0;
+  for (const [quoteCcy, val] of Object.entries(rates)) {
+    if (typeof val !== "number" || !Number.isFinite(val) || val <= 0) continue;
+    await upsertFxRateQuote("USD", quoteCcy.toUpperCase(), rateDate, val);
+    count++;
+  }
+  return { latestDate: rateDate, pairsUpserted: count, quotes: rates };
+}
+
 async function syncFrankfurterUsdIdr(
   actorUserId: string,
   allowedAutoCodes: Set<string>,
@@ -198,7 +254,7 @@ async function syncFrankfurterUsdIdr(
   if (!allowedAutoCodes.has("USD_IDR_RATE")) {
     return {
       provider: "frankfurter_fx",
-      label: "ECB / Frankfurter FX (USD/IDR)",
+      label: "ECB / Frankfurter FX (USD/IDR + Multi-Currency)",
       status: "succeeded",
       seriesSynced: 0,
       insertedRows: 0,
@@ -209,11 +265,12 @@ async function syncFrankfurterUsdIdr(
     };
   }
   try {
+    const symbolsParam = MULTI_CURRENCY_FX_SYMBOLS.join(",");
     const res = await fetchWithTimeout(
-      "https://api.frankfurter.dev/v1/2021-01-01..?base=USD&symbols=IDR",
+      `https://api.frankfurter.dev/v1/2021-01-01..?base=USD&symbols=${symbolsParam}`,
       15000
     );
-    const json = (await res.json()) as { rates?: Record<string, { IDR?: number }> };
+    const json = (await res.json()) as { rates?: Record<string, Record<string, number>> };
     const rates = json.rates ?? {};
     const allDates = Object.keys(rates).sort();
     if (allDates.length === 0) {
@@ -249,6 +306,20 @@ async function syncFrankfurterUsdIdr(
       });
     }
 
+    // Also persist latest + recent month-end multi-currency USD quotes into `fx_rates` for /compare & EOD
+    let fxUpserted = 0;
+    const fxDates = Array.from(new Set([...Array.from(monthEndDates.values()).slice(-6), allDates[allDates.length - 1]])).sort();
+    for (const d of fxDates) {
+      const dayRates = rates[d] ?? {};
+      for (const ccy of MULTI_CURRENCY_FX_SYMBOLS) {
+        const v = dayRates[ccy];
+        if (typeof v === "number" && Number.isFinite(v) && v > 0) {
+          await upsertFxRateQuote("USD", ccy, d, v);
+          fxUpserted++;
+        }
+      }
+    }
+
     const resCommit = await previewOrCommitDriverObservations({
       mode: "commit",
       conflictPolicy: "revise",
@@ -262,19 +333,19 @@ async function syncFrankfurterUsdIdr(
 
     return {
       provider: "frankfurter_fx",
-      label: "ECB / Frankfurter FX (USD/IDR)",
+      label: "ECB / Frankfurter FX (USD/IDR + Multi-Currency)",
       status: "succeeded",
       seriesSynced: 1,
       insertedRows: resCommit.summary.insertedRows,
       revisedRows: resCommit.summary.revisedRows,
       skippedRows: resCommit.summary.skippedRows,
       failedRows: resCommit.summary.failedRows,
-      message: `USD/IDR tersinkron (${rows.length} titik hingga ${sortedSelected[sortedSelected.length - 1]}).`,
+      message: `USD/IDR tersinkron (${rows.length} titik hingga ${sortedSelected[sortedSelected.length - 1]}; ${fxUpserted} kurs multi-mata uang diperbarui di fx_rates).`,
     };
   } catch (err) {
     return {
       provider: "frankfurter_fx",
-      label: "ECB / Frankfurter FX (USD/IDR)",
+      label: "ECB / Frankfurter FX (USD/IDR + Multi-Currency)",
       status: "failed",
       seriesSynced: 0,
       insertedRows: 0,
@@ -392,8 +463,10 @@ async function syncWorldBankPinkSheetCommodities(
   allowedAutoCodes: Set<string>,
   ipAddress?: string | null
 ): Promise<ProviderSyncResult> {
-  const activeCols = PINK_SHEET_COLUMN_MAP.filter((c) => allowedAutoCodes.has(c.driverCode));
-  if (activeCols.length === 0) {
+  const activeSpecs = WORLD_BANK_COMMODITY_SPECS.filter((s) =>
+    allowedAutoCodes.has(s.driverCode)
+  );
+  if (activeSpecs.length === 0) {
     return {
       provider: "worldbank_commodities",
       label: "World Bank Pink Sheet (15 Komoditas Global)",
@@ -407,48 +480,54 @@ async function syncWorldBankPinkSheetCommodities(
     };
   }
   try {
-    const res = await fetchWithTimeout(WORLD_BANK_PINK_SHEET_URL, 25000);
-    const buf = await res.arrayBuffer();
-    // Sheet 2 is 'Monthly Prices'
-    const matrix = await parseXlsxMatrix(buf, 2);
+    const candidateUrls = await discoverOfficialPinkSheetUrl();
+    let buf: ArrayBuffer | null = null;
+    let lastFetchErr: string | null = null;
 
-    // Filter rows matching YYYY'M'MM >= 2021M01 (5+ years of monthly commodities -> ~720-900 rows, well within D1 limits!)
+    for (const url of candidateUrls) {
+      try {
+        const res = await fetchWithTimeout(url, 25000);
+        buf = await res.arrayBuffer();
+        if (buf.byteLength > 5000) break;
+      } catch (e) {
+        lastFetchErr = e instanceof Error ? e.message : String(e);
+      }
+    }
+
+    if (!buf) {
+      throw new Error(
+        `Tidak dapat mengunduh World Bank Pink Sheet XLSX (${lastFetchErr ?? "network unavailable"}).`
+      );
+    }
+
+    // Sheet 2 is 'Monthly Prices'; dynamic header matching handles reordered or added columns safely
+    const matrix = await parseXlsxMatrix(buf, 2);
+    const parsed = parseWorldBankPinkSheetMatrix(matrix, { minYear: 2021 });
+
     const rows: ObservationBatchInputRow[] = [];
     const syncedCodes = new Set<string>();
     let rowNum = 1;
 
-    for (const r of matrix) {
-      const periodRaw = (r[0] ?? "").trim();
-      const m = periodRaw.match(/^(\d{4})M(\d{2})$/);
-      if (!m) continue;
-      const year = Number(m[1]);
-      const month = Number(m[2]);
-      if (year < 2021 || month < 1 || month > 12) continue;
-
-      const obsDate = `${m[1]}-${m[2]}-01`;
-      for (const col of activeCols) {
-        const rawVal = (r[col.colIndex] ?? "").trim();
-        if (!rawVal || rawVal === "…" || rawVal === "..." || rawVal === "..") continue;
-        const num = Number(rawVal);
-        if (!Number.isFinite(num)) continue;
-        const converted = Number((num * col.multiplier).toFixed(2));
-        rows.push({
-          rowNumber: rowNum++,
-          driverCode: col.driverCode,
-          observationDate: obsDate,
-          publicationDate: obsDate,
-          value: converted,
-          unit: col.unit,
-          sourceName: "World Bank Commodity Pink Sheet",
-          revisionReason: "Auto-Sync World Bank Pink Sheet Monthly",
-          dataType: "reported",
-        });
-        syncedCodes.add(col.driverCode);
-      }
+    for (const obs of parsed.observations) {
+      if (!allowedAutoCodes.has(obs.driverCode)) continue;
+      rows.push({
+        rowNumber: rowNum++,
+        driverCode: obs.driverCode,
+        observationDate: obs.observationDate,
+        publicationDate: obs.observationDate,
+        value: obs.value,
+        unit: obs.unit,
+        sourceName: "World Bank Commodity Pink Sheet",
+        revisionReason: "Auto-Sync World Bank Pink Sheet Monthly (Dynamic Header Match)",
+        dataType: "reported",
+      });
+      syncedCodes.add(obs.driverCode);
     }
 
     if (rows.length === 0) {
-      throw new Error("World Bank Pink Sheet menghasilkan 0 baris komoditas valid.");
+      throw new Error(
+        `World Bank Pink Sheet menghasilkan 0 baris valid (header terdeteksi: ${parsed.matchedColumns.length}/15, hilang: ${parsed.missingDrivers.join(", ") || "tidak ada"}).`
+      );
     }
 
     // Commit in clean batches of 500 rows to respect Zod/D1 batch bounds
@@ -475,6 +554,11 @@ async function syncWorldBankPinkSheetCommodities(
       failedRows += commitRes.summary.failedRows;
     }
 
+    const missingNote =
+      parsed.missingDrivers.length > 0
+        ? ` · Header tidak ditemukan: ${parsed.missingDrivers.join(", ")}`
+        : "";
+
     return {
       provider: "worldbank_commodities",
       label: "World Bank Pink Sheet (15 Komoditas Global)",
@@ -484,7 +568,7 @@ async function syncWorldBankPinkSheetCommodities(
       revisedRows,
       skippedRows,
       failedRows,
-      message: `${syncedCodes.size} seri komoditas tersinkron (+${insertedRows} baru, ~${revisedRows} revisi, ${skippedRows} identik).`,
+      message: `${syncedCodes.size}/15 seri komoditas tersinkron via dynamic header matching hingga ${parsed.latestObservationDate ?? "—"} (+${insertedRows} baru, ~${revisedRows} revisi, ${skippedRows} identik${missingNote}).`,
     };
   } catch (err) {
     return {

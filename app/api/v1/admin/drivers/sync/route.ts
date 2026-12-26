@@ -15,7 +15,7 @@ const syncPostSchema = z.object({
 });
 
 const syncPutSchema = z.object({
-  schedule: z.enum(["manual", "daily", "weekly", "monthly"]),
+  schedule: z.enum(["manual", "daily", "weekly", "monthly", "annual"]),
   enabled: z.boolean(),
 });
 

@@ -83,6 +83,22 @@ async function ensureDerivedPeriodsSchema(): Promise<void> {
     await env.DB.prepare(
       `CREATE INDEX IF NOT EXISTS idx_fdp_company ON financial_derived_periods(company_id)`
     ).run();
+    const snapColsRes = await env.DB.prepare(`PRAGMA table_info(company_latest_snapshots)`).all<{ name: string }>();
+    const snapCols = new Set((snapColsRes.results ?? []).map((r) => r.name));
+    if (!snapCols.has("dividend_yield_pct")) {
+      await env.DB.prepare(`ALTER TABLE company_latest_snapshots ADD COLUMN dividend_yield_pct REAL`).run();
+    }
+    const mcapColsRes = await env.DB.prepare(`PRAGMA table_info(market_capitalization)`).all<{ name: string }>();
+    const mcapCols = new Set((mcapColsRes.results ?? []).map((r) => r.name));
+    if (!mcapCols.has("close_price")) {
+      await env.DB.prepare(`ALTER TABLE market_capitalization ADD COLUMN close_price REAL`).run();
+    }
+    if (!mcapCols.has("market_cap")) {
+      await env.DB.prepare(`ALTER TABLE market_capitalization ADD COLUMN market_cap REAL`).run();
+    }
+    if (!mcapCols.has("currency_code")) {
+      await env.DB.prepare(`ALTER TABLE market_capitalization ADD COLUMN currency_code TEXT NOT NULL DEFAULT 'IDR'`).run();
+    }
     derivedSchemaReady = true;
   } catch (err) {
     console.warn("[financial-data-service] ensureDerivedPeriodsSchema warning:", err);
@@ -316,9 +332,11 @@ export async function getCompanyFinancialWorkstationData(
       env.DB.prepare(
         `SELECT
           as_of_date AS asOfDate,
-          close_price_idr AS closePriceIdr,
+          COALESCE(close_price, close_price_idr) AS closePriceIdr,
           shares_outstanding AS sharesOutstanding,
-          market_cap_idr_bn AS marketCapIdrBn
+          market_cap_idr_bn AS marketCapIdrBn,
+          market_cap AS marketCap,
+          COALESCE(currency_code, 'IDR') AS currencyCode
          FROM market_capitalization
          WHERE company_id = ?
          ORDER BY as_of_date DESC
@@ -330,6 +348,8 @@ export async function getCompanyFinancialWorkstationData(
           closePriceIdr: number | null;
           sharesOutstanding: number | null;
           marketCapIdrBn: number | null;
+          marketCap: number | null;
+          currencyCode: string;
         }>(),
     ]);
 
@@ -1231,9 +1251,11 @@ export async function recomputeCompanyFinancialRatios(companyId: string): Promis
     env.DB.prepare(
       `SELECT
         as_of_date AS asOfDate,
-        close_price_idr AS closePriceIdr,
+        COALESCE(close_price, close_price_idr) AS closePriceIdr,
         shares_outstanding AS sharesOutstanding,
-        market_cap_idr_bn AS marketCapIdrBn
+        market_cap_idr_bn AS marketCapIdrBn,
+        market_cap AS marketCap,
+        COALESCE(currency_code, 'IDR') AS currencyCode
        FROM market_capitalization
        WHERE company_id = ?
        ORDER BY as_of_date DESC
@@ -1245,6 +1267,8 @@ export async function recomputeCompanyFinancialRatios(companyId: string): Promis
         closePriceIdr: number | null;
         sharesOutstanding: number | null;
         marketCapIdrBn: number | null;
+        marketCap: number | null;
+        currencyCode: string;
       }>(),
     env.DB.prepare(
       `SELECT rate_value AS rateValue
@@ -1259,12 +1283,15 @@ export async function recomputeCompanyFinancialRatios(companyId: string): Promis
   const latestFx = fxRes.results?.[0]?.rateValue ?? null;
   const latestMcapRow = mcapRes.results?.[0] ?? null;
   const latestMarketData: MarketDataContext | null =
-    latestMcapRow && latestMcapRow.marketCapIdrBn !== null
+    latestMcapRow && (latestMcapRow.marketCap !== null || latestMcapRow.marketCapIdrBn !== null)
       ? {
-          marketCapBase: latestMcapRow.marketCapIdrBn * 1_000_000_000,
+          marketCapBase:
+            latestMcapRow.marketCap !== null
+              ? latestMcapRow.marketCap
+              : (latestMcapRow.marketCapIdrBn ?? 0) * 1_000_000_000,
           closePrice: latestMcapRow.closePriceIdr,
           sharesOutstanding: latestMcapRow.sharesOutstanding,
-          marketCurrencyCode: "IDR",
+          marketCurrencyCode: latestMcapRow.currencyCode || "IDR",
           asOfDate: latestMcapRow.asOfDate,
         }
       : null;
@@ -1597,6 +1624,7 @@ export async function recomputeCompanyFinancialRatios(companyId: string): Promis
            pb_x = ?,
            ev_ebitda_x = ?,
            fcf_yield_pct = ?,
+           dividend_yield_pct = ?,
            refreshed_at = ?,
            updated_at = ?
        WHERE company_id = ?`
@@ -1616,6 +1644,7 @@ export async function recomputeCompanyFinancialRatios(companyId: string): Promis
         findRatioVal("PB"),
         findRatioVal("EV_EBITDA"),
         findRatioVal("FCF_YIELD"),
+        findRatioVal("DIVIDEND_YIELD"),
         now,
         now,
         companyId

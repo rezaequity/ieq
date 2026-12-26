@@ -23,6 +23,11 @@ import {
   parseCsvMatrix,
 } from "@/lib/gics-import-parser";
 import {
+  evaluateGicsBatchReview,
+  type GicsBatchReviewDecision,
+  type GicsConfidenceLevel,
+} from "@/lib/gics-batch-review";
+import {
   detectLogoMagicType,
   extensionForLogoMime,
   extractRasterDimensions,
@@ -98,9 +103,17 @@ export interface GicsManagementSummary {
   totalIndustries: number;
   totalSubIndustries: number;
   classifiedCompanies: number;
+  verifiedCompanies: number;
+  provisionalCompanies: number;
   pendingCompanies: number;
   withLogoCount: number;
   missingLogoCount: number;
+  visualAssets: {
+    sectorsWithCover: number;
+    totalSectors: number;
+    industriesWithCover: number;
+    totalIndustries: number;
+  };
   lastUpdatedAt: string | null;
   syncConfig: GicsSyncConfig;
   countries: string[];
@@ -114,6 +127,7 @@ export interface GicsCompanyListQuery {
   country?: string;
   exchange?: string;
   status?: "all" | "active" | "inactive";
+  classificationStatus?: "all" | "verified" | "provisional" | "pending";
   logo?: "all" | "missing" | "present";
   sort?: "ticker" | "name" | "sector" | "industry" | "updatedAt" | "status";
   dir?: "asc" | "desc";
@@ -364,14 +378,16 @@ async function recordGicsUpdateRun(params: {
 }
 
 export async function getGicsManagementSummary(): Promise<GicsManagementSummary> {
-  const [countsRow, taxRow, countriesRes, exchangesRes, syncConfig] = await Promise.all([
+  const [countsRow, taxRow, assetRow, countriesRes, exchangesRes, syncConfig] = await Promise.all([
     env.DB.prepare(
       `SELECT
          COUNT(*) AS totalCompanies,
          SUM(CASE WHEN c.is_active = 1 THEN 1 ELSE 0 END) AS activeCompanies,
          SUM(CASE WHEN c.is_active = 0 THEN 1 ELSE 0 END) AS inactiveCompanies,
          SUM(CASE WHEN s.sub_industry_code IS NOT NULL THEN 1 ELSE 0 END) AS classifiedCompanies,
-         SUM(CASE WHEN s.sub_industry_code IS NULL THEN 1 ELSE 0 END) AS pendingCompanies,
+         SUM(CASE WHEN LOWER(COALESCE(s.classification_status, '')) = 'verified' THEN 1 ELSE 0 END) AS verifiedCompanies,
+         SUM(CASE WHEN LOWER(COALESCE(s.classification_status, '')) = 'provisional' THEN 1 ELSE 0 END) AS provisionalCompanies,
+         SUM(CASE WHEN s.sub_industry_code IS NULL OR LOWER(COALESCE(s.classification_status, 'pending')) = 'pending' THEN 1 ELSE 0 END) AS pendingCompanies,
          SUM(CASE WHEN c.logo_url IS NOT NULL AND TRIM(c.logo_url) != '' THEN 1 ELSE 0 END) AS withLogoCount,
          SUM(CASE WHEN c.logo_url IS NULL OR TRIM(c.logo_url) = '' THEN 1 ELSE 0 END) AS missingLogoCount,
          MAX(COALESCE(c.updated_at, s.updated_at, s.refreshed_at)) AS lastUpdatedAt
@@ -382,6 +398,8 @@ export async function getGicsManagementSummary(): Promise<GicsManagementSummary>
       activeCompanies: number;
       inactiveCompanies: number;
       classifiedCompanies: number;
+      verifiedCompanies: number;
+      provisionalCompanies: number;
       pendingCompanies: number;
       withLogoCount: number;
       missingLogoCount: number;
@@ -398,25 +416,47 @@ export async function getGicsManagementSummary(): Promise<GicsManagementSummary>
       totalSubIndustries: number;
     }>(),
     env.DB.prepare(
+      `SELECT
+         (SELECT COUNT(*) FROM sector_cover_photos) AS sectorsWithCover,
+         (SELECT COUNT(*) FROM industry_cover_photos) AS industriesWithCover`
+    )
+      .first<{ sectorsWithCover: number; industriesWithCover: number }>()
+      .catch(() => ({ sectorsWithCover: 0, industriesWithCover: 0 })),
+    env.DB.prepare(
       `SELECT DISTINCT country_name AS countryName FROM companies WHERE country_name IS NOT NULL ORDER BY country_name ASC`
     ).all<{ countryName: string }>(),
     env.DB.prepare(
-      `SELECT DISTINCT exchange_code AS exchangeCode FROM companies WHERE exchange_code IS NOT NULL ORDER BY exchange_code ASC`
+      `SELECT DISTINCT exchange_code AS exchangeCode FROM (
+         SELECT exchange_code FROM companies WHERE exchange_code IS NOT NULL
+         UNION
+         SELECT exchange_code FROM company_listings WHERE exchange_code IS NOT NULL
+       ) ORDER BY exchangeCode ASC`
     ).all<{ exchangeCode: string }>(),
     getGicsSyncConfig(),
   ]);
+
+  const totalSectors = Number(taxRow?.totalSectors ?? 11);
+  const totalIndustries = Number(taxRow?.totalIndustries ?? 74);
 
   return {
     totalCompanies: Number(countsRow?.totalCompanies ?? 0),
     activeCompanies: Number(countsRow?.activeCompanies ?? 0),
     inactiveCompanies: Number(countsRow?.inactiveCompanies ?? 0),
-    totalSectors: Number(taxRow?.totalSectors ?? 11),
-    totalIndustries: Number(taxRow?.totalIndustries ?? 74),
+    totalSectors,
+    totalIndustries,
     totalSubIndustries: Number(taxRow?.totalSubIndustries ?? 163),
     classifiedCompanies: Number(countsRow?.classifiedCompanies ?? 0),
+    verifiedCompanies: Number(countsRow?.verifiedCompanies ?? 0),
+    provisionalCompanies: Number(countsRow?.provisionalCompanies ?? 0),
     pendingCompanies: Number(countsRow?.pendingCompanies ?? 0),
     withLogoCount: Number(countsRow?.withLogoCount ?? 0),
     missingLogoCount: Number(countsRow?.missingLogoCount ?? 0),
+    visualAssets: {
+      sectorsWithCover: Number(assetRow?.sectorsWithCover ?? 0),
+      totalSectors,
+      industriesWithCover: Number(assetRow?.industriesWithCover ?? 0),
+      totalIndustries,
+    },
     lastUpdatedAt: countsRow?.lastUpdatedAt ?? null,
     syncConfig,
     countries: (countriesRes.results ?? []).map((r) => r.countryName),
@@ -456,13 +496,25 @@ export async function listGicsDatabaseCompanies(query: GicsCompanyListQuery) {
     bindings.push(query.country);
   }
   if (query.exchange && query.exchange !== "ALL") {
-    whereClauses.push(`c.exchange_code = ?`);
-    bindings.push(query.exchange);
+    whereClauses.push(
+      `(c.exchange_code = ? OR EXISTS (SELECT 1 FROM company_listings cl WHERE cl.company_id = c.id AND cl.exchange_code = ?))`
+    );
+    bindings.push(query.exchange, query.exchange);
   }
   if (query.status === "active") {
     whereClauses.push(`c.is_active = 1`);
   } else if (query.status === "inactive") {
     whereClauses.push(`c.is_active = 0`);
+  }
+  if (query.classificationStatus && query.classificationStatus !== "all") {
+    if (query.classificationStatus === "pending") {
+      whereClauses.push(
+        `(s.sub_industry_code IS NULL OR LOWER(COALESCE(s.classification_status, 'pending')) = 'pending')`
+      );
+    } else {
+      whereClauses.push(`LOWER(COALESCE(s.classification_status, 'pending')) = ?`);
+      bindings.push(query.classificationStatus);
+    }
   }
   if (query.logo === "missing") {
     whereClauses.push(`(c.logo_url IS NULL OR TRIM(c.logo_url) = '')`);
@@ -2539,4 +2591,160 @@ async function persistSyncConfigInternal(
   )
     .bind(GICS_SYNC_SETTING_KEY, JSON.stringify(config), actorUserId, now)
     .run();
+}
+
+export async function batchReviewGicsClassifications(params: {
+  companyIds: string[];
+  decision: GicsBatchReviewDecision;
+  confidenceLevel: GicsConfidenceLevel;
+  sourceReference: string;
+  reviewerNotes?: string | null;
+  actorUserId: string;
+  ipAddress?: string | null;
+}): Promise<{
+  updatedCount: number;
+  skippedCount: number;
+  updatedTickers: string[];
+  skipped: Array<{ companyId: string; primaryTicker: string; reason: string }>;
+}> {
+  const uniqueIds = Array.from(
+    new Set(params.companyIds.map((id) => id.trim()).filter(Boolean))
+  ).slice(0, 100);
+
+  if (uniqueIds.length === 0) {
+    throw new Error("Pilih minimal satu perusahaan untuk batch review.");
+  }
+
+  const placeholders = uniqueIds.map(() => "?").join(", ");
+  const rowsRes = await env.DB.prepare(
+    `SELECT
+       c.id AS companyId,
+       c.primary_ticker AS primaryTicker,
+       c.official_name AS officialName,
+       s.sub_industry_code AS subIndustryCode,
+       COALESCE(s.classification_status, 'pending') AS classificationStatus
+     FROM companies c
+     LEFT JOIN company_latest_snapshots s ON s.company_id = c.id
+     WHERE c.id IN (${placeholders})`
+  )
+    .bind(...uniqueIds)
+    .all<{
+      companyId: string;
+      primaryTicker: string;
+      officialName: string;
+      subIndustryCode: string | null;
+      classificationStatus: string;
+    }>();
+
+  const candidates = rowsRes.results ?? [];
+  const check = evaluateGicsBatchReview({
+    candidates,
+    decision: params.decision,
+    confidenceLevel: params.confidenceLevel,
+    sourceReference: params.sourceReference,
+  });
+
+  if (!check.ok || !check.evaluation) {
+    throw new Error(check.error ?? "Validasi batch review GICS gagal.");
+  }
+
+  const now = new Date().toISOString();
+  const cleanRef = params.sourceReference.trim();
+  const cleanNotes = params.reviewerNotes?.trim() || null;
+  const noteCombined = cleanNotes
+    ? `[Batch Review ${now.slice(0, 10)}] Ref: ${cleanRef} — ${cleanNotes}`
+    : `[Batch Review ${now.slice(0, 10)}] Ref: ${cleanRef}`;
+
+  const updatedTickers: string[] = [];
+
+  for (const item of check.evaluation.eligible) {
+    // Update current active company_classifications row if present
+    await env.DB.prepare(
+      `UPDATE company_classifications
+       SET classification_status = ?,
+           confidence_level = ?,
+           review_status = ?,
+           analyst_notes = CASE
+             WHEN analyst_notes IS NULL OR TRIM(analyst_notes) = '' THEN ?
+             ELSE analyst_notes || char(10) || ?
+           END,
+           updated_at = ?
+       WHERE company_id = ? AND is_current = 1`
+    )
+      .bind(
+        item.nextStatus,
+        item.nextConfidence,
+        item.nextStatus === "verified" ? "approved" : "provisional_reviewed",
+        noteCombined,
+        noteCombined,
+        now,
+        item.companyId
+      )
+      .run();
+
+    // Sync snapshot & company source label
+    await env.DB.prepare(
+      `UPDATE company_latest_snapshots
+       SET classification_status = ?,
+           confidence_level = ?,
+           data_source_label = ?,
+           updated_at = ?,
+           refreshed_at = ?
+       WHERE company_id = ?`
+    )
+      .bind(item.nextStatus, item.nextConfidence, cleanRef, now, now, item.companyId)
+      .run();
+
+    await env.DB.prepare(
+      `UPDATE companies
+       SET data_source_label = ?,
+           updated_at = ?
+       WHERE id = ?`
+    )
+      .bind(cleanRef, now, item.companyId)
+      .run();
+
+    updatedTickers.push(item.primaryTicker);
+  }
+
+  await recordGicsUpdateRun({
+    runMode: "manual_crud",
+    sourceName: `GICS Batch Review (${params.decision.toUpperCase()}) · ${cleanRef}`,
+    status: check.evaluation.skipped.length > 0 && updatedTickers.length > 0 ? "partial" : updatedTickers.length > 0 ? "succeeded" : "skipped",
+    recordsScanned: candidates.length,
+    recordsInserted: 0,
+    recordsUpdated: updatedTickers.length,
+    recordsDeleted: 0,
+    recordsFailed: check.evaluation.skipped.length,
+    details: {
+      decision: params.decision,
+      confidenceLevel: params.confidenceLevel,
+      sourceReference: cleanRef,
+      updatedTickers,
+      skipped: check.evaluation.skipped,
+    },
+    actorUserId: params.actorUserId,
+  });
+
+  await writeAuditLog({
+    actorUserId: params.actorUserId,
+    action: "GICS_BATCH_CLASSIFICATION_REVIEW",
+    entityType: "company_classifications",
+    entityId: updatedTickers.slice(0, 10).join(",") || "none",
+    after: {
+      decision: params.decision,
+      confidenceLevel: params.confidenceLevel,
+      sourceReference: cleanRef,
+      updatedCount: updatedTickers.length,
+      skippedCount: check.evaluation.skipped.length,
+    },
+    ipAddress: params.ipAddress,
+  });
+
+  return {
+    updatedCount: updatedTickers.length,
+    skippedCount: check.evaluation.skipped.length,
+    updatedTickers,
+    skipped: check.evaluation.skipped,
+  };
 }

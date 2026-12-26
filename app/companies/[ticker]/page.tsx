@@ -76,6 +76,7 @@ export default async function CompanyDetailPage({
         researchData={researchData}
         financialWorkstation={financialWorkstation}
         canEdit={canEdit}
+        isAuthenticated={Boolean(sessionUser)}
       />
     </div>
   );

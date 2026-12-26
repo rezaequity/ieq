@@ -19,7 +19,13 @@ import {
   sectorDrivers,
 } from "@/database/schema";
 import { isMetricSuppressedForArchetype } from "@/lib/archetypes";
+import {
+  convertMonetaryAmount,
+  resolveFxRate,
+  type FxRateResolution,
+} from "@/lib/fx-converter";
 import { ensureDriverBlueprintSchema } from "@/services/driver-rebalance-service";
+import { loadLatestFxQuotes } from "@/services/market-data-service";
 import type { CompareRequestPayload } from "@/validations/valuation";
 
 export interface ComparisonCell {
@@ -78,6 +84,12 @@ export interface ComparisonResponse {
     coverageStatus: string;
     suppressedCellCount: number;
     missingCellCount: number;
+    fxMeta?: {
+      displayCurrency: string;
+      latestRateDate: string | null;
+      ratesUsed: Array<{ pair: string; rate: number; rateDate: string | null; path: string }>;
+      missingPairs: string[];
+    };
     industryBenchmark?: {
       subIndustryCode: string | null;
       subIndustryName: string | null;
@@ -182,6 +194,7 @@ const DEFAULT_COMPANY_RATIO_CODES = [
   "EV_EBITDA",
   "PE",
   "PB",
+  "DIVIDEND_YIELD",
   "FCF_YIELD",
   "BANK_NIM",
   "BANK_CASA",
@@ -228,7 +241,7 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
   const metricCodes =
     req.metricCodes && req.metricCodes.length > 0 ? req.metricCodes : DEFAULT_COMPANY_RATIO_CODES;
 
-  const [metricsMeta, periods, ratios] =
+  const [metricsMeta, periods, ratios, latestFxQuotes] =
     companyIds.length > 0
       ? await Promise.all([
           db.select().from(metricDictionary).where(inArray(metricDictionary.metricCode, metricCodes)),
@@ -245,8 +258,99 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
             .select()
             .from(financialRatios)
             .where(inArray(financialRatios.companyId, companyIds)),
+          loadLatestFxQuotes(),
         ])
-      : [[], [], []];
+      : [[], [], [], new Map()];
+
+  const displayCurrency = req.currency; // 'reported' | 'USD' | 'IDR'
+  const usedRatesMap = new Map<string, { pair: string; rate: number; rateDate: string | null; path: string }>();
+  const missingPairsSet = new Set<string>();
+  let latestRateDate: string | null = null;
+  for (const q of latestFxQuotes.values()) {
+    if (q.rateDate && (!latestRateDate || q.rateDate > latestRateDate)) {
+      latestRateDate = q.rateDate;
+    }
+  }
+
+  const convertSnapMonetary = (
+    idrBnVal: number | null | undefined,
+    usdMnVal: number | null | undefined,
+    sourceReportingCcy: string
+  ): { val: number | null; note?: string } => {
+    const srcCcy = (sourceReportingCcy || "IDR").toUpperCase();
+    if (displayCurrency === "IDR") {
+      if (idrBnVal !== null && idrBnVal !== undefined && Number.isFinite(idrBnVal)) {
+        return { val: Number(idrBnVal.toFixed(2)) };
+      }
+      if (usdMnVal !== null && usdMnVal !== undefined && Number.isFinite(usdMnVal)) {
+        const conv = convertMonetaryAmount(usdMnVal * 1_000_000, "USD", "IDR", latestFxQuotes);
+        if (conv.value !== null && conv.resolution.rate !== null) {
+          usedRatesMap.set("USD/IDR", {
+            pair: "USD/IDR",
+            rate: conv.resolution.rate,
+            rateDate: conv.resolution.rateDate,
+            path: conv.resolution.path,
+          });
+          return { val: Number((conv.value / 1_000_000_000).toFixed(2)), note: conv.resolution.note };
+        }
+        missingPairsSet.add("USD/IDR");
+        return { val: null, note: conv.resolution.note };
+      }
+      return { val: null };
+    }
+
+    if (displayCurrency === "USD") {
+      if (usdMnVal !== null && usdMnVal !== undefined && Number.isFinite(usdMnVal)) {
+        return { val: Number(usdMnVal.toFixed(2)) };
+      }
+      if (idrBnVal !== null && idrBnVal !== undefined && Number.isFinite(idrBnVal)) {
+        const conv = convertMonetaryAmount(idrBnVal * 1_000_000_000, "IDR", "USD", latestFxQuotes);
+        if (conv.value !== null && conv.resolution.rate !== null) {
+          usedRatesMap.set("IDR/USD", {
+            pair: "IDR/USD",
+            rate: conv.resolution.rate,
+            rateDate: conv.resolution.rateDate,
+            path: conv.resolution.path,
+          });
+          return { val: Number((conv.value / 1_000_000).toFixed(2)), note: conv.resolution.note };
+        }
+        missingPairsSet.add("USD/IDR");
+        return { val: null, note: conv.resolution.note };
+      }
+      return { val: null };
+    }
+
+    // 'reported' (Original currency)
+    if (srcCcy === "USD" && usdMnVal !== null && usdMnVal !== undefined && Number.isFinite(usdMnVal)) {
+      return { val: Number(usdMnVal.toFixed(2)), note: "USD Mn (Original)" };
+    }
+    if (idrBnVal !== null && idrBnVal !== undefined && Number.isFinite(idrBnVal)) {
+      if (srcCcy === "IDR") return { val: Number(idrBnVal.toFixed(2)), note: "IDR Bn (Original)" };
+      const res: FxRateResolution = resolveFxRate("IDR", srcCcy, latestFxQuotes);
+      if (res.rate !== null) {
+        usedRatesMap.set(`IDR/${srcCcy}`, {
+          pair: `IDR/${srcCcy}`,
+          rate: res.rate,
+          rateDate: res.rateDate,
+          path: res.path,
+        });
+        return {
+          val: Number(((idrBnVal * res.rate)).toFixed(2)),
+          note: `${srcCcy} Bn (${res.rateDate ?? "FX"})`,
+        };
+      }
+      missingPairsSet.add(`IDR/${srcCcy}`);
+      return { val: Number(idrBnVal.toFixed(2)), note: `IDR Bn (kurs ${srcCcy} belum tersedia)` };
+    }
+    return { val: null };
+  };
+
+  const monetaryUnitSuffix =
+    displayCurrency === "USD"
+      ? "USD Juta"
+      : displayCurrency === "IDR"
+        ? "IDR Miliar"
+        : "Original (Mata Uang Laporan)";
 
   // Pick latest period per company matching requested frequency (with canonical snapshot fallback if unavailable)
   const periodById = new Map(periods.map((p) => [p.id, p]));
@@ -551,34 +655,35 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
     peerMax: null,
   });
 
-  // Revenue & Net Income rows from snapshot (if available)
+  // Revenue & Net Income rows from snapshot (FX-converted for IDR/USD; dimensionless ratios remain invariant!)
   const revNums: number[] = [];
   const revCells: ComparisonCell[] = ordered.map((c) => {
-    if (c.revenueIdrBn !== null && c.revenueIdrBn !== undefined) {
-      revNums.push(c.revenueIdrBn);
-      return { entityId: c.primaryTicker, value: c.revenueIdrBn, status: "available" };
+    const conv = convertSnapMonetary(c.revenueIdrBn, c.revenueUsdMn, c.reportingCurrency);
+    if (conv.val !== null) {
+      revNums.push(conv.val);
+      return { entityId: c.primaryTicker, value: conv.val, status: "available", note: conv.note };
     }
     missingCellCount++;
-    return { entityId: c.primaryTicker, value: null, status: "missing" };
+    return { entityId: c.primaryTicker, value: null, status: "missing", note: conv.note };
   });
   const revStats = computeStats(revNums);
   rows.push({
     rowKey: "REVENUE_IDR_BN",
-    label: "Pendapatan (IDR Miliar)",
+    label: `Pendapatan (${monetaryUnitSuffix})`,
     category: "Laporan Keuangan",
     valueFormat: "currency",
     isHigherBetter: 1,
     cells: revCells,
-    peerMedian: revStats.median,
-    peerMin: revStats.min,
-    peerMax: revStats.max,
+    peerMedian: displayCurrency === "reported" && currencies.size > 1 ? null : revStats.median,
+    peerMin: displayCurrency === "reported" && currencies.size > 1 ? null : revStats.min,
+    peerMax: displayCurrency === "reported" && currencies.size > 1 ? null : revStats.max,
     validCount: revNums.length,
     industryComparable: industryBenchmarkMeta.comparable,
     industryTotalCount: industryBenchmarkMeta.totalPeers,
     ...(() => {
       if (!industryBenchmarkMeta.comparable) return { industryMedian: null, industryValidCount: 0 };
       const vals = industryPeerSnapshots
-        .map((p) => p.revenueIdrBn)
+        .map((p) => convertSnapMonetary(p.revenueIdrBn, p.revenueUsdMn, p.reportingCurrency).val)
         .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
       return { industryMedian: computeStats(vals).median, industryValidCount: vals.length };
     })(),
@@ -586,31 +691,32 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
 
   const niNums: number[] = [];
   const niCells: ComparisonCell[] = ordered.map((c) => {
-    if (c.netIncomeIdrBn !== null && c.netIncomeIdrBn !== undefined) {
-      niNums.push(c.netIncomeIdrBn);
-      return { entityId: c.primaryTicker, value: c.netIncomeIdrBn, status: "available" };
+    const conv = convertSnapMonetary(c.netIncomeIdrBn, c.netIncomeUsdMn, c.reportingCurrency);
+    if (conv.val !== null) {
+      niNums.push(conv.val);
+      return { entityId: c.primaryTicker, value: conv.val, status: "available", note: conv.note };
     }
     missingCellCount++;
-    return { entityId: c.primaryTicker, value: null, status: "missing" };
+    return { entityId: c.primaryTicker, value: null, status: "missing", note: conv.note };
   });
   const niStats = computeStats(niNums);
   rows.push({
     rowKey: "NET_INCOME_IDR_BN",
-    label: "Laba Bersih (IDR Miliar)",
+    label: `Laba Bersih (${monetaryUnitSuffix})`,
     category: "Laporan Keuangan",
     valueFormat: "currency",
     isHigherBetter: 1,
     cells: niCells,
-    peerMedian: niStats.median,
-    peerMin: niStats.min,
-    peerMax: niStats.max,
+    peerMedian: displayCurrency === "reported" && currencies.size > 1 ? null : niStats.median,
+    peerMin: displayCurrency === "reported" && currencies.size > 1 ? null : niStats.min,
+    peerMax: displayCurrency === "reported" && currencies.size > 1 ? null : niStats.max,
     validCount: niNums.length,
     industryComparable: industryBenchmarkMeta.comparable,
     industryTotalCount: industryBenchmarkMeta.totalPeers,
     ...(() => {
       if (!industryBenchmarkMeta.comparable) return { industryMedian: null, industryValidCount: 0 };
       const vals = industryPeerSnapshots
-        .map((p) => p.netIncomeIdrBn)
+        .map((p) => convertSnapMonetary(p.netIncomeIdrBn, p.netIncomeUsdMn, p.reportingCurrency).val)
         .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
       return { industryMedian: computeStats(vals).median, industryValidCount: vals.length };
     })(),
@@ -644,34 +750,35 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
     })(),
   });
 
-  // Market Cap row (from snapshot)
+  // Market Cap row (from snapshot, converted consistently via fx_rates)
   const mcapNums: number[] = [];
   const mcapCells: ComparisonCell[] = ordered.map((c) => {
-    if (c.marketCapIdrBn !== null && c.marketCapIdrBn !== undefined) {
-      mcapNums.push(c.marketCapIdrBn);
-      return { entityId: c.primaryTicker, value: c.marketCapIdrBn, status: "available" };
+    const conv = convertSnapMonetary(c.marketCapIdrBn, c.marketCapUsdMn, c.reportingCurrency);
+    if (conv.val !== null) {
+      mcapNums.push(conv.val);
+      return { entityId: c.primaryTicker, value: conv.val, status: "available", note: conv.note };
     }
     missingCellCount++;
-    return { entityId: c.primaryTicker, value: null, status: "missing" };
+    return { entityId: c.primaryTicker, value: null, status: "missing", note: conv.note };
   });
   const mcapStats = computeStats(mcapNums);
   rows.push({
     rowKey: "MARKET_CAP_IDR_BN",
-    label: "Market Cap (IDR Bn)",
+    label: `Market Cap (${monetaryUnitSuffix})`,
     category: "Scale & Valuation",
     valueFormat: "currency",
     isHigherBetter: null,
     cells: mcapCells,
-    peerMedian: mcapStats.median,
-    peerMin: mcapStats.min,
-    peerMax: mcapStats.max,
+    peerMedian: displayCurrency === "reported" && currencies.size > 1 ? null : mcapStats.median,
+    peerMin: displayCurrency === "reported" && currencies.size > 1 ? null : mcapStats.min,
+    peerMax: displayCurrency === "reported" && currencies.size > 1 ? null : mcapStats.max,
     validCount: mcapNums.length,
     industryComparable: industryBenchmarkMeta.comparable,
     industryTotalCount: industryBenchmarkMeta.totalPeers,
     ...(() => {
       if (!industryBenchmarkMeta.comparable) return { industryMedian: null, industryValidCount: 0 };
       const vals = industryPeerSnapshots
-        .map((p) => p.marketCapIdrBn)
+        .map((p) => convertSnapMonetary(p.marketCapIdrBn, p.marketCapUsdMn, p.reportingCurrency).val)
         .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
       return { industryMedian: computeStats(vals).median, industryValidCount: vals.length };
     })(),
@@ -698,6 +805,10 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
         return c.evEbitdaX;
       case "FCF_YIELD":
         return c.fcfYieldPct !== null ? c.fcfYieldPct / 100 : null;
+      case "DIVIDEND_YIELD":
+        return c.dividendYieldPct !== null && c.dividendYieldPct !== undefined
+          ? c.dividendYieldPct / 100
+          : null;
       default:
         return null;
     }
@@ -765,7 +876,7 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
       category:
         code.startsWith("BANK_")
           ? "Banking KPIs"
-          : ["PE", "PB", "EV_EBITDA", "FCF_YIELD"].includes(code)
+          : ["PE", "PB", "EV_EBITDA", "FCF_YIELD", "DIVIDEND_YIELD"].includes(code)
             ? "Scale & Valuation"
             : ["REV_GROWTH", "EBITDA_GROWTH", "NI_GROWTH"].includes(code)
               ? "Growth"
@@ -814,11 +925,17 @@ async function runCompanyComparison(req: CompareRequestPayload): Promise<Compari
     warnings,
     chartCandidates,
     meta: {
-      asOfDate: "2026-12-13",
+      asOfDate: new Date().toISOString().slice(0, 10),
       coverageStatus: "PARTIAL / PROVISIONAL",
       suppressedCellCount,
       missingCellCount,
       industryBenchmark: industryBenchmarkMeta,
+      fxMeta: {
+        displayCurrency,
+        latestRateDate,
+        ratesUsed: Array.from(usedRatesMap.values()),
+        missingPairs: Array.from(missingPairsSet),
+      },
     },
   };
 }

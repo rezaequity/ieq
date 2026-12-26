@@ -1,0 +1,12 @@
+# Template Terstruktur 8 Driver Makroekonomi Prioritas — IEQ Intelligence
+# Petunjuk: Isi kolom observation_date (YYYY-MM-DD) dan value dengan angka aktual resmi (jangan gunakan angka estimasi/dummy).
+# Hapus baris yang belum memiliki data aktual sebelum mengunggah ke /drivers -> Kelola Data -> Import CSV/Excel.
+variable_code,driver_name,observation_date,publication_date,value,unit,frequency,source,revision_reason
+ID_BANK_COFOF,"Indonesia Banking Industry Cost of Funds (CoF)",YYYY-MM-DD,,,%,monthly,"OJK SPI / Bank Indonesia Suku Bunga Simpanan","Masukkan rata-rata tertimbang biaya dana / suku bunga deposito bulanan (%)"
+ID_BANK_LDR,"Indonesia Banking Industry Loan-to-Deposit Ratio (LDR)",YYYY-MM-DD,,,%,monthly,"OJK Statistik Perbankan Indonesia (SPI)","Rasio kredit terhadap DPK perbankan nasional (%)"
+ID_BANK_NPL_RATIO,"Indonesia Banking Industry Gross NPL Ratio",YYYY-MM-DD,,,%,monthly,"OJK Statistik Perbankan Indonesia (SPI)","Non-Performing Loan Gross industri perbankan (%)"
+ID_BANK_CREDIT_GROWTH,"Indonesia Banking Industry Loan Growth (YoY)",YYYY-MM-DD,,,%,monthly,"OJK / Bank Indonesia","Pertumbuhan kredit perbankan YoY (%)"
+ID_SBN_10Y_YIELD,"Indonesia 10-Year Government Bond (SBN) Yield",YYYY-MM-DD,,,%,daily,"PHEI / DJPPR Kemenkeu","Yield obligasi pemerintah RI tenor 10 tahun (%)"
+ID_CPI_INFLATION,"Indonesia Headline CPI Inflation (YoY)",YYYY-MM-DD,,,%,monthly,"Badan Pusat Statistik (BPS)","Inflasi Indeks Harga Konsumen (IHK) YoY (%)"
+ID_CONSUMER_CONFIDENCE,"Indonesia Consumer Confidence Index (IKK)",YYYY-MM-DD,,,index,monthly,"Bank Indonesia","Indeks Keyakinan Konsumen BI (>100 = zona optimis)"
+ID_REAL_RETAIL_SALES_GROWTH,"Indonesia Real Retail Sales Growth (IPR YoY)",YYYY-MM-DD,,,%,monthly,"Bank Indonesia — Survei Penjualan Eceran (IPR)","Pertumbuhan Indeks Penjualan Riil YoY (%)"

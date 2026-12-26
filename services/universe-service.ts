@@ -125,42 +125,125 @@ export async function getMarketOverview() {
 }
 
 export async function listSectorsWithStats() {
-  const { results } = await env.DB.prepare(
-    `SELECT
-      s.code,
-      s.name,
-      s.definition,
-      s.idx_market_notes AS idxMarketNotes,
-      (SELECT COUNT(*) FROM gics_industry_groups ig WHERE ig.sector_code = s.code) AS totalIndustryGroups,
-      (SELECT COUNT(*) FROM gics_industries i WHERE i.sector_code = s.code) AS totalIndustries,
-      (SELECT COUNT(*) FROM gics_sub_industries sub WHERE sub.sector_code = s.code) AS totalSubIndustries,
-      COUNT(cls.company_id) AS issuerCount,
-      COUNT(DISTINCT cls.industry_code) AS representedIndustries,
-      COUNT(DISTINCT cls.sub_industry_code) AS representedSubIndustries,
-      SUM(CASE WHEN cls.confidence_level = 'medium' THEN 1 ELSE 0 END) AS mediumConfidenceCount,
-      SUM(CASE WHEN cls.confidence_level = 'low' THEN 1 ELSE 0 END) AS lowConfidenceCount,
-      SUM(CASE WHEN cls.has_financials = 1 THEN 1 ELSE 0 END) AS withFinancialsCount
-     FROM gics_sectors s
-     LEFT JOIN company_latest_snapshots cls ON cls.sector_code = s.code
-     GROUP BY s.code, s.name, s.definition, s.idx_market_notes
-     ORDER BY s.code ASC`
-  ).all<{
-    code: string;
-    name: string;
-    definition: string | null;
-    idxMarketNotes: string | null;
-    totalIndustryGroups: number;
-    totalIndustries: number;
-    totalSubIndustries: number;
-    issuerCount: number;
-    representedIndustries: number;
-    representedSubIndustries: number;
-    mediumConfidenceCount: number;
-    lowConfidenceCount: number;
-    withFinancialsCount: number;
-  }>();
+  const [{ results }, ratioSnapRes] = await Promise.all([
+    env.DB.prepare(
+      `SELECT
+        s.code,
+        s.name,
+        s.definition,
+        s.idx_market_notes AS idxMarketNotes,
+        (SELECT COUNT(*) FROM gics_industry_groups ig WHERE ig.sector_code = s.code) AS totalIndustryGroups,
+        (SELECT COUNT(*) FROM gics_industries i WHERE i.sector_code = s.code) AS totalIndustries,
+        (SELECT COUNT(*) FROM gics_sub_industries sub WHERE sub.sector_code = s.code) AS totalSubIndustries,
+        COUNT(DISTINCT cls.company_id) AS issuerCount,
+        COUNT(DISTINCT cls.industry_code) AS representedIndustries,
+        COUNT(DISTINCT cls.sub_industry_code) AS representedSubIndustries,
+        SUM(CASE WHEN cls.confidence_level = 'medium' THEN 1 ELSE 0 END) AS mediumConfidenceCount,
+        SUM(CASE WHEN cls.confidence_level = 'low' THEN 1 ELSE 0 END) AS lowConfidenceCount,
+        SUM(CASE WHEN cls.has_financials = 1 THEN 1 ELSE 0 END) AS withFinancialsCount,
+        SUM(CASE WHEN cls.classification_status = 'verified' THEN 1 ELSE 0 END) AS verifiedCount,
+        SUM(CASE WHEN cls.classification_status = 'pending' THEN 1 ELSE 0 END) AS pendingCount
+       FROM gics_sectors s
+       LEFT JOIN company_latest_snapshots cls ON cls.sector_code = s.code
+       GROUP BY s.code, s.name, s.definition, s.idx_market_notes
+       ORDER BY s.code ASC`
+    ).all<{
+      code: string;
+      name: string;
+      definition: string | null;
+      idxMarketNotes: string | null;
+      totalIndustryGroups: number;
+      totalIndustries: number;
+      totalSubIndustries: number;
+      issuerCount: number;
+      representedIndustries: number;
+      representedSubIndustries: number;
+      mediumConfidenceCount: number;
+      lowConfidenceCount: number;
+      withFinancialsCount: number;
+      verifiedCount: number;
+      pendingCount: number;
+    }>(),
+    env.DB.prepare(
+      `SELECT sector_code AS sectorCode, pe_x AS peX, pb_x AS pbX, roe_pct AS roePct, rev_growth_pct AS revGrowthPct
+       FROM company_latest_snapshots
+       WHERE sector_code IS NOT NULL AND (pe_x IS NOT NULL OR pb_x IS NOT NULL OR roe_pct IS NOT NULL OR rev_growth_pct IS NOT NULL)`
+    ).all<{
+      sectorCode: string;
+      peX: number | null;
+      pbX: number | null;
+      roePct: number | null;
+      revGrowthPct: number | null;
+    }>(),
+  ]);
 
-  return results ?? [];
+  const medianOf = (arr: number[]): number | null => {
+    if (arr.length === 0) return null;
+    const sorted = [...arr].sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    const raw = sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+    return Number(raw.toFixed(2));
+  };
+
+  const buckets = new Map<
+    string,
+    { pe: number[]; pb: number[]; roe: number[]; revGrowth: number[] }
+  >();
+  for (const r of ratioSnapRes.results ?? []) {
+    let b = buckets.get(r.sectorCode);
+    if (!b) {
+      b = { pe: [], pb: [], roe: [], revGrowth: [] };
+      buckets.set(r.sectorCode, b);
+    }
+    if (r.peX !== null && Number.isFinite(r.peX) && r.peX > 0) b.pe.push(r.peX);
+    if (r.pbX !== null && Number.isFinite(r.pbX) && r.pbX > 0) b.pb.push(r.pbX);
+    if (r.roePct !== null && Number.isFinite(r.roePct)) b.roe.push(r.roePct);
+    if (r.revGrowthPct !== null && Number.isFinite(r.revGrowthPct)) b.revGrowth.push(r.revGrowthPct);
+  }
+
+  return (results ?? []).map((sec) => {
+    const b = buckets.get(sec.code);
+    return {
+      ...sec,
+      medianPe: b ? medianOf(b.pe) : null,
+      medianPb: b ? medianOf(b.pb) : null,
+      medianRoe: b ? medianOf(b.roe) : null,
+      medianRevGrowth: b ? medianOf(b.revGrowth) : null,
+      peValidCount: b?.pe.length ?? 0,
+      pbValidCount: b?.pb.length ?? 0,
+      roeValidCount: b?.roe.length ?? 0,
+    };
+  });
+}
+
+export async function getVisualAssetCoverage() {
+  const row = await env.DB.prepare(
+    `SELECT
+      (SELECT COUNT(*) FROM companies WHERE COALESCE(is_active, 1) = 1) AS totalCompanies,
+      (SELECT COUNT(*) FROM companies WHERE COALESCE(is_active, 1) = 1 AND logo_url IS NOT NULL AND TRIM(logo_url) != '') AS companiesWithLogo,
+      (SELECT COUNT(*) FROM gics_sectors) AS totalSectors,
+      (SELECT COUNT(*) FROM sector_cover_photos) AS sectorsWithCover,
+      (SELECT COUNT(*) FROM gics_industries) AS totalIndustries,
+      (SELECT COUNT(*) FROM industry_cover_photos) AS industriesWithCover`
+  )
+    .first<{
+      totalCompanies: number;
+      companiesWithLogo: number;
+      totalSectors: number;
+      sectorsWithCover: number;
+      totalIndustries: number;
+      industriesWithCover: number;
+    }>()
+    .catch(() => null);
+
+  return {
+    totalCompanies: Number(row?.totalCompanies ?? 0),
+    companiesWithLogo: Number(row?.companiesWithLogo ?? 0),
+    totalSectors: Number(row?.totalSectors ?? 11),
+    sectorsWithCover: Number(row?.sectorsWithCover ?? 0),
+    totalIndustries: Number(row?.totalIndustries ?? 74),
+    industriesWithCover: Number(row?.industriesWithCover ?? 0),
+  };
 }
 
 export async function getGicsExplorerTree() {
@@ -254,6 +337,11 @@ export async function listCompanies(input: CompanyQueryInput) {
     );
     if (cond) conditions.push(cond);
   }
+  if (input.exchange) {
+    conditions.push(
+      sql`(${companyLatestSnapshots.exchangeCode} = ${input.exchange} OR EXISTS (SELECT 1 FROM company_listings cl WHERE cl.company_id = ${companyLatestSnapshots.companyId} AND cl.exchange_code = ${input.exchange}))`
+    );
+  }
   if (input.sector) conditions.push(eq(companyLatestSnapshots.sectorCode, input.sector));
   if (input.industryGroup) conditions.push(eq(companyLatestSnapshots.industryGroupCode, input.industryGroup));
   if (input.industry) conditions.push(eq(companyLatestSnapshots.industryCode, input.industry));
@@ -284,21 +372,43 @@ export async function listCompanies(input: CompanyQueryInput) {
   const orderExpr = input.order === "desc" ? desc(sortCol) : asc(sortCol);
   const offset = (input.page - 1) * input.limit;
 
-  const [rows, totalRows] = await Promise.all([
+  const [rows, totalRows, coverageRes] = await Promise.all([
     db
       .select()
       .from(companyLatestSnapshots)
       .where(whereClause)
-      .orderBy(orderExpr, asc(companyLatestSnapshots.primaryTicker))
+      .orderBy(
+        ...(input.sort === "completeness"
+          ? [desc(companyLatestSnapshots.hasFinancials), orderExpr]
+          : [orderExpr]),
+        asc(companyLatestSnapshots.primaryTicker)
+      )
       .limit(input.limit)
       .offset(offset),
     db
       .select({ total: sql<number>`count(*)` })
       .from(companyLatestSnapshots)
       .where(whereClause),
+    env.DB.prepare(
+      `SELECT
+        COUNT(*) AS totalUniverse,
+        SUM(CASE WHEN sub_industry_code IS NOT NULL THEN 1 ELSE 0 END) AS mappedCount,
+        SUM(CASE WHEN has_financials = 1 THEN 1 ELSE 0 END) AS withFinancialsCount,
+        SUM(CASE WHEN listing_board = 'Main' THEN 1 ELSE 0 END) AS mainBoardCount,
+        SUM(CASE WHEN classification_status = 'pending' THEN 1 ELSE 0 END) AS pendingCount
+       FROM company_latest_snapshots`
+    ).first<{
+      totalUniverse: number;
+      mappedCount: number;
+      withFinancialsCount: number;
+      mainBoardCount: number;
+      pendingCount: number;
+    }>(),
   ]);
 
   const total = Number(totalRows[0]?.total ?? 0);
+  const totalUniverse = Number(coverageRes?.totalUniverse ?? total);
+  const withFinancialsCount = Number(coverageRes?.withFinancialsCount ?? 0);
   return {
     data: rows,
     meta: {
@@ -306,8 +416,15 @@ export async function listCompanies(input: CompanyQueryInput) {
       limit: input.limit,
       total,
       totalPages: Math.max(1, Math.ceil(total / input.limit)),
-      coverageStatus: "FULL IDX 945 · UTAMA FOCUSED",
-      asOfDate: "2026-12-22",
+      coverageStatus: `${withFinancialsCount} BER-LK · ${totalUniverse} UNIVERSE`,
+      asOfDate: new Date().toISOString().slice(0, 10),
+      coverage: {
+        totalUniverse,
+        mappedCount: Number(coverageRes?.mappedCount ?? 0),
+        withFinancialsCount,
+        mainBoardCount: Number(coverageRes?.mainBoardCount ?? 0),
+        pendingCount: Number(coverageRes?.pendingCount ?? 0),
+      },
     },
   };
 }

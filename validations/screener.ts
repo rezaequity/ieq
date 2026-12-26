@@ -29,6 +29,7 @@ export const screenerFiltersSchema = z
     classificationStatuses: z.array(z.enum(["provisional", "pending", "verified", "under_review"])).optional(),
     confidenceLevels: z.array(z.enum(["high", "medium", "low", "pending"])).optional(),
     excludePending: z.boolean().optional(),
+    onlyWithFinancials: z.boolean().optional(),
     minMarketCapIdrBn: z.number().min(0).nullable().optional(),
   })
   .default({});

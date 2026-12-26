@@ -98,6 +98,10 @@ export async function POST(
     );
   }
 
+  const rawObj = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  const syncToThesis = rawObj.syncToThesis === true;
+  const syncToWatchlists = rawObj.syncToWatchlists === true;
+
   const parsed = valuationRequestSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
@@ -113,7 +117,10 @@ export async function POST(
   }
 
   try {
-    const saved = await saveUserCompanyValuation(ticker, userId, parsed.data);
+    const saved = await saveUserCompanyValuation(ticker, userId, parsed.data, {
+      syncToThesis,
+      syncToWatchlists,
+    });
     if (!saved) {
       return NextResponse.json(
         { error: { code: "NOT_FOUND", message: `Issuer ${ticker.toUpperCase()} not found.` } },

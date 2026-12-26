@@ -22,6 +22,7 @@ import {
   RefreshCw,
   Search,
   ShieldAlert,
+  ShieldCheck,
   Trash2,
   XCircle,
 } from "lucide-react";
@@ -36,6 +37,7 @@ import type {
   GicsSyncSchedule,
   GicsTaxonomyLookup,
 } from "@/services/gics-management-service";
+import { GicsBatchReviewModal } from "./GicsBatchReviewModal";
 import { GicsBulkImportModal } from "./GicsBulkImportModal";
 import { GicsCompanyModal } from "./GicsCompanyModal";
 import { GicsLogoManagerModal } from "./GicsLogoManagerModal";
@@ -112,12 +114,19 @@ export function GicsDatabaseManagerClient({
   const [countryFilter, setCountryFilter] = useState("ALL");
   const [exchangeFilter, setExchangeFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  const [classificationStatusFilter, setClassificationStatusFilter] = useState<
+    "all" | "verified" | "provisional" | "pending"
+  >("all");
   const [logoFilter, setLogoFilter] = useState<"all" | "missing" | "present">("all");
   const [sortBy, setSortBy] = useState<SortKey>("ticker");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(initialPageSize);
   const [loadingTable, setLoadingTable] = useState(false);
+
+  // Batch Review Selection State
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [batchReviewOpen, setBatchReviewOpen] = useState(false);
 
   // Feedback banner
   const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -163,6 +172,9 @@ export function GicsDatabaseManagerClient({
       if (countryFilter !== "ALL") sp.set("country", countryFilter);
       if (exchangeFilter !== "ALL") sp.set("exchange", exchangeFilter);
       if (statusFilter !== "all") sp.set("status", statusFilter);
+      if (classificationStatusFilter !== "all") {
+        sp.set("classificationStatus", classificationStatusFilter);
+      }
       if (logoFilter !== "all") sp.set("logo", logoFilter);
       sp.set("sort", sortBy);
       sp.set("dir", sortDir);
@@ -193,6 +205,7 @@ export function GicsDatabaseManagerClient({
     countryFilter,
     exchangeFilter,
     statusFilter,
+    classificationStatusFilter,
     logoFilter,
     sortBy,
     sortDir,
@@ -254,10 +267,39 @@ export function GicsDatabaseManagerClient({
     setCountryFilter("ALL");
     setExchangeFilter("ALL");
     setStatusFilter("all");
+    setClassificationStatusFilter("all");
     setLogoFilter("all");
+    setSelectedIds(new Set());
     setSortBy("ticker");
     setSortDir("asc");
     setPage(1);
+  }
+
+  const selectedCompanyObjects = useMemo(
+    () => companies.filter((c) => selectedIds.has(c.companyId)),
+    [companies, selectedIds]
+  );
+
+  const allOnPageSelected =
+    companies.length > 0 && companies.every((c) => selectedIds.has(c.companyId));
+
+  function toggleSelectAllOnPage() {
+    if (allOnPageSelected) {
+      const next = new Set(selectedIds);
+      for (const c of companies) next.delete(c.companyId);
+      setSelectedIds(next);
+    } else {
+      const next = new Set(selectedIds);
+      for (const c of companies) next.add(c.companyId);
+      setSelectedIds(next);
+    }
+  }
+
+  function toggleSelectRow(companyId: string) {
+    const next = new Set(selectedIds);
+    if (next.has(companyId)) next.delete(companyId);
+    else next.add(companyId);
+    setSelectedIds(next);
   }
 
   async function handleConfirmDelete() {
@@ -370,6 +412,7 @@ export function GicsDatabaseManagerClient({
     countryFilter !== "ALL" ||
     exchangeFilter !== "ALL" ||
     statusFilter !== "all" ||
+    classificationStatusFilter !== "all" ||
     logoFilter !== "all";
 
   return (
@@ -563,6 +606,128 @@ export function GicsDatabaseManagerClient({
         </div>
       </section>
 
+      {/* Classification Review Progress & Visual Asset Coverage Strip */}
+      <section className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div className="rounded-md border border-[#E2E8F0] bg-white p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-[13px] font-semibold text-[#172B4D]">
+                Progres Review &amp; Verifikasi Klasifikasi GICS
+              </h2>
+              <p className="text-[11px] text-[#64748B]">
+                Sisa belum diverifikasi:{" "}
+                <strong className="font-mono text-[#172B4D]">
+                  {(summary.provisionalCompanies + summary.pendingCompanies).toLocaleString("id-ID")}
+                </strong>{" "}
+                emiten ({summary.provisionalCompanies} provisional · {summary.pendingCompanies} pending)
+              </p>
+            </div>
+            <span className="font-mono text-[13px] font-bold text-[#23856D]">
+              {summary.totalCompanies > 0
+                ? `${((summary.verifiedCompanies / summary.totalCompanies) * 100).toFixed(1)}% Verified`
+                : "0%"}
+            </span>
+          </div>
+          <div className="mt-2.5 flex h-2.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+            <div
+              className="bg-[#23856D]"
+              style={{
+                width: `${summary.totalCompanies > 0 ? (summary.verifiedCompanies / summary.totalCompanies) * 100 : 0}%`,
+              }}
+              title={`Verified: ${summary.verifiedCompanies}`}
+            />
+            <div
+              className="bg-[#3973B9]"
+              style={{
+                width: `${summary.totalCompanies > 0 ? (summary.provisionalCompanies / summary.totalCompanies) * 100 : 0}%`,
+              }}
+              title={`Provisional: ${summary.provisionalCompanies}`}
+            />
+            <div
+              className="bg-[#D69B32]"
+              style={{
+                width: `${summary.totalCompanies > 0 ? (summary.pendingCompanies / summary.totalCompanies) * 100 : 0}%`,
+              }}
+              title={`Pending: ${summary.pendingCompanies}`}
+            />
+          </div>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px]">
+            {(
+              [
+                { key: "verified", label: `Verified (${summary.verifiedCompanies})`, cls: "border-[#23856D]/40 text-[#166534] bg-[#ECFDF5]" },
+                { key: "provisional", label: `Provisional (${summary.provisionalCompanies})`, cls: "border-[#3973B9]/40 text-[#1E3A8A] bg-[#EBF2FA]" },
+                { key: "pending", label: `Pending (${summary.pendingCompanies})`, cls: "border-[#D69B32]/40 text-[#7A540E] bg-[#FFFBF0]" },
+              ] as const
+            ).map((pill) => (
+              <button
+                key={pill.key}
+                type="button"
+                onClick={() => {
+                  setClassificationStatusFilter((prev) => (prev === pill.key ? "all" : pill.key));
+                  setPage(1);
+                }}
+                className={`rounded-full border px-2.5 py-0.5 font-semibold transition-all ${pill.cls} ${
+                  classificationStatusFilter === pill.key ? "ring-2 ring-[#172B4D]/30" : "opacity-85 hover:opacity-100"
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-md border border-[#E2E8F0] bg-white p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-[13px] font-semibold text-[#172B4D]">
+                Cakupan Aset Visual (Logo &amp; Cover Sektor/Industri)
+              </h2>
+              <p className="text-[11px] text-[#64748B]">
+                Fallback monogram konsisten aktif untuk emiten tanpa logo; optimasi WebP/SVG otomatis.
+              </p>
+            </div>
+            <Link href="/sectors" className="text-[11px] font-semibold text-[#3973B9] hover:underline">
+              Kelola Cover Sektor →
+            </Link>
+          </div>
+          <div className="mt-2.5 grid grid-cols-3 gap-2.5 text-[11px]">
+            <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2">
+              <div className="text-[#64748B]">Logo Emiten</div>
+              <div className="mt-0.5 font-mono text-[13px] font-bold text-[#172B4D]">
+                {summary.withLogoCount} / {summary.totalCompanies}
+              </div>
+              <div className="text-[10px] text-[#64748B]">
+                {summary.totalCompanies > 0
+                  ? `${((summary.withLogoCount / summary.totalCompanies) * 100).toFixed(1)}%`
+                  : "0%"}
+              </div>
+            </div>
+            <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2">
+              <div className="text-[#64748B]">Cover Sektor</div>
+              <div className="mt-0.5 font-mono text-[13px] font-bold text-[#172B4D]">
+                {summary.visualAssets?.sectorsWithCover ?? 0} / {summary.visualAssets?.totalSectors ?? 11}
+              </div>
+              <div className="text-[10px] text-[#64748B]">
+                {summary.visualAssets?.totalSectors
+                  ? `${Math.round((summary.visualAssets.sectorsWithCover / summary.visualAssets.totalSectors) * 100)}%`
+                  : "0%"}
+              </div>
+            </div>
+            <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2">
+              <div className="text-[#64748B]">Cover Industri</div>
+              <div className="mt-0.5 font-mono text-[13px] font-bold text-[#172B4D]">
+                {summary.visualAssets?.industriesWithCover ?? 0} / {summary.visualAssets?.totalIndustries ?? 74}
+              </div>
+              <div className="text-[10px] text-[#64748B]">
+                {summary.visualAssets?.totalIndustries
+                  ? `${((summary.visualAssets.industriesWithCover / summary.visualAssets.totalIndustries) * 100).toFixed(1)}%`
+                  : "0%"}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Main Database Toolbar & Table Card */}
       <section className="rounded-md border border-[#E2E8F0] bg-white">
         {/* Action Bar */}
@@ -577,6 +742,15 @@ export function GicsDatabaseManagerClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={!isAdmin || selectedCompanyObjects.length === 0}
+              onClick={() => setBatchReviewOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded border border-[#23856D] bg-[#ECFDF5] px-3 py-1.5 text-[12px] font-semibold text-[#166534] hover:bg-[#D1FAE5] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-[#23856D]" />
+              Batch Review ({selectedCompanyObjects.length})
+            </button>
             <button
               type="button"
               disabled={!canEdit}
@@ -718,6 +892,22 @@ export function GicsDatabaseManagerClient({
 
           <div className="md:col-span-2 flex items-center gap-1.5">
             <select
+              aria-label="Filter Klasifikasi GICS"
+              value={classificationStatusFilter}
+              onChange={(e) => {
+                setClassificationStatusFilter(
+                  e.target.value as "all" | "verified" | "provisional" | "pending"
+                );
+                setPage(1);
+              }}
+              className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+            >
+              <option value="all">Klasifikasi</option>
+              <option value="verified">Verified</option>
+              <option value="provisional">Provisional</option>
+              <option value="pending">Pending</option>
+            </select>
+            <select
               aria-label="Filter Logo"
               value={logoFilter}
               onChange={(e) => {
@@ -726,9 +916,9 @@ export function GicsDatabaseManagerClient({
               }}
               className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
             >
-              <option value="all">Semua Logo</option>
+              <option value="all">Logo</option>
               <option value="missing">Tanpa Logo</option>
-              <option value="present">Sudah Ada Logo</option>
+              <option value="present">Berlogo</option>
             </select>
             {hasActiveFilter && (
               <button
@@ -747,6 +937,15 @@ export function GicsDatabaseManagerClient({
           <table className="w-full border-collapse text-left text-[12px]">
             <thead>
               <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+                <th className="w-8 px-3 py-2.5">
+                  <input
+                    type="checkbox"
+                    aria-label="Pilih semua emiten di halaman ini"
+                    checked={allOnPageSelected}
+                    onChange={toggleSelectAllOnPage}
+                    className="h-3.5 w-3.5 rounded border-[#CBD5E1]"
+                  />
+                </th>
                 <th className="px-3 py-2.5">Logo</th>
                 <th className="px-3 py-2.5">
                   <button
@@ -808,19 +1007,28 @@ export function GicsDatabaseManagerClient({
             <tbody className="divide-y divide-[#E2E8F0]">
               {loadingTable && companies.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-[#64748B]">
+                  <td colSpan={9} className="px-4 py-8 text-center text-[#64748B]">
                     Memuat data perusahaan...
                   </td>
                 </tr>
               ) : companies.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-[#64748B]">
+                  <td colSpan={9} className="px-4 py-8 text-center text-[#64748B]">
                     Tidak ada perusahaan yang cocok dengan kriteria pencarian / filter.
                   </td>
                 </tr>
               ) : (
                 companies.map((comp) => (
                   <tr key={comp.companyId} className="align-middle hover:bg-[#F5F7FA]">
+                    <td className="px-3 py-2">
+                      <input
+                        type="checkbox"
+                        aria-label={`Pilih ${comp.primaryTicker}`}
+                        checked={selectedIds.has(comp.companyId)}
+                        onChange={() => toggleSelectRow(comp.companyId)}
+                        className="h-3.5 w-3.5 rounded border-[#CBD5E1]"
+                      />
+                    </td>
                     {/* Logo cell */}
                     <td className="px-3 py-2">
                       <button
@@ -931,18 +1139,33 @@ export function GicsDatabaseManagerClient({
                     </td>
 
                     {/* Status */}
-                    <td className="px-3 py-2 whitespace-nowrap">
-                      {comp.isActive ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#166534]">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#23856D]" />
-                          Aktif
+                    <td className="px-3 py-2 whitespace-nowrap space-y-1">
+                      <div>
+                        {comp.isActive ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#166534]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#23856D]" />
+                            Aktif
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[10px] font-semibold text-[#64748B]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#94A3B8]" />
+                            Nonaktif
+                          </span>
+                        )}
+                      </div>
+                      <div>
+                        <span
+                          className={`inline-block rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase ${
+                            comp.classificationStatus === "verified"
+                              ? "bg-[#ECFDF5] text-[#166534]"
+                              : comp.classificationStatus === "provisional"
+                                ? "bg-[#EBF2FA] text-[#1E3A8A]"
+                                : "bg-[#FFFBF0] text-[#8F6412]"
+                          }`}
+                        >
+                          {comp.classificationStatus}
                         </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[10px] font-semibold text-[#64748B]">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#94A3B8]" />
-                          Nonaktif
-                        </span>
-                      )}
+                      </div>
                     </td>
 
                     {/* Row Actions */}
@@ -1265,6 +1488,19 @@ export function GicsDatabaseManagerClient({
           onClose={() => setLogoModal({ open: false, company: null })}
           onCompleted={(msg) => {
             setLogoModal({ open: false, company: null });
+            setBanner({ type: "success", text: msg });
+            void Promise.all([fetchCompaniesAndSummary(), refreshHistory()]);
+          }}
+        />
+      )}
+
+      {batchReviewOpen && selectedCompanyObjects.length > 0 && (
+        <GicsBatchReviewModal
+          selectedCompanies={selectedCompanyObjects}
+          onClose={() => setBatchReviewOpen(false)}
+          onCompleted={(msg) => {
+            setBatchReviewOpen(false);
+            setSelectedIds(new Set());
             setBanner({ type: "success", text: msg });
             void Promise.all([fetchCompaniesAndSummary(), refreshHistory()]);
           }}

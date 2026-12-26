@@ -1,11 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { AlertTriangle, Calculator, CheckCircle2, Lock, Save, Sparkles } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { AlertTriangle, Calculator, CheckCircle2, Clock, Link2, Lock, Save, Sparkles } from "lucide-react";
 import type { ArchetypeMetricPolicy } from "@/lib/archetypes";
 import type { ValuationMethodCode, ValuationResult } from "@/lib/valuation-engine";
 import type { ValuationAutofillInputs } from "@/lib/financial-workstation-types";
+import {
+  VALUATION_PRESETS,
+  assessValuationInputReadiness,
+  validateValuationInputRanges,
+  type ValuationPresetId,
+} from "@/lib/valuation-presets";
+
+interface SavedValuationSummaryItem {
+  id: string;
+  methodCode: string;
+  modelName: string;
+  currencyCode: string;
+  sharesOutstanding: number;
+  currentPriceIdr: number | null;
+  updatedAt: string;
+  output: {
+    baseFairValuePerShare: number | null;
+    bearFairValuePerShare: number | null;
+    bullFairValuePerShare: number | null;
+    probabilityWeightedFv: number | null;
+    formulaVersion: string;
+    computedAt: string;
+  } | null;
+}
 
 interface ValuationWorkbenchProps {
   ticker: string;
@@ -134,11 +158,137 @@ export function ValuationWorkbench({
   const [ddmStage1G, setDdmStage1G] = useState("8.0");
 
   const [result, setResult] = useState<ValuationResult | null>(null);
+  const [computedAtIso, setComputedAtIso] = useState<string | null>(null);
   const [isIllustrativeRun, setIsIllustrativeRun] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saveFeedback, setSaveFeedback] = useState<{ type: "ok" | "auth" | "err"; msg: string } | null>(null);
+  const [syncToThesis, setSyncToThesis] = useState(true);
+  const [syncToWatchlists, setSyncToWatchlists] = useState(true);
+  const [savedModels, setSavedModels] = useState<SavedValuationSummaryItem[]>([]);
+  const [activePreset, setActivePreset] = useState<ValuationPresetId>(
+    archetype === "bank" ? "bank_pb_roe" : "non_bank_dcf"
+  );
+
+  // Load saved valuation models on mount
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/v1/companies/${encodeURIComponent(ticker)}/valuations`)
+      .then(async (res) =>
+        res.ok ? ((await res.json()) as { data?: { models?: SavedValuationSummaryItem[] } }) : null
+      )
+      .then((json) => {
+        if (active && json?.data?.models) {
+          setSavedModels(json.data.models);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [ticker]);
+
+  const inputReadiness = useMemo(
+    () => assessValuationInputReadiness(activePreset, valuationInputs),
+    [activePreset, valuationInputs]
+  );
+
+  const clientValidationErrors = useMemo(
+    () =>
+      validateValuationInputRanges({
+        methodCode: method,
+        sharesOutstanding: Number(sharesOut),
+        currentPrice: currentPrice.trim() ? Number(currentPrice) : null,
+        baseRevenue: Number(baseRevenue),
+        baseWaccPct: Number(dcfBaseWacc),
+        bearWaccPct: Number(dcfBearWacc),
+        bullWaccPct: Number(dcfBullWacc),
+        terminalGrowthPct: Number(dcfTermG),
+        taxRatePct: Number(dcfTaxRate),
+        capexPct: Number(dcfCapexPct),
+        daPct: Number(dcfDaPct),
+        bvps: Number(bvps),
+        baseRoePct: Number(erBaseRoe),
+        baseCoePct: Number(erBaseCoe),
+        erTermGrowthPct: Number(erTermG),
+        compsMetricVal: Number(compsMetricVal),
+        compsBaseMult: Number(compsBaseMult),
+        dps0: Number(dps0),
+        ddmCoePct: Number(ddmBaseCoe),
+        ddmTermGrowthPct: Number(ddmBaseG),
+      }),
+    [
+      method,
+      sharesOut,
+      currentPrice,
+      baseRevenue,
+      dcfBaseWacc,
+      dcfBearWacc,
+      dcfBullWacc,
+      dcfTermG,
+      dcfTaxRate,
+      dcfCapexPct,
+      dcfDaPct,
+      bvps,
+      erBaseRoe,
+      erBaseCoe,
+      erTermG,
+      compsMetricVal,
+      compsBaseMult,
+      dps0,
+      ddmBaseCoe,
+      ddmBaseG,
+    ]
+  );
+
+  function applyPreset(presetId: ValuationPresetId) {
+    setActivePreset(presetId);
+    setResult(null);
+    setErrorMsg(null);
+    if (presetId === "bank_pb_roe") {
+      setMethod("EXCESS_RETURN");
+      setModelName(`${ticker} Bank PB-ROE Valuation`);
+      setErBearRoe("14.0");
+      setErBaseRoe("17.5");
+      setErBullRoe("20.5");
+      setErBearCoe("12.5");
+      setErBaseCoe("11.5");
+      setErBullCoe("10.5");
+      setErTermG("5.0");
+      if (valuationInputs?.bvps && valuationInputs.bvps > 0) {
+        setBvps(String(Math.round(valuationInputs.bvps)));
+      }
+    } else if (presetId === "non_bank_dcf") {
+      setMethod("DCF");
+      setModelName(`${ticker} DCF (FCFF) Valuation`);
+      setDcfBearWacc("12.0");
+      setDcfBaseWacc("10.5");
+      setDcfBullWacc("9.5");
+      setDcfTermG("3.5");
+      if (valuationInputs?.revenue && valuationInputs.revenue > 0) {
+        setBaseRevenue(String(Math.round(valuationInputs.revenue / 1_000_000)));
+      }
+      if (valuationInputs?.netDebt !== null && valuationInputs?.netDebt !== undefined) {
+        setNetDebt(String(Math.round(valuationInputs.netDebt / 1_000_000)));
+      }
+    } else if (presetId === "non_bank_ev_ebitda") {
+      setMethod("EV_EBITDA");
+      setModelName(`${ticker} EV/EBITDA Comps Valuation`);
+      setCompsBearMult("6.0");
+      setCompsBaseMult("8.0");
+      setCompsBullMult("10.0");
+      if (valuationInputs?.ebitda && valuationInputs.ebitda > 0) {
+        setCompsMetricVal(String(Math.round(valuationInputs.ebitda / 1_000_000)));
+      }
+      if (valuationInputs?.netDebt !== null && valuationInputs?.netDebt !== undefined) {
+        setNetDebt(String(Math.round(valuationInputs.netDebt / 1_000_000)));
+      }
+    }
+    if (valuationInputs?.sharesOutstanding && valuationInputs.sharesOutstanding > 0) {
+      setSharesOut(String(Number((valuationInputs.sharesOutstanding / 1_000_000).toFixed(2))));
+    }
+  }
 
   function buildPayload() {
     const shares = Number(sharesOut);
@@ -309,6 +459,10 @@ export function ValuationWorkbench({
   }
 
   async function handleCalculate(illustrative = false) {
+    if (clientValidationErrors.length > 0 && !illustrative) {
+      setErrorMsg(clientValidationErrors[0]);
+      return;
+    }
     setLoading(true);
     setErrorMsg(null);
     setSaveFeedback(null);
@@ -333,6 +487,7 @@ export function ValuationWorkbench({
         return;
       }
       setResult(json.data.result);
+      setComputedAtIso(new Date().toISOString());
     } catch {
       setErrorMsg("Network error executing valuation engine.");
     } finally {
@@ -341,16 +496,30 @@ export function ValuationWorkbench({
   }
 
   async function handleSaveModel() {
+    if (clientValidationErrors.length > 0) {
+      setSaveFeedback({ type: "err", msg: clientValidationErrors[0] });
+      return;
+    }
     setSaving(true);
     setSaveFeedback(null);
     try {
       const res = await fetch(`/api/v1/companies/${ticker}/valuations`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(buildPayload()),
+        body: JSON.stringify({
+          ...buildPayload(),
+          syncToThesis,
+          syncToWatchlists,
+        }),
       });
       const json = (await res.json()) as {
-        data?: { modelId: string; result: ValuationResult };
+        data?: {
+          modelId: string;
+          computedAt: string;
+          result: ValuationResult;
+          syncedThesisId: string | null;
+          syncedWatchlistItems: number;
+        };
         error?: { code?: string; message: string };
       };
       if (res.status === 401) {
@@ -365,10 +534,25 @@ export function ValuationWorkbench({
         return;
       }
       setResult(json.data.result);
+      setComputedAtIso(json.data.computedAt ?? new Date().toISOString());
+      const syncParts: string[] = [];
+      if (json.data.syncedThesisId) syncParts.push("Tesis Investasi diperbarui");
+      if (json.data.syncedWatchlistItems > 0) {
+        syncParts.push(`${json.data.syncedWatchlistItems} Watchlist disinkronkan`);
+      }
       setSaveFeedback({
         type: "ok",
-        msg: `Saved model ${json.data.modelId} (formula ${json.data.result.formulaVersion}).`,
+        msg: `Model ${json.data.modelId} tersimpan (${json.data.result.formulaVersion})${syncParts.length ? ` · ${syncParts.join(" · ")}` : ""}.`,
       });
+      // Refresh saved valuation list
+      fetch(`/api/v1/companies/${encodeURIComponent(ticker)}/valuations`)
+        .then(async (r) =>
+          r.ok ? ((await r.json()) as { data?: { models?: SavedValuationSummaryItem[] } }) : null
+        )
+        .then((listJson) => {
+          if (listJson?.data?.models) setSavedModels(listJson.data.models);
+        })
+        .catch(() => {});
     } catch {
       setSaveFeedback({ type: "err", msg: "Network error while saving valuation model." });
     } finally {
@@ -403,12 +587,12 @@ export function ValuationWorkbench({
 
   return (
     <div className="space-y-4">
-      {valuationInputs?.asOfPeriodLabel && (
+      {valuationInputs?.asOfPeriodLabel ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-2.5 text-[12px] text-[#065F46]">
           <div>
             <strong>Sinkronisasi Central Financial Database:</strong> Data aktual periode{" "}
             <span className="font-mono font-semibold">{valuationInputs.asOfPeriodLabel}</span> ({valuationInputs.currencyCode})
-            tersedia. Asumsi valuasi Anda tetap tersimpan terpisah dari angka laporan resmi.
+            tersedia{inputReadiness.missingFields.length > 0 ? ` — input belum lengkap: ${inputReadiness.missingFields.join(", ")}.` : " dan siap untuk autofill."}
           </div>
           <button
             type="button"
@@ -418,7 +602,65 @@ export function ValuationWorkbench({
             Isi Input dari {valuationInputs.asOfPeriodLabel}
           </button>
         </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#D69B32]/40 bg-[#FFFBF0] px-4 py-2.5 text-[12px] text-[#7A540E]">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D69B32]" />
+            <div>
+              <strong>Data Laporan Keuangan {ticker} Belum Tersedia untuk Autofill:</strong>{" "}
+              Input yang dibutuhkan ({inputReadiness.missingFields.join(", ")}) belum terisi di D1. Anda tetap dapat memasukkan asumsi manual secara transparan di bawah, atau unggah LK resmi &amp; harga EOD terlebih dahulu.
+            </div>
+          </div>
+          <Link
+            href="/financial-database"
+            className="shrink-0 rounded border border-[#D69B32]/50 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#172B4D] hover:bg-[#F8FAFC]"
+          >
+            Unggah LK / EOD →
+          </Link>
+        </div>
       )}
+
+      {/* Bank vs Non-Bank Quick Presets */}
+      <section className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-[#294765]">
+            Preset Valuasi Institusional (Bank vs Non-Bank)
+          </div>
+          <span className="text-[11px] text-[#64748B]">
+            Archetype emiten: <strong className="text-[#172B4D]">{policy.label}</strong>
+          </span>
+        </div>
+        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
+          {VALUATION_PRESETS.map((preset) => {
+            const isSelected = activePreset === preset.id && method === preset.methodCode;
+            const isRecommended =
+              (archetype === "bank" && preset.targetArchetype === "bank") ||
+              (archetype !== "bank" && preset.targetArchetype === "non_bank");
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => applyPreset(preset.id)}
+                className={`rounded-md border p-3 text-left transition-colors ${
+                  isSelected
+                    ? "border-[#172B4D] bg-white ring-1 ring-[#172B4D]/20"
+                    : "border-[#CBD5E1] bg-white hover:border-[#3973B9]"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[12px] font-semibold text-[#172B4D]">{preset.label}</span>
+                  {isRecommended && (
+                    <span className="rounded bg-[#23856D]/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#23856D]">
+                      Cocok
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-[11px] leading-snug text-[#64748B]">{preset.summary}</p>
+              </button>
+            );
+          })}
+        </div>
+      </section>
       {/* Method Selector & Archetype Guidance */}
       <section className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -653,13 +895,49 @@ export function ValuationWorkbench({
           </div>
         )}
 
+        {/* Inline Input Range Validation Warnings */}
+        {clientValidationErrors.length > 0 && (
+          <div className="rounded border border-[#C65353]/40 bg-[#FFF5F5] px-3 py-2 text-[11px] text-[#A83838] space-y-0.5">
+            <div className="font-semibold">Validasi Rentang Parameter Valuasi:</div>
+            {clientValidationErrors.map((err, idx) => (
+              <div key={idx}>• {err}</div>
+            ))}
+          </div>
+        )}
+
+        {/* Sync Options to Thesis & Watchlists */}
+        <div className="flex flex-wrap items-center gap-4 border-t border-[#E2E8F0] pt-3 text-[11px] text-[#294765]">
+          <span className="inline-flex items-center gap-1 font-semibold text-[#172B4D]">
+            <Link2 className="h-3.5 w-3.5 text-[#3973B9]" />
+            Sinkronisasi saat Simpan:
+          </span>
+          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={syncToThesis}
+              onChange={(e) => setSyncToThesis(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-[#CBD5E1]"
+            />
+            <span>Perbarui Target Price &amp; Ringkasan di Investment Thesis</span>
+          </label>
+          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={syncToWatchlists}
+              onChange={(e) => setSyncToWatchlists(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-[#CBD5E1]"
+            />
+            <span>Sinkronkan Target Price di Watchlist ({ticker})</span>
+          </label>
+        </div>
+
         {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2 border-t border-[#E2E8F0] pt-3">
+        <div className="flex flex-wrap items-center gap-2 pt-1">
           <button
             type="button"
-            disabled={loading}
+            disabled={loading || clientValidationErrors.length > 0}
             onClick={() => handleCalculate(false)}
-            className="inline-flex items-center gap-1.5 rounded bg-[#172B4D] px-4 py-2 text-[12px] font-medium text-white hover:bg-[#294765] disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded bg-[#172B4D] px-4 py-2 text-[12px] font-medium text-white hover:bg-[#294765] disabled:opacity-50"
           >
             <Calculator className="h-3.5 w-3.5" />
             {loading ? "Menghitung..." : "Hitung Bear / Base / Bull & Sensitivitas"}
@@ -675,9 +953,9 @@ export function ValuationWorkbench({
           </button>
           <button
             type="button"
-            disabled={saving}
+            disabled={saving || clientValidationErrors.length > 0}
             onClick={handleSaveModel}
-            className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3.5 py-2 text-[12px] font-medium text-[#172B4D] hover:bg-[#F5F7FA] disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3.5 py-2 text-[12px] font-medium text-[#172B4D] hover:bg-[#F5F7FA] disabled:opacity-50"
           >
             <Save className="h-3.5 w-3.5" />
             {saving ? "Menyimpan..." : "Simpan ke Workspace"}
@@ -838,6 +1116,43 @@ export function ValuationWorkbench({
             </section>
           )}
 
+          {/* Assumptions & Calculation Timestamp Audit Strip */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 text-[11px] text-[#475569]">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-1 font-semibold text-[#172B4D]">
+                <Clock className="h-3.5 w-3.5 text-[#3973B9]" />
+                Tanggal Kalkulasi:{" "}
+                <strong className="font-mono">
+                  {computedAtIso ? computedAtIso.replace("T", " ").slice(0, 19) + " UTC" : "Live Preview"}
+                </strong>
+              </span>
+              <span>
+                Metode: <strong className="font-mono text-[#172B4D]">{result.methodCode}</strong>
+              </span>
+              <span>
+                Formula: <strong className="font-mono text-[#172B4D]">{result.formulaVersion}</strong>
+              </span>
+              {method === "DCF" && (
+                <span>
+                  Base WACC <strong className="font-mono">{dcfBaseWacc}%</strong> · Terminal g{" "}
+                  <strong className="font-mono">{dcfTermG}%</strong> · Tax{" "}
+                  <strong className="font-mono">{dcfTaxRate}%</strong>
+                </span>
+              )}
+              {method === "EXCESS_RETURN" && (
+                <span>
+                  BVPS <strong className="font-mono">{bvps}</strong> · Base ROE{" "}
+                  <strong className="font-mono">{erBaseRoe}%</strong> · CoE{" "}
+                  <strong className="font-mono">{erBaseCoe}%</strong> · g{" "}
+                  <strong className="font-mono">{erTermG}%</strong>
+                </span>
+              )}
+            </div>
+            <span className="font-mono text-[10px] text-[#64748B]">
+              Shares: {sharesOut} Mn · Currency: {reportingCurrency}
+            </span>
+          </div>
+
           {/* 2D Sensitivity Matrix */}
           <section className="overflow-x-auto rounded-md border border-[#E2E8F0] bg-white">
             <div className="border-b border-[#E2E8F0] px-4 py-2.5 text-[12px] font-semibold text-[#172B4D]">
@@ -892,6 +1207,54 @@ export function ValuationWorkbench({
             </table>
           </section>
         </div>
+      )}
+
+      {/* Saved Valuation Models History */}
+      {savedModels.length > 0 && (
+        <section className="overflow-x-auto rounded-md border border-[#E2E8F0] bg-white">
+          <div className="flex items-center justify-between border-b border-[#E2E8F0] px-4 py-2.5 text-[12px]">
+            <span className="font-semibold text-[#172B4D]">
+              Model Valuasi Tersimpan ({savedModels.length})
+            </span>
+            <Link href="/workspace/watchlists" className="text-[11px] font-medium text-[#3973B9] hover:underline">
+              Lihat Watchlists &amp; Tesis →
+            </Link>
+          </div>
+          <table className="w-full border-collapse text-left text-[12px] tabular-nums">
+            <thead>
+              <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-semibold uppercase text-[#64748B]">
+                <th className="px-3 py-2">Model</th>
+                <th className="px-3 py-2">Metode</th>
+                <th className="px-3 py-2 text-right">Bear FV</th>
+                <th className="px-3 py-2 text-right">Base FV</th>
+                <th className="px-3 py-2 text-right">Bull FV</th>
+                <th className="px-3 py-2 text-right">Tanggal Hitung</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F1F5F9]">
+              {savedModels.map((m) => (
+                <tr key={m.id} className="hover:bg-[#F8FAFC]">
+                  <td className="px-3 py-2 font-medium text-[#172B4D]">{m.modelName}</td>
+                  <td className="px-3 py-2 font-mono text-[11px] text-[#3973B9]">
+                    {m.methodCode.replace("_", "/")}
+                  </td>
+                  <td className="px-3 py-2 text-right text-[#64748B]">
+                    {m.output?.bearFairValuePerShare ? `${m.currencyCode} ${formatNumber(m.output.bearFairValuePerShare, 0)}` : "—"}
+                  </td>
+                  <td className="px-3 py-2 text-right font-semibold text-[#23856D]">
+                    {m.output?.baseFairValuePerShare ? `${m.currencyCode} ${formatNumber(m.output.baseFairValuePerShare, 0)}` : "—"}
+                  </td>
+                  <td className="px-3 py-2 text-right text-[#64748B]">
+                    {m.output?.bullFairValuePerShare ? `${m.currencyCode} ${formatNumber(m.output.bullFairValuePerShare, 0)}` : "—"}
+                  </td>
+                  <td className="px-3 py-2 text-right font-mono text-[11px] text-[#64748B]">
+                    {m.output?.computedAt ? m.output.computedAt.slice(0, 10) : m.updatedAt.slice(0, 10)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
       )}
     </div>
   );

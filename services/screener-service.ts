@@ -284,15 +284,27 @@ export interface ScreenerPreviewOutput {
   template: ScreeningTemplateDto;
   appliedPillars: PillarDefinition[];
   isSyntheticSimulation: boolean;
+  coverageSummary: {
+    totalUniverse: number;
+    withFinancialsCount: number;
+  };
   result: ScoringEngineResult;
 }
 
 export async function runScreenerPreview(req: ScreenerPreviewRequest): Promise<ScreenerPreviewOutput> {
   const db = getDb();
-  const [templates, dictRows] = await Promise.all([
+  const [templates, dictRows, covRow] = await Promise.all([
     listScreeningTemplates(),
     db.select().from(metricDictionary),
+    db
+      .select({
+        hasFinancials: companyLatestSnapshots.hasFinancials,
+      })
+      .from(companyLatestSnapshots),
   ]);
+
+  const totalUniverse = covRow.length;
+  const withFinancialsCount = covRow.filter((r) => r.hasFinancials === 1).length;
 
   const template = templates.find((t) => t.code === req.templateCode) ?? templates[0];
   if (!template) {
@@ -312,9 +324,21 @@ export async function runScreenerPreview(req: ScreenerPreviewRequest): Promise<S
     metricDirections[row.metricCode.toUpperCase()] = row.isHigherBetter === 0 ? 0 : 1;
   }
 
-  const candidates = req.simulationMode
+  let candidates = req.simulationMode
     ? buildSyntheticSimulationCandidates(template.archetype)
     : await loadLiveScoringCandidates();
+
+  if (!req.simulationMode && req.filters?.onlyWithFinancials) {
+    const finSnapIds = new Set(
+      (
+        await db
+          .select({ companyId: companyLatestSnapshots.companyId })
+          .from(companyLatestSnapshots)
+          .where(eq(companyLatestSnapshots.hasFinancials, 1))
+      ).map((r) => r.companyId)
+    );
+    candidates = candidates.filter((c) => finSnapIds.has(c.companyId));
+  }
 
   const result = runScoringEngine({
     candidates,
@@ -330,6 +354,10 @@ export async function runScreenerPreview(req: ScreenerPreviewRequest): Promise<S
     template,
     appliedPillars,
     isSyntheticSimulation: req.simulationMode,
+    coverageSummary: {
+      totalUniverse,
+      withFinancialsCount,
+    },
     result,
   };
 }

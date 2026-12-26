@@ -1,12 +1,15 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/database";
 import {
   companies,
   companyLatestSnapshots,
+  investmentTheses,
   valuationAssumptions,
   valuationModels,
   valuationOutputs,
   valuationScenarios,
+  watchlistItems,
+  watchlists,
 } from "@/database/schema";
 import {
   type AnyValuationInput,
@@ -136,10 +139,14 @@ export async function listUserCompanyValuations(
 export async function saveUserCompanyValuation(
   ticker: string,
   userId: string,
-  payload: ValuationRequestPayload
+  payload: ValuationRequestPayload,
+  options?: { syncToThesis?: boolean; syncToWatchlists?: boolean }
 ): Promise<{
   modelId: string;
+  computedAt: string;
   result: ValuationResult;
+  syncedThesisId: string | null;
+  syncedWatchlistItems: number;
 } | null> {
   const preview = await runCompanyValuationPreview(ticker, payload);
   if (!preview) return null;
@@ -213,5 +220,91 @@ export async function saveUserCompanyValuation(
     computedAt: now,
   });
 
-  return { modelId, result: preview.result };
+  const roundedFv = Math.round(preview.result.baseFairValuePerShare * 100) / 100;
+  let syncedThesisId: string | null = null;
+  let syncedWatchlistItems = 0;
+
+  // Optional propagation to the user's Investment Thesis for this company
+  if (options?.syncToThesis && Number.isFinite(roundedFv) && roundedFv > 0) {
+    const [existingThesis] = await db
+      .select()
+      .from(investmentTheses)
+      .where(
+        and(
+          eq(investmentTheses.companyId, preview.company.id),
+          eq(investmentTheses.userId, userId)
+        )
+      )
+      .limit(1);
+
+    const valuationSummaryLine = `[Auto-linked Valuation ${now.slice(0, 10)}] ${payload.methodCode} Base FV: ${payload.currencyCode ?? "IDR"} ${roundedFv.toLocaleString("en-US")} (Bear: ${preview.result.bearFairValuePerShare ? Math.round(preview.result.bearFairValuePerShare).toLocaleString("en-US") : "N/A"}, Bull: ${preview.result.bullFairValuePerShare ? Math.round(preview.result.bullFairValuePerShare).toLocaleString("en-US") : "N/A"}).`;
+
+    if (existingThesis) {
+      const nextNote = existingThesis.valuationAttractivenessNote
+        ? `${existingThesis.valuationAttractivenessNote}\n${valuationSummaryLine}`
+        : valuationSummaryLine;
+      await db
+        .update(investmentTheses)
+        .set({
+          targetPriceIdr: roundedFv,
+          valuationAttractivenessNote: nextNote,
+          updatedAt: now,
+        })
+        .where(eq(investmentTheses.id, existingThesis.id));
+      syncedThesisId = existingThesis.id;
+    } else {
+      const newThesisId = `th_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+      await db.insert(investmentTheses).values({
+        id: newThesisId,
+        companyId: preview.company.id,
+        userId,
+        visibility: "private",
+        stance: "watchlist",
+        valuationAttractivenessNote: valuationSummaryLine,
+        targetPriceIdr: roundedFv,
+        horizonMonths: 12,
+        updatedAt: now,
+      });
+      syncedThesisId = newThesisId;
+    }
+  }
+
+  // Optional propagation to the user's matching Watchlist items
+  if (options?.syncToWatchlists && Number.isFinite(roundedFv) && roundedFv > 0) {
+    const userLists = await db
+      .select({ id: watchlists.id })
+      .from(watchlists)
+      .where(eq(watchlists.userId, userId));
+
+    if (userLists.length > 0) {
+      const wlIds = userLists.map((l) => l.id);
+      const upperTicker = preview.company.primaryTicker.toUpperCase();
+      const matchingItems = await db
+        .select({ id: watchlistItems.id })
+        .from(watchlistItems)
+        .where(
+          and(
+            inArray(watchlistItems.watchlistId, wlIds),
+            eq(watchlistItems.entityType, "company"),
+            eq(watchlistItems.entityId, upperTicker)
+          )
+        );
+
+      for (const item of matchingItems) {
+        await db
+          .update(watchlistItems)
+          .set({ targetPriceIdr: roundedFv })
+          .where(eq(watchlistItems.id, item.id));
+        syncedWatchlistItems++;
+      }
+    }
+  }
+
+  return {
+    modelId,
+    computedAt: now,
+    result: preview.result,
+    syncedThesisId,
+    syncedWatchlistItems,
+  };
 }
