@@ -106,17 +106,17 @@ export function SectorTileGrid({
         <div
           role="group"
           aria-label="Pilihan tampilan kartu sektor"
-          className="inline-flex items-center rounded-lg border border-[#CBD5E1] bg-white p-0.5 shadow-2xs"
+          className="ieq-seg"
         >
           <button
             type="button"
             onClick={() => handleModeChange("cards")}
             aria-pressed={displayMode === "cards"}
             data-testid="sector-view-cards"
-            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] focus-visible:ring-offset-1 ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11.5px] font-semibold transition-colors duration-100 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
               displayMode === "cards"
-                ? "bg-[#172B4D] text-white shadow-2xs"
-                : "text-[#475569] hover:bg-[#F5F7FA] hover:text-[#172B4D]"
+                ? "bg-white text-[#0B1221] shadow-xs"
+                : "text-[#64748B] hover:text-[#0B1221]"
             }`}
           >
             <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -127,10 +127,10 @@ export function SectorTileGrid({
             onClick={() => handleModeChange("list")}
             aria-pressed={displayMode === "list"}
             data-testid="sector-view-list"
-            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] focus-visible:ring-offset-1 ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11.5px] font-semibold transition-colors duration-100 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
               displayMode === "list"
-                ? "bg-[#172B4D] text-white shadow-2xs"
-                : "text-[#475569] hover:bg-[#F5F7FA] hover:text-[#172B4D]"
+                ? "bg-white text-[#0B1221] shadow-xs"
+                : "text-[#64748B] hover:text-[#0B1221]"
             }`}
           >
             <List className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

@@ -9,6 +9,7 @@ import {
   ConfidenceBadge,
 } from "@/components/ui/Badges";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
+import { CoverageRing } from "@/components/ui/CoverageRing";
 import { GicsTreePicker } from "@/components/ui/GicsTreePicker";
 import {
   ActiveFilterChipBar,
@@ -327,7 +328,7 @@ export function IssuerDirectoryClient({
       {/* Filters */}
       <div className="grid grid-cols-1 gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:grid-cols-2 lg:grid-cols-9">
         <div className="relative lg:col-span-2">
-          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#64748B]" aria-hidden="true" />
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#94A3B8]" aria-hidden="true" />
           <input
             type="search"
             aria-label="Cari ticker, nama emiten, atau sub-industri"
@@ -337,7 +338,7 @@ export function IssuerDirectoryClient({
               setPage(1);
             }}
             placeholder="Filter ticker, nama emiten, atau sub-industri..."
-            className="h-8 w-full rounded border border-[#CBD5E1] bg-white pl-8 pr-3 text-[12px] text-[#17202D] focus:border-[#3973B9]"
+            className="h-9 w-full rounded-lg border border-[#E6ECF5] bg-white pl-8 pr-3 text-[16px] text-[#0B1221] placeholder:text-[#94A3B8] focus:border-[#2563EB] sm:text-[12px]"
           />
         </div>
 
@@ -632,8 +633,11 @@ export function IssuerDirectoryClient({
                     <span>Not captured</span>
                   )}
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums font-medium text-[#17202D]">
-                  {formatNullablePercent(r.dataCompletenessPct, 0)}
+                <td className="px-3 py-2 text-right tabular-nums font-medium text-[#0B1221]">
+                  <CoverageRing
+                    pct={r.dataCompletenessPct}
+                    color={r.hasFinancials ? "#059669" : r.sectorCode === "40" ? "#2563EB" : "#64748B"}
+                  />
                 </td>
               </tr>
             ))}

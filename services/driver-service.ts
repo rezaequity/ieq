@@ -651,6 +651,94 @@ export async function getHomepageMacroShowcaseData() {
   };
 }
 
+export interface HomepageSparklineCardDto {
+  driverCode: string;
+  label: string;
+  sourceLabel: string;
+  unit: string;
+  latestDate: string | null;
+  latestValue: number | null;
+  deltaPct: number | null;
+  accentHex: string;
+  series: number[];
+}
+
+const PULSE_SPARKLINE_SPECS: Array<{
+  code: string;
+  label: string;
+  sourceLabel: string;
+  accentHex: string;
+}> = [
+  { code: "USD_IDR_RATE", label: "USD / IDR Spot", sourceLabel: "ECB Frankfurter", accentHex: "#059669" },
+  { code: "BI_POLICY_RATE", label: "BI Policy Rate", sourceLabel: "Bank Indonesia", accentHex: "#2563EB" },
+  { code: "NEWCASTLE_COAL_USD", label: "Newcastle Coal", sourceLabel: "World Bank Pink Sheet", accentHex: "#E11D48" },
+  { code: "LBMA_GOLD_USD", label: "LBMA Gold", sourceLabel: "World Bank Pink Sheet", accentHex: "#D97706" },
+  { code: "BRENT_CRUDE_USD", label: "Brent Crude", sourceLabel: "World Bank Pink Sheet", accentHex: "#0F172A" },
+];
+
+export async function getHomepageMacroPulseSparklines(): Promise<HomepageSparklineCardDto[]> {
+  const codes = PULSE_SPARKLINE_SPECS.map((s) => s.code);
+  const placeholders = codes.map(() => "?").join(",");
+
+  const [defsRes, obsRes] = await Promise.all([
+    env.DB.prepare(
+      `SELECT driver_code AS driverCode, unit FROM driver_definitions WHERE driver_code IN (${placeholders})`
+    )
+      .bind(...codes)
+      .all<{ driverCode: string; unit: string }>(),
+    env.DB.prepare(
+      `SELECT driver_code AS driverCode, observation_date AS observationDate, value
+       FROM (
+         SELECT
+           driver_code,
+           observation_date,
+           value,
+           ROW_NUMBER() OVER (PARTITION BY driver_code ORDER BY observation_date DESC) AS rn
+         FROM driver_observations
+         WHERE driver_code IN (${placeholders}) AND value IS NOT NULL
+       )
+       WHERE rn <= 16
+       ORDER BY driver_code ASC, observation_date ASC`
+    )
+      .bind(...codes)
+      .all<{ driverCode: string; observationDate: string; value: number }>(),
+  ]);
+
+  const unitByCode = new Map((defsRes.results ?? []).map((r) => [r.driverCode, r.unit]));
+  const ptsByCode = new Map<string, Array<{ date: string; value: number }>>();
+  for (const row of obsRes.results ?? []) {
+    const arr = ptsByCode.get(row.driverCode) ?? [];
+    arr.push({ date: row.observationDate, value: Number(row.value) });
+    ptsByCode.set(row.driverCode, arr);
+  }
+
+  const cards: HomepageSparklineCardDto[] = [];
+  for (const spec of PULSE_SPARKLINE_SPECS) {
+    if (cards.length >= 4) break;
+    const pts = ptsByCode.get(spec.code) ?? [];
+    if (pts.length === 0) continue;
+    const latest = pts[pts.length - 1];
+    const prev = pts.length > 1 ? pts[pts.length - 2] : null;
+    const deltaPct =
+      prev && prev.value !== 0
+        ? Number((((latest.value - prev.value) / Math.abs(prev.value)) * 100).toFixed(2))
+        : null;
+    cards.push({
+      driverCode: spec.code,
+      label: spec.label,
+      sourceLabel: spec.sourceLabel,
+      unit: unitByCode.get(spec.code) ?? "",
+      latestDate: latest.date,
+      latestValue: latest.value,
+      deltaPct,
+      accentHex: spec.accentHex,
+      series: pts.map((p) => p.value),
+    });
+  }
+
+  return cards;
+}
+
 export interface WorkspaceSectorSummary {
   code: string;
   name: string;

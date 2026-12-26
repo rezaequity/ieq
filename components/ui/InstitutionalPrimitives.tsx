@@ -29,7 +29,7 @@ export function ActiveFilterChipBar({
     <div
       role="region"
       aria-label="Filter aktif"
-      className={`flex flex-wrap items-center gap-1.5 border-b border-[#E2E8F0] bg-[#F8FAFC]/80 px-4 py-2 text-[11px] ${className}`}
+      className={`flex flex-wrap items-center gap-1.5 border-b border-[#E6ECF5] bg-[#F8FAFD] px-4 py-2 text-[11px] ${className}`}
     >
       <span className="font-semibold uppercase tracking-wide text-[#64748B]">
         Filter Aktif ({chips.length}):
@@ -37,7 +37,7 @@ export function ActiveFilterChipBar({
       {chips.map((chip) => (
         <span
           key={chip.key}
-          className="inline-flex items-center gap-1 rounded-full border border-[#3973B9]/35 bg-[#EFF6FF] px-2.5 py-0.5 text-[#172B4D]"
+          className="inline-flex items-center gap-1 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-0.5 text-[#1D4ED8]"
         >
           <span className="text-[#475569]">{chip.label}:</span>
           <strong className="font-semibold">{chip.value}</strong>
@@ -45,7 +45,7 @@ export function ActiveFilterChipBar({
             type="button"
             onClick={chip.onRemove}
             aria-label={`Hapus filter ${chip.label}: ${chip.value}`}
-            className="ml-0.5 rounded-full p-0.5 text-[#475569] hover:bg-[#DBEAFE] hover:text-[#172B4D]"
+            className="ml-0.5 rounded-full p-0.5 text-[#1D4ED8] hover:bg-[#DBEAFE]"
           >
             <X className="h-3 w-3" aria-hidden="true" />
           </button>
@@ -54,7 +54,7 @@ export function ActiveFilterChipBar({
       <button
         type="button"
         onClick={onResetAll}
-        className="ml-auto inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-0.5 font-medium text-[#475569] hover:border-[#172B4D] hover:text-[#172B4D]"
+        className="ieq-press ml-auto inline-flex items-center gap-1 rounded-lg border border-[#E6ECF5] bg-white px-2.5 py-1 font-semibold text-[#475569] hover:border-[#2563EB] hover:text-[#2563EB]"
       >
         <RotateCcw className="h-3 w-3" aria-hidden="true" />
         <span>Reset Semua</span>
@@ -112,14 +112,14 @@ export function DataProvenanceStrip({
       {items.map((it) => {
         const cls =
           it.tone === "fresh"
-            ? "border-[#23856D]/30 bg-[#ECFDF5] text-[#065F46]"
+            ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#059669]"
             : it.tone === "warn"
-              ? "border-[#D69B32]/40 bg-[#FFFBF0] text-[#7A540E]"
-              : "border-[#E2E8F0] bg-[#F8FAFC] text-[#334155]";
+              ? "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]"
+              : "border-[#E6ECF5] bg-[#F8FAFD] text-[#334155]";
         return (
           <span
             key={it.label}
-            className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 ${cls}`}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 ${cls}`}
           >
             <span className="text-[10px] font-medium opacity-80">{it.label}:</span>
             <strong className="font-mono text-[10.5px] font-semibold tabular-nums">
@@ -149,15 +149,15 @@ export function ResearchEmptyState({
   actionHref?: string;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-6 py-8 text-center">
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFD] px-6 py-8 text-center">
       <Info className="h-5 w-5 text-[#64748B]" aria-hidden="true" />
-      <h3 className="mt-2 text-[13px] font-semibold text-[#172B4D]">{title}</h3>
+      <h3 className="mt-2 font-display text-[14px] font-bold text-[#0B1221]">{title}</h3>
       <p className="mt-1 max-w-md text-[12px] leading-relaxed text-[#64748B]">{description}</p>
       {actionLabel && onAction && (
         <button
           type="button"
           onClick={onAction}
-          className="mt-3 rounded bg-[#172B4D] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#294765]"
+          className="ieq-press mt-3 rounded-lg bg-[#2563EB] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1D4ED8]"
         >
           {actionLabel}
         </button>
@@ -165,7 +165,7 @@ export function ResearchEmptyState({
       {actionLabel && actionHref && !onAction && (
         <Link
           href={actionHref}
-          className="mt-3 rounded bg-[#172B4D] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#294765]"
+          className="ieq-press mt-3 rounded-lg bg-[#2563EB] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1D4ED8]"
         >
           {actionLabel}
         </Link>

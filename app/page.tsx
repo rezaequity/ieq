@@ -1,13 +1,11 @@
 import Link from "next/link";
 import {
   ChevronDown,
-  Database,
   Scale,
-  ShieldCheck,
-  SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
 import { GicsExplorer } from "@/features/universe/GicsExplorer";
+import { MacroPulseSparklines } from "@/features/home/MacroPulseSparklines";
 import { MacroTransmissionShowcase } from "@/features/home/MacroTransmissionShowcase";
 import {
   QuickTickerHubClient,
@@ -19,6 +17,7 @@ import {
 } from "@/features/home/SectorIndustryHubClient";
 import { getServerSessionUser, hasRole } from "@/lib/session";
 import {
+  getHomepageMacroPulseSparklines,
   getHomepageMacroShowcaseData,
   listSystemPeerGroups,
 } from "@/services/driver-service";
@@ -53,6 +52,7 @@ export default async function HomePage() {
     allCompanies,
     peerGroups,
     macroShowcase,
+    pulseSparklines,
     savedMacroLayout,
     sessionUser,
     tree,
@@ -68,6 +68,7 @@ export default async function HomePage() {
     }),
     listSystemPeerGroups(),
     getHomepageMacroShowcaseData(),
+    getHomepageMacroPulseSparklines().catch(() => []),
     getHomepageMacroLayout(),
     getServerSessionUser(),
     getGicsExplorerTree(),
@@ -88,13 +89,19 @@ export default async function HomePage() {
 
   const m = overview.metrics;
 
-  // Sort all 11 GICS sectors by issuer count descending for intuitive scanning
   const sortedSectors = [...sectors].sort((a, b) => {
     if (b.issuerCount !== a.issuerCount) return b.issuerCount - a.issuerCount;
     return a.code.localeCompare(b.code);
   });
 
-  // Build Sector -> Active Sub-Industries summary for Right-Lane Option 2 inline expand
+  // Count how many issuers per sector have verified financials
+  const lkCountBySector = new Map<string, number>();
+  for (const c of allCompanies.data) {
+    if (c.hasFinancials === 1 && c.sectorCode) {
+      lkCountBySector.set(c.sectorCode, (lkCountBySector.get(c.sectorCode) ?? 0) + 1);
+    }
+  }
+
   const treeBySector = new Map(tree.map((s) => [s.code, s]));
   const sectorHubItems: SectorHubItem[] = sortedSectors.map((sec) => {
     const node = treeBySector.get(sec.code);
@@ -123,6 +130,7 @@ export default async function HomePage() {
       code: sec.code,
       name: sec.name,
       issuerCount: sec.issuerCount,
+      hasFinancialsCount: lkCountBySector.get(sec.code) ?? 0,
       subIndustries: subSummaries,
       topTickers: tickers,
     };
@@ -130,7 +138,6 @@ export default async function HomePage() {
 
   const mainBoardCount = allCompanies.data.filter((c) => c.listingBoard === "Main").length;
 
-  // Build concise bilingual cohort chips from real D1 system peer groups
   const cohorts: HomeCohortPreset[] = peerGroups.slice(0, 4).map((pg) => ({
     id: pg.id,
     label: shortenCohortLabel(pg.name),
@@ -141,90 +148,70 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-5">
-      {/* Unified Two-Tier Top Action Hub & Quick-Launch Dock (Option 2) */}
-      <section className="overflow-hidden rounded-md border border-[#E2E8F0] bg-white">
-        {/* Upper Tier: Title, Universe Metrics & Primary Research Shortcuts */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-[20px] font-semibold tracking-tight text-[#172B4D]">
-              Equity Research Workspace
+      {/* Opsi E Top Command Header */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-[#0B1221] sm:text-[25px]">
+              Market Overview &amp; Research Command
             </h1>
-            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F5F7FA] px-3 py-1 text-[11px] font-medium text-[#475569] tabular-nums">
-              <strong className="font-semibold text-[#172B4D]">
-                {m.identifiedIssuers.toLocaleString("id-ID")} Emiten
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[#64748B] tabular-nums">
+              <strong className="font-semibold text-[#0B1221]">
+                {m.identifiedIssuers.toLocaleString("id-ID")} emiten
               </strong>
-              <span className="text-[#CBD5E1]">·</span>
+              <span>·</span>
               <span>7 Bursa (945 IDX)</span>
-              <span className="text-[#CBD5E1]">·</span>
+              <span>·</span>
               <span>{m.classifiedIssuers.toLocaleString("id-ID")} GICS</span>
-              <span className="text-[#CBD5E1]">·</span>
+              <span>·</span>
               <Link
                 href="/companies?hasFinancials=true"
-                className="font-semibold text-[#166534] hover:underline"
+                className="font-semibold text-[#059669] hover:underline"
               >
-                {m.issuersWithFinancials} Ber-LK
+                ✓ {m.issuersWithFinancials} Ber-LK Lengkap
               </Link>
-              <span className="text-[#CBD5E1]">·</span>
-              <span>{macroShowcase.drivers.length} Drivers</span>
               {latestFxDate && (
                 <>
-                  <span className="text-[#CBD5E1]">·</span>
-                  <span className="font-mono text-[10.5px] text-[#294765]">FX {latestFxDate}</span>
+                  <span className="hidden sm:inline">·</span>
+                  <span className="hidden font-mono text-[11px] text-[#475569] sm:inline">
+                    FX {latestFxDate}
+                  </span>
                 </>
               )}
               {latestDriverDate && (
                 <>
-                  <span className="text-[#CBD5E1]">·</span>
-                  <span className="font-mono text-[10.5px] text-[#294765]">Makro {latestDriverDate}</span>
+                  <span className="hidden md:inline">·</span>
+                  <span className="hidden font-mono text-[11px] text-[#475569] md:inline">
+                    Makro {latestDriverDate}
+                  </span>
                 </>
               )}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-[12px]">
-            <Link
-              href="/compare"
-              className="inline-flex items-center gap-1.5 rounded bg-[#3973B9] px-3.5 py-1.5 font-medium text-white transition-colors hover:bg-[#294765]"
-            >
-              <Scale className="h-3.5 w-3.5" />
-              <span>+ Bandingkan Peer</span>
-            </Link>
+          <div className="flex shrink-0 items-center gap-2">
             <Link
               href="/stock-picker"
-              className="inline-flex items-center gap-1.5 rounded bg-[#172B4D] px-3.5 py-1.5 font-medium text-white transition-colors hover:bg-[#294765]"
+              className="ieq-press inline-flex items-center gap-1.5 rounded-[10px] border border-[#E6ECF5] bg-white px-3.5 py-2 text-[12px] font-semibold text-[#0B1221] shadow-xs hover:border-[#2563EB]/45 hover:text-[#2563EB]"
             >
-              <Sparkles className="h-3.5 w-3.5 text-[#7DD3FC]" />
+              <Sparkles className="h-3.5 w-3.5 text-[#2563EB]" />
               <span>Stock Picker</span>
             </Link>
             <Link
-              href="/drivers"
-              className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 font-medium text-[#172B4D] transition-colors hover:bg-[#F5F7FA]"
+              href="/compare"
+              className="ieq-press inline-flex items-center gap-1.5 rounded-[10px] bg-[#2563EB] px-4 py-2 text-[12px] font-semibold text-white shadow-xs hover:bg-[#1D4ED8]"
             >
-              <SlidersHorizontal className="h-3.5 w-3.5 text-[#3973B9]" />
-              <span>Driver Makro</span>
-            </Link>
-            <Link
-              href="/gics-management"
-              className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 font-medium text-[#172B4D] transition-colors hover:bg-[#F5F7FA]"
-            >
-              <Database className="h-3.5 w-3.5 text-[#23856D]" />
-              <span>GICS DB</span>
-            </Link>
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 font-medium text-[#172B4D] transition-colors hover:bg-[#F5F7FA]"
-            >
-              <ShieldCheck className="h-3.5 w-3.5 text-[#D69B32]" />
-              <span>QA &amp; Data</span>
+              <Scale className="h-3.5 w-3.5" />
+              <span>+ Compare Peers</span>
             </Link>
           </div>
         </div>
 
-        {/* Lower Tier: Compact 1-Click Peer Compare & Quick Screening Dock */}
-        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 py-2 text-[11px]">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 font-semibold uppercase tracking-wide text-[#64748B]">
-              Bandingkan Peer 1-Klik:
+        {/* Compact 1-Click Peer Compare & Screening Rail (Swipeable on Mobile) */}
+        <div className="ieq-card no-scrollbar flex items-center justify-between gap-4 overflow-x-auto px-4 py-2.5 text-[11px]">
+          <div className="flex shrink-0 items-center gap-1.5">
+            <span className="mr-1 font-bold uppercase tracking-wider text-[#94A3B8] text-[10px]">
+              Bandingkan 1-Klik:
             </span>
             {peerGroups.slice(0, 5).map((pg) => {
               const tickers = pg.tickers.slice(0, 5);
@@ -233,10 +220,10 @@ export default async function HomePage() {
                   key={pg.id}
                   href={`/compare?tickers=${encodeURIComponent(tickers.join(","))}`}
                   title={`Bandingkan ${pg.name}: ${tickers.join(", ")}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#CBD5E1] bg-white px-2.5 py-0.5 font-medium text-[#172B4D] transition-colors hover:border-[#3973B9] hover:bg-[#EBF2FA] hover:text-[#172B4D]"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#E6ECF5] bg-[#F8FAFD] px-2.5 py-1 font-medium text-[#334155] transition-colors hover:border-[#2563EB] hover:bg-[#EFF6FF] hover:text-[#1D4ED8]"
                 >
                   <span>{shortenCohortLabel(pg.name)}</span>
-                  <span className="rounded bg-[#F1F5F9] px-1 font-mono text-[10px] font-semibold text-[#64748B] tabular-nums">
+                  <span className="font-mono text-[10px] font-semibold text-[#94A3B8] tabular-nums">
                     {tickers.length}
                   </span>
                 </Link>
@@ -244,9 +231,9 @@ export default async function HomePage() {
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 font-semibold uppercase tracking-wide text-[#64748B]">
-              Screening Cepat:
+          <div className="flex shrink-0 items-center gap-1.5">
+            <span className="mr-1 font-bold uppercase tracking-wider text-[#94A3B8] text-[10px]">
+              Screening:
             </span>
             {[
               { code: "bank", label: "Bank Quality" },
@@ -256,7 +243,7 @@ export default async function HomePage() {
               <Link
                 key={tpl.code}
                 href={`/stock-picker?template=${tpl.code}`}
-                className="inline-flex items-center rounded-full border border-[#23856D]/30 bg-[#ECFDF5] px-2.5 py-0.5 font-medium text-[#166534] transition-colors hover:border-[#23856D] hover:bg-[#D1FAE5]"
+                className="inline-flex shrink-0 items-center rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-1 font-semibold text-[#059669] transition-colors hover:bg-[#D1FAE5]"
               >
                 {tpl.label}
               </Link>
@@ -265,9 +252,11 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Golden Ratio Dual-Lane Split (61.8% Left : 38.2% Right) */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.618fr)_minmax(0,1fr)] lg:items-start">
-        {/* LEFT LANE (61.8%): Quick Ticker Hub (Option 3 Clean Table) */}
+      {/* Opsi E Flagship 4 Full-Bleed Real-Data Macro Sparklines */}
+      <MacroPulseSparklines cards={pulseSparklines} />
+
+      {/* Dual-Lane Analytical Split (Research Watchlist + 11-Sector Donut Hub) */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.62fr)_minmax(0,1fr)] xl:items-start">
         <QuickTickerHubClient
           companies={allCompanies.data.map((c) => ({
             primaryTicker: c.primaryTicker,
@@ -283,6 +272,11 @@ export default async function HomePage() {
             marketCapIdrBn: c.marketCapIdrBn,
             specialCaseFlag: c.specialCaseFlag,
             hasFinancials: c.hasFinancials,
+            latestPeriodLabel: c.latestPeriodLabel,
+            roePct: c.roePct,
+            derX: c.derX,
+            revGrowthPct: c.revGrowthPct,
+            dataCompletenessPct: c.dataCompletenessPct,
           }))}
           cohorts={cohorts}
           totalUniverseCount={m.identifiedIssuers}
@@ -292,7 +286,6 @@ export default async function HomePage() {
           pendingCount={m.pendingIssuers}
         />
 
-        {/* RIGHT LANE (38.2%): Option 2 Action Bar + Inline Expandable Sectors */}
         <SectorIndustryHubClient
           sectors={sectorHubItems}
           totalIndustries={m.totalIndustries}
@@ -301,7 +294,7 @@ export default async function HomePage() {
         />
       </div>
 
-      {/* Full-Width Macro Drivers & Transmission Matrix Section (Interactive Preview Opsi A–F, Admin-Persisted) */}
+      {/* Full-Width Macro Drivers & Transmission Matrix Section (Interactive Opsi A–F, Admin-Persisted) */}
       <MacroTransmissionShowcase
         drivers={macroShowcase.drivers}
         transmissions={macroShowcase.transmissions}
@@ -310,15 +303,15 @@ export default async function HomePage() {
         isAdmin={isAdmin}
       />
 
-      {/* Optional On-Demand 4-Level GICS Explorer (Keeps Initial Viewport Ultra-Clean) */}
-      <details id="gics-tree-explorer" className="group rounded-md border border-[#E2E8F0] bg-white">
-        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-[13px] font-medium text-[#294765] hover:bg-[#F8FAFC]">
+      {/* On-Demand 4-Level GICS Explorer */}
+      <details id="gics-tree-explorer" className="ieq-card group overflow-hidden">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-3.5 text-[13px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD]">
           <span>
             Eksplorasi Pohon GICS 4-Level Lengkap (11 Sektor → 25 Group → 74 Industri → 163 Sub-Industri)
           </span>
           <ChevronDown className="h-4 w-4 text-[#64748B] transition-transform group-open:rotate-180" />
         </summary>
-        <div className="border-t border-[#E2E8F0] p-3">
+        <div className="border-t border-[#E6ECF5] p-3">
           <GicsExplorer tree={tree} />
         </div>
       </details>

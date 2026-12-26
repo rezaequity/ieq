@@ -10,6 +10,7 @@ import {
   PriorityBadge,
 } from "@/components/ui/Badges";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
+import { CoverageRing } from "@/components/ui/CoverageRing";
 import { DataProvenanceStrip } from "@/components/ui/InstitutionalPrimitives";
 import type { ArchetypeMetricPolicy } from "@/lib/archetypes";
 import {
@@ -194,11 +195,11 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
 
   return (
     <div className="space-y-5">
-      {/* Workstation Header Card */}
-      <section className="rounded-md border border-[#E2E8F0] bg-white">
+      {/* Opsi E Workstation Executive Header Card */}
+      <section className="ieq-card overflow-hidden">
         <div className="p-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex items-start gap-3.5">
+            <div className="flex min-w-0 items-start gap-3.5">
               <CompanyLogo
                 ticker={company.primaryTicker}
                 name={company.officialName}
@@ -206,24 +207,29 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
                 logoUrl={company.logoUrl ?? snapshot?.logoUrl}
                 size="lg"
               />
-              <div>
+              <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded bg-[#172B4D] px-2 py-0.5 font-mono text-[13px] font-bold text-white">
+                  <span
+                    className="rounded-lg px-2.5 py-0.5 font-mono text-[12.5px] font-bold text-white"
+                    style={{ background: "linear-gradient(135deg, #2563EB 0%, #4F46E5 100%)" }}
+                  >
                     {company.primaryTicker.includes(":")
                       ? company.primaryTicker
                       : `IDX:${company.primaryTicker}`}
                   </span>
-                  <h1 className="text-[20px] font-semibold text-[#172B4D]">{company.officialName}</h1>
+                  <h1 className="font-display text-[21px] font-extrabold tracking-[-0.025em] text-[#0B1221] sm:text-[23px]">
+                    {company.officialName}
+                  </h1>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <ClassificationStatusBadge status={classification?.classificationStatus ?? "pending"} />
                   <ConfidenceBadge confidence={classification?.confidenceLevel ?? "pending"} />
                   <ArchetypeBadge archetype={snapshot?.accountingArchetype ?? "non_financial"} />
-                  <span className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-0.5 font-mono text-[11px] text-[#64748B]">
+                  <span className="rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-2 py-0.5 font-mono text-[11px] text-[#64748B]">
                     Rep. Currency: {company.reportingCurrency}
                   </span>
                   {classification?.specialCaseFlag === 1 && (
-                    <span className="rounded border border-[#C65353]/30 bg-[#C65353]/10 px-2 py-0.5 text-[11px] font-medium text-[#A83838]">
+                    <span className="rounded-full border border-[#FECACA] bg-[#FFF1F2] px-2.5 py-0.5 text-[11px] font-semibold text-[#E11D48]">
                       Special Case / Conglomerate
                     </span>
                   )}
@@ -231,76 +237,102 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
-              <div className="text-right text-[12px]">
-                <div className="text-[#64748B]">Data Completeness</div>
-                <div className="text-[20px] font-semibold text-[#172B4D] tabular-nums">
-                  {snapshot?.dataCompletenessPct ?? 0}%
-                </div>
-                <div className="text-[11px] text-[#64748B]">
-                  Financials: {snapshot?.hasFinancials ? "Available" : "Not captured"}
-                </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => setManagerTab("assets")}
+                  className="ieq-press inline-flex items-center justify-center gap-1.5 rounded-[9px] bg-[#059669] px-3 py-2 text-[11.5px] font-semibold text-white hover:bg-[#047857]"
+                >
+                  <Database className="h-3.5 w-3.5" />
+                  <span>Kelola Data</span>
+                </button>
+              )}
+              <Link
+                href="/watchlist"
+                className="ieq-press rounded-[9px] border border-[#E6ECF5] bg-white px-3 py-2 text-[11.5px] font-semibold text-[#0B1221] hover:border-[#2563EB]/45 hover:text-[#2563EB]"
+              >
+                + Watchlist
+              </Link>
+              <Link
+                href={`/compare?mode=company&tickers=${encodeURIComponent(
+                  [company.primaryTicker, ...peers.slice(0, 3).map((p) => p.primaryTicker)].join(",")
+                )}`}
+                className="ieq-press rounded-[9px] bg-[#2563EB] px-3.5 py-2 text-[11.5px] font-semibold text-white hover:bg-[#1D4ED8]"
+              >
+                Compare Peers
+              </Link>
+            </div>
+          </div>
+
+          {/* Opsi E 4-Tile Executive Snapshot Strip */}
+          <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-[#F1F5F9] pt-4 sm:grid-cols-4">
+            <div className="rounded-[10px] border border-[#F1F5F9] bg-[#F8FAFD] px-3.5 py-2.5">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Periode LK Terbaru</div>
+              <div className="mt-1 font-mono text-[15px] font-bold text-[#0B1221] tabular-nums">
+                {liveFinancialWorkstation.valuationInputs?.asOfPeriodLabel ?? "Belum ada"}
               </div>
-              <div className="flex flex-col gap-1.5">
-                {canEdit && (
-                  <button
-                    type="button"
-                    onClick={() => setManagerTab("assets")}
-                    className="inline-flex items-center justify-center gap-1.5 rounded bg-[#23856D] px-3 py-1.5 text-center text-[11px] font-semibold text-white hover:bg-[#1B6B57]"
-                  >
-                    <Database className="h-3.5 w-3.5" />
-                    Kelola Data
-                  </button>
-                )}
-                <Link
-                  href={`/compare?mode=company&tickers=${encodeURIComponent(
-                    [company.primaryTicker, ...peers.slice(0, 3).map((p) => p.primaryTicker)].join(",")
-                  )}`}
-                  className="rounded bg-[#172B4D] px-3 py-1.5 text-center text-[11px] font-medium text-white hover:bg-[#294765]"
-                >
-                  Compare with Peers
-                </Link>
-                <Link
-                  href="/watchlist"
-                  className="rounded border border-[#CBD5E1] bg-white px-3 py-1 text-center text-[11px] font-medium text-[#172B4D] hover:bg-[#F5F7FA]"
-                >
-                  + Save to Watchlist
-                </Link>
+              <div className="text-[10px] text-[#64748B]">
+                {snapshot?.hasFinancials ? "✓ Laporan terverifikasi" : "Menunggu unggah LK"}
+              </div>
+            </div>
+            <div className={`rounded-[10px] border px-3.5 py-2.5 ${snapshot?.hasFinancials ? "border-[#A7F3D0] bg-[#ECFDF5]" : "border-[#F1F5F9] bg-[#F8FAFD]"}`}>
+              <div className={`text-[10px] font-bold uppercase tracking-wider ${snapshot?.hasFinancials ? "text-[#059669]" : "text-[#64748B]"}`}>
+                Data Completeness
+              </div>
+              <div className="mt-1">
+                <CoverageRing
+                  pct={snapshot?.dataCompletenessPct ?? 0}
+                  color={snapshot?.hasFinancials ? "#059669" : "#2563EB"}
+                  size={20}
+                />
+              </div>
+              <div className="text-[10px] text-[#64748B]">
+                Financials: {snapshot?.hasFinancials ? "Available" : "Not captured"}
+              </div>
+            </div>
+            <div className="rounded-[10px] border border-[#F1F5F9] bg-[#F8FAFD] px-3.5 py-2.5">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Data Harga EOD</div>
+              <div className="mt-1 font-mono text-[15px] font-bold text-[#0B1221] tabular-nums">
+                {liveFinancialWorkstation.valuationInputs?.sharesOutstanding &&
+                liveFinancialWorkstation.valuationInputs?.sharesOutstanding > 0
+                  ? "Tersinkron"
+                  : "N/A"}
+              </div>
+              <div className="text-[10px] text-[#64748B]">
+                {liveFinancialWorkstation.valuationInputs?.sharesOutstanding &&
+                liveFinancialWorkstation.valuationInputs?.sharesOutstanding > 0
+                  ? "Valuasi pasar aktif"
+                  : "Menunggu impor EOD CSV"}
+              </div>
+            </div>
+            <div className="rounded-[10px] border border-[#F1F5F9] bg-[#F8FAFD] px-3.5 py-2.5">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Klasifikasi GICS</div>
+              <div className="mt-1 truncate font-mono text-[14px] font-bold text-[#0B1221]">
+                {snapshot?.sectorCode ?? "—"} · {classification?.classificationStatus ?? "pending"}
+              </div>
+              <div className="truncate text-[10px] text-[#64748B]">
+                {snapshot?.subIndustryName ?? snapshot?.sectorName ?? "Pending Segment"}
               </div>
             </div>
           </div>
 
           <DataProvenanceStrip
-            className="mt-3.5 border-t border-[#F1F5F9] pt-3"
+            className="mt-3"
             items={[
-              { label: "Mata Uang Laporan", value: company.reportingCurrency },
+              { label: "Mata Uang", value: company.reportingCurrency },
               {
-                label: "Periode LK Terbaru",
-                value: liveFinancialWorkstation.valuationInputs?.asOfPeriodLabel ?? "Belum tersedia",
-                tone: snapshot?.hasFinancials ? "fresh" : "warn",
+                label: "Papan Pencatatan",
+                value: company.listingBoard ?? "—",
               },
               {
-                label: "Data Harga EOD",
-                value:
-                  liveFinancialWorkstation.valuationInputs?.sharesOutstanding &&
-                  liveFinancialWorkstation.valuationInputs?.sharesOutstanding > 0
-                    ? "Tersinkron"
-                    : "Belum diunggah (N/A)",
-                tone:
-                  liveFinancialWorkstation.valuationInputs?.sharesOutstanding &&
-                  liveFinancialWorkstation.valuationInputs?.sharesOutstanding > 0
-                    ? "fresh"
-                    : "neutral",
-              },
-              {
-                label: "Klasifikasi GICS",
-                value: `${snapshot?.sectorCode ?? "—"} · ${classification?.classificationStatus ?? "pending"}`,
-                tone: classification?.classificationStatus === "verified" ? "fresh" : "warn",
+                label: "Archetype",
+                value: snapshot?.accountingArchetype ?? "non_financial",
               },
             ]}
           />
 
-          <div className="mt-3 rounded border border-[#D69B32]/40 bg-[#FFFBF0] px-3.5 py-2 text-[12px] text-[#7A540E]">
+          <div className="mt-3 rounded-[10px] border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2 text-[11.5px] text-[#92400E]">
             <strong className="font-semibold">Tata Kelola Klasifikasi:</strong>{" "}
             {classification?.officialGicsNote ??
               "Belum ada konfirmasi resmi MSCI/S&P GICS tingkat emiten."}{" "}
@@ -309,8 +341,8 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
         </div>
       </section>
 
-      {/* Sticky Tab Strip (scrollbar-free horizontal swipe on mobile, stays pinned while scrolling) */}
-      <div className="sticky top-14 z-30 relative overflow-hidden rounded-md border border-[#E2E8F0] bg-white/95 shadow-xs backdrop-blur">
+      {/* Sticky Tab Strip (Desktop lg:top-2 because sidebar replaces topbar; Mobile top-14 below compact header) */}
+      <div className="sticky top-14 lg:top-2 z-30 relative overflow-hidden rounded-xl border border-[#E6ECF5] bg-white/95 shadow-[0_2px_8px_rgba(15,23,42,0.04)] backdrop-blur">
         <div
           role="tablist"
           aria-label="Company Intelligence sections"

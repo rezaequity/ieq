@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowRight, Search } from "lucide-react";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
-import { formatNullableNumber } from "@/lib/utils";
+import { CoverageRing } from "@/components/ui/CoverageRing";
 
 export interface HomeTickerRow {
   primaryTicker: string;
@@ -19,6 +19,11 @@ export interface HomeTickerRow {
   marketCapIdrBn: number | null;
   specialCaseFlag: number;
   hasFinancials?: number;
+  latestPeriodLabel?: string | null;
+  roePct?: number | null;
+  derX?: number | null;
+  revGrowthPct?: number | null;
+  dataCompletenessPct?: number;
   logoUrl?: string | null;
 }
 
@@ -39,6 +44,7 @@ interface QuickTickerHubClientProps {
 }
 
 const FEATURED_TICKER_ORDER = [
+  "AADI",
   "BBCA",
   "BBRI",
   "BMRI",
@@ -52,21 +58,6 @@ const FEATURED_TICKER_ORDER = [
   "UNTR",
   "BRIS",
 ];
-
-function boardLabel(board: string | null): string {
-  switch (board) {
-    case "Main":
-      return "Utama";
-    case "Development":
-      return "Pengembangan";
-    case "Acceleration":
-      return "Akselerasi";
-    case "Watchlist":
-      return "Pemantauan Khusus";
-    default:
-      return "—";
-  }
-}
 
 export function QuickTickerHubClient({
   companies,
@@ -113,6 +104,8 @@ export function QuickTickerHubClient({
     if ((activeFilter === "core" || activeFilter === "main") && !q) {
       const rank = new Map(FEATURED_TICKER_ORDER.map((t, i) => [t, i]));
       return [...list].sort((a, b) => {
+        const lkDiff = (b.hasFinancials ?? 0) - (a.hasFinancials ?? 0);
+        if (lkDiff !== 0) return lkDiff;
         const ra = rank.has(a.primaryTicker) ? rank.get(a.primaryTicker)! : 999;
         const rb = rank.has(b.primaryTicker) ? rank.get(b.primaryTicker)! : 999;
         if (ra !== rb) return ra - rb;
@@ -127,29 +120,34 @@ export function QuickTickerHubClient({
 
   const chipClass = (active: boolean) =>
     active
-      ? "rounded-full border border-[#3973B9] bg-[#EFF6FF] px-3 py-1 text-[11px] font-semibold text-[#172B4D] transition-colors"
-      : "rounded-full border border-[#E2E8F0] bg-white px-3 py-1 text-[11px] font-medium text-[#475569] transition-colors hover:border-[#3973B9] hover:text-[#172B4D]";
+      ? "rounded-lg bg-white px-3 py-1.5 text-[11.5px] font-bold text-[#0B1221] shadow-xs whitespace-nowrap"
+      : "rounded-lg px-3 py-1.5 text-[11.5px] font-medium text-[#64748B] hover:text-[#0B1221] whitespace-nowrap";
 
   return (
-    <section className="flex flex-col rounded-md border border-[#E2E8F0] bg-white">
-      <div className="space-y-3 border-b border-[#F1F5F9] p-4">
+    <section className="ieq-card flex flex-col overflow-hidden">
+      <div className="space-y-3 border-b border-[#F1F5F9] p-4 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-[15px] font-semibold text-[#172B4D]">
-              Akses Cepat Emiten &amp; Ticker
+            <h2 className="font-display text-[16px] font-extrabold text-[#0B1221]">
+              Research Watchlist &amp; Akses Cepat Emiten
             </h2>
-            <p className="text-[11px] text-[#64748B]">
-              Fokus Emiten Utama &amp; Core GICS — gunakan <span className="font-mono">Ctrl+K</span> untuk cari ke seluruh {totalUniverseCount.toLocaleString("id-ID")} emiten lintas 7 bursa.
+            <p className="mt-0.5 text-[11.5px] text-[#64748B]">
+              Prioritas emiten ber-LK &amp; Core GICS — tekan{" "}
+              <span className="font-mono text-[#0B1221]">Ctrl+K</span> untuk cari ke seluruh{" "}
+              {totalUniverseCount.toLocaleString("id-ID")} emiten lintas 7 bursa.
             </p>
           </div>
-          <span className="text-[11px] font-medium text-[#64748B] tabular-nums">
-            {filtered.length} emiten cocok
+          <span className="rounded-full bg-[#F8FAFD] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#64748B] tabular-nums">
+            {filtered.length} cocok
           </span>
         </div>
 
-        {/* Option 3 Clean Airy Search Input */}
+        {/* Clean Airy Search Input (16px on mobile to prevent iOS zoom) */}
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" aria-hidden="true" />
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94A3B8]"
+            aria-hidden="true"
+          />
           <input
             type="search"
             aria-label="Cari emiten berdasarkan nama, ticker, atau sektor"
@@ -159,188 +157,227 @@ export function QuickTickerHubClient({
               setShowAll(false);
             }}
             placeholder="Cari berdasarkan nama, ticker, atau sektor (mis. AADI, BBCA, PTBA, ASII)..."
-            className="w-full rounded-md border border-[#CBD5E1] bg-white py-2 pl-9 pr-3 text-[13px] text-[#17202D] placeholder:text-[#94A3B8] focus:border-[#3973B9]"
+            className="w-full rounded-[10px] border border-[#E6ECF5] bg-[#F8FAFD] py-2 pl-9 pr-3 text-[16px] text-[#0B1221] placeholder:text-[#94A3B8] transition-colors focus:border-[#2563EB] focus:bg-white sm:text-[13px]"
           />
         </div>
 
-        {/* Option 3 Rounded Pill Chips */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveFilter("with_lk");
-              setShowAll(false);
-            }}
-            className={
-              activeFilter === "with_lk"
-                ? "rounded-full border border-[#23856D] bg-[#23856D] px-3 py-1 text-[11px] font-semibold text-white transition-colors"
-                : "rounded-full border border-[#23856D]/40 bg-[#ECFDF5] px-3 py-1 text-[11px] font-semibold text-[#166534] transition-colors hover:bg-[#D1FAE5]"
-            }
-          >
-            ✓ Ber-LK Lengkap ({withFinancialsCount})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveFilter("core");
-              setShowAll(false);
-            }}
-            className={chipClass(activeFilter === "core")}
-          >
-            Core GICS ({mappedCoreCount})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveFilter("main");
-              setShowAll(false);
-            }}
-            className={chipClass(activeFilter === "main")}
-          >
-            Papan Utama ({mainBoardCount})
-          </button>
-
-          {cohorts.map((ch) => (
+        {/* Opsi E Segmented Filter Rail (Horizontal swipe on mobile, zero clutter) */}
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
+          <div className="ieq-seg shrink-0">
             <button
-              key={ch.id}
               type="button"
               onClick={() => {
-                setActiveFilter(ch.id);
+                setActiveFilter("core");
                 setShowAll(false);
               }}
-              className={chipClass(activeFilter === ch.id)}
+              className={chipClass(activeFilter === "core")}
             >
-              {ch.label}
+              Core GICS ({mappedCoreCount})
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={() => {
+                setActiveFilter("with_lk");
+                setShowAll(false);
+              }}
+              className={
+                activeFilter === "with_lk"
+                  ? "rounded-lg bg-[#059669] px-3 py-1.5 text-[11.5px] font-bold text-white shadow-xs whitespace-nowrap"
+                  : "rounded-lg px-3 py-1.5 text-[11.5px] font-semibold text-[#059669] hover:bg-[#ECFDF5] whitespace-nowrap"
+              }
+            >
+              ✓ Ber-LK ({withFinancialsCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveFilter("main");
+                setShowAll(false);
+              }}
+              className={chipClass(activeFilter === "main")}
+            >
+              Papan Utama ({mainBoardCount})
+            </button>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setActiveFilter("conglomerates");
-              setShowAll(false);
-            }}
-            className={chipClass(activeFilter === "conglomerates")}
-          >
-            Konglomerasi
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {cohorts.map((ch) => (
+              <button
+                key={ch.id}
+                type="button"
+                onClick={() => {
+                  setActiveFilter(ch.id);
+                  setShowAll(false);
+                }}
+                className={
+                  activeFilter === ch.id
+                    ? "rounded-full border border-[#2563EB] bg-[#EFF6FF] px-3 py-1 text-[11px] font-semibold text-[#1D4ED8] whitespace-nowrap"
+                    : "rounded-full border border-[#E6ECF5] bg-white px-3 py-1 text-[11px] font-medium text-[#475569] hover:border-[#2563EB]/45 hover:text-[#0B1221] whitespace-nowrap"
+                }
+              >
+                {ch.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                setActiveFilter("conglomerates");
+                setShowAll(false);
+              }}
+              className={
+                activeFilter === "conglomerates"
+                  ? "rounded-full border border-[#2563EB] bg-[#EFF6FF] px-3 py-1 text-[11px] font-semibold text-[#1D4ED8] whitespace-nowrap"
+                  : "rounded-full border border-[#E6ECF5] bg-white px-3 py-1 text-[11px] font-medium text-[#475569] hover:border-[#2563EB]/45 hover:text-[#0B1221] whitespace-nowrap"
+              }
+            >
+              Konglomerasi
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Option 3 Clean Spacious Institutional Table (Strict Zero Fabrication: no fake prices) */}
+      {/* Nordic Fintech Precision Table */}
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-[12px]">
           <thead>
-            <tr className="border-b border-[#F1F5F9] bg-[#F8FAFC] text-[11px] font-semibold text-[#64748B]">
-              <th className="ieq-sticky-col bg-[#F8FAFC] px-4 py-2.5">Ticker</th>
-              <th className="px-3 py-2.5">Company Name</th>
-              <th className="px-3 py-2.5">Sector (GICS)</th>
-              <th className="px-3 py-2.5">Papan</th>
-              <th className="px-3 py-2.5 text-right">Mkt Cap (IDR bn)</th>
-              <th className="px-4 py-2.5 text-right">Aksi</th>
+            <tr className="border-b border-[#F1F5F9] bg-[#F8FAFD] text-[10px] font-bold uppercase tracking-[0.05em] text-[#94A3B8]">
+              <th className="ieq-sticky-col bg-[#F8FAFD] px-3 py-2.5">Emiten</th>
+              <th className="px-2.5 py-2.5">Sektor</th>
+              <th className="px-2.5 py-2.5">LK</th>
+              <th className="px-2.5 py-2.5 text-right">ROE</th>
+              <th className="px-2.5 py-2.5 text-right">Cakupan</th>
+              <th className="px-3 py-2.5 text-right">Aksi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#F1F5F9]">
             {visibleRows.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-4 py-8 text-center text-[12px] text-[#64748B]">
-                  Tidak ada emiten yang cocok dengan filter &ldquo;{query}&rdquo;. Coba tekan{" "}
-                  <span className="font-mono font-semibold text-[#172B4D]">Ctrl+K</span> untuk mencari ke seluruh {totalUniverseCount} emiten IDX.
+                  Tidak ada emiten yang cocok dengan filter &ldquo;{query}&rdquo;. Tekan{" "}
+                  <span className="font-mono font-semibold text-[#0B1221]">Ctrl+K</span> untuk mencari ke seluruh {totalUniverseCount.toLocaleString("id-ID")} emiten.
                 </td>
               </tr>
             ) : (
-              visibleRows.map((c) => (
-                <tr key={c.primaryTicker} className="group transition-colors hover:bg-[#F8FAFC]">
-                  <td className="ieq-sticky-col bg-white px-4 py-3 whitespace-nowrap group-hover:bg-[#F8FAFC]">
-                    <Link
-                      href={`/companies/${c.primaryTicker}`}
-                      className="inline-flex items-center gap-2.5 font-mono text-[12px] font-bold text-[#172B4D] hover:text-[#3973B9]"
-                    >
-                      <CompanyLogo
-                        ticker={c.primaryTicker}
-                        name={c.officialName}
-                        sectorCode={c.sectorCode}
-                        logoUrl={c.logoUrl}
-                        size="sm"
-                      />
-                      <span className="hover:underline">{c.primaryTicker}</span>
-                    </Link>
-                  </td>
-                  <td className="max-w-[220px] px-3 py-3" title={c.officialName}>
-                    <Link
-                      href={`/companies/${c.primaryTicker}`}
-                      className="block truncate font-medium text-[#17202D] hover:text-[#3973B9]"
-                    >
-                      {c.officialName}
-                    </Link>
-                  </td>
-                  <td className="max-w-[180px] px-3 py-3">
-                    {c.sectorCode && c.sectorName ? (
-                      <div className="min-w-0">
-                        <Link
-                          href={`/sectors/${c.sectorCode}`}
-                          className="block truncate font-medium text-[#294765] hover:text-[#3973B9] hover:underline"
-                        >
-                          {c.sectorName}
-                        </Link>
-                        {c.subIndustryName && (
-                          <div className="truncate text-[10px] text-[#64748B]">
-                            {c.subIndustryName}
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <span className="inline-block rounded bg-[#D69B32]/15 px-1.5 py-0.5 text-[10px] font-medium text-[#8F6412]">
-                        Pending Segmen
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-3 py-3 whitespace-nowrap">
-                    <span
-                      className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                        c.listingBoard === "Main"
-                          ? "bg-[#172B4D]/10 text-[#172B4D]"
-                          : "bg-[#F1F5F9] text-[#64748B]"
+              visibleRows.map((c) => {
+                const hasLk = c.hasFinancials === 1;
+                const completeness = c.dataCompletenessPct ?? 0;
+                const ringColor = hasLk ? "#059669" : c.sectorCode === "40" ? "#2563EB" : "#64748B";
+
+                return (
+                  <tr
+                    key={c.primaryTicker}
+                    className={`group transition-colors ${
+                      hasLk ? "bg-[#ECFDF5]/40 hover:bg-[#ECFDF5]/70" : "hover:bg-[#F8FAFD]"
+                    }`}
+                  >
+                    <td
+                      className={`ieq-sticky-col px-3 py-2.5 whitespace-nowrap ${
+                        hasLk ? "bg-[#F4FCF8] group-hover:bg-[#ECFDF5]" : "bg-white group-hover:bg-[#F8FAFD]"
                       }`}
                     >
-                      {boardLabel(c.listingBoard)}
-                    </span>
-                  </td>
-                  <td className="px-3 py-3 text-right font-mono text-[12px] text-[#64748B] tabular-nums whitespace-nowrap">
-                    {c.marketCapIdrBn !== null ? `${formatNullableNumber(c.marketCapIdrBn)} B` : "—"}
-                  </td>
-                  <td className="px-4 py-3 text-right whitespace-nowrap">
-                    <div className="inline-flex items-center gap-1.5">
                       <Link
                         href={`/companies/${c.primaryTicker}`}
-                        className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#172B4D] transition-colors hover:border-[#172B4D] hover:bg-[#172B4D] hover:text-white"
+                        className="flex items-center gap-2"
                       >
-                        Buka
+                        <CompanyLogo
+                          ticker={c.primaryTicker}
+                          name={c.officialName}
+                          sectorCode={c.sectorCode}
+                          logoUrl={c.logoUrl}
+                          size="xs"
+                        />
+                        <div className="min-w-0 max-w-[145px]">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={`font-mono text-[12px] font-bold ${
+                                hasLk ? "text-[#059669]" : "text-[#0B1221] group-hover:text-[#2563EB]"
+                              }`}
+                            >
+                              {c.primaryTicker}
+                            </span>
+                          </div>
+                          <div
+                            className="truncate text-[10.5px] font-medium text-[#475569]"
+                            title={c.officialName}
+                          >
+                            {c.officialName}
+                          </div>
+                        </div>
                       </Link>
-                      <Link
-                        href={`/compare?ticker=${c.primaryTicker}`}
-                        className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[11px] font-medium text-[#294765] transition-colors hover:border-[#3973B9] hover:bg-white hover:text-[#3973B9]"
-                      >
-                        Compare
-                      </Link>
-                    </div>
-                  </td>
-                </tr>
-              ))
+                    </td>
+                    <td className="max-w-[132px] px-2.5 py-2.5">
+                      {c.sectorCode && c.sectorName ? (
+                        <div className="min-w-0">
+                          <Link
+                            href={`/sectors/${c.sectorCode}`}
+                            className="block truncate text-[11.5px] font-semibold text-[#334155] hover:text-[#2563EB] hover:underline"
+                          >
+                            {c.sectorName}
+                          </Link>
+                          {c.subIndustryName && (
+                            <div className="truncate text-[10px] text-[#64748B]">
+                              {c.subIndustryName}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="inline-block rounded-full bg-[#FFFBEB] px-2 py-0.5 text-[10px] font-semibold text-[#B45309]">
+                          Pending
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-2.5 py-2.5 whitespace-nowrap">
+                      {hasLk ? (
+                        <span className="inline-flex items-center rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-bold text-[#059669]">
+                          ✓ {c.latestPeriodLabel ?? "LK"}
+                        </span>
+                      ) : (
+                        <span className="text-[10.5px] text-[#94A3B8]">Belum</span>
+                      )}
+                    </td>
+                    <td className="px-2.5 py-2.5 text-right font-mono text-[11.5px] tabular-nums whitespace-nowrap">
+                      {c.roePct !== null && c.roePct !== undefined ? (
+                        <span className={`font-bold ${c.roePct >= 0 ? "text-[#059669]" : "text-[#E11D48]"}`}>
+                          {c.roePct.toFixed(1)}%
+                        </span>
+                      ) : (
+                        <span className="text-[#94A3B8]">—</span>
+                      )}
+                    </td>
+                    <td className="px-2.5 py-2.5 text-right whitespace-nowrap">
+                      <CoverageRing pct={completeness} color={ringColor} size={18} />
+                    </td>
+                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1">
+                        <Link
+                          href={`/companies/${c.primaryTicker}`}
+                          className="ieq-press rounded-lg border border-[#E6ECF5] bg-white px-2 py-1 text-[10.5px] font-semibold text-[#0B1221] hover:border-[#2563EB] hover:bg-[#EFF6FF] hover:text-[#1D4ED8]"
+                        >
+                          Buka
+                        </Link>
+                        <Link
+                          href={`/compare?ticker=${c.primaryTicker}`}
+                          className="ieq-press rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-2 py-1 text-[10.5px] font-medium text-[#475569] hover:border-[#2563EB]/45 hover:bg-white hover:text-[#2563EB]"
+                        >
+                          vs
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
       </div>
 
       {/* Footer Controls */}
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] bg-[#F8FAFC] px-4 py-2.5 text-[12px]">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] bg-[#F8FAFD] px-5 py-3 text-[12px]">
         <Link
           href="/companies"
-          className="inline-flex items-center gap-1 font-medium text-[#3973B9] hover:underline"
+          className="inline-flex items-center gap-1.5 font-semibold text-[#2563EB] hover:text-[#1D4ED8] hover:underline"
         >
-          <span>Buka Direktori Lengkap ({totalUniverseCount.toLocaleString("id-ID")} Emiten · 7 Bursa)</span>
+          <span>Direktori Lengkap ({totalUniverseCount.toLocaleString("id-ID")} Emiten · 7 Bursa)</span>
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
 
@@ -348,7 +385,7 @@ export function QuickTickerHubClient({
           <button
             type="button"
             onClick={() => setShowAll((prev) => !prev)}
-            className="text-[11px] font-medium text-[#294765] hover:text-[#3973B9] hover:underline"
+            className="text-[11.5px] font-semibold text-[#475569] hover:text-[#2563EB]"
           >
             {showAll ? "Ringkas (8 baris)" : `Tampilkan semua ${filtered.length} hasil`}
           </button>

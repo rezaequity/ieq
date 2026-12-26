@@ -36,6 +36,7 @@ interface PaletteItem {
 }
 
 const DEFAULT_SHORTCUTS: PaletteItem[] = [
+  { id: "q-aadi", group: "Emiten Populer IDX", href: "/companies/AADI", title: "AADI — Adaro Andalan Indonesia Tbk.", subtitle: "Energy · Coal & Consumable Fuels · ✓ TTM Q3 2026", ticker: "AADI", sectorCode: "10", kind: "company" },
   { id: "q-bbca", group: "Emiten Populer IDX", href: "/companies/BBCA", title: "BBCA — Bank Central Asia Tbk.", subtitle: "Financials · Diversified Banks", ticker: "BBCA", sectorCode: "40", kind: "company" },
   { id: "q-bbri", group: "Emiten Populer IDX", href: "/companies/BBRI", title: "BBRI — Bank Rakyat Indonesia (Persero) Tbk.", subtitle: "Financials · Diversified Banks", ticker: "BBRI", sectorCode: "40", kind: "company" },
   { id: "q-ptba", group: "Emiten Populer IDX", href: "/companies/PTBA", title: "PTBA — Bukit Asam Tbk.", subtitle: "Energy · Coal & Consumable Fuels", ticker: "PTBA", sectorCode: "10", kind: "company" },
@@ -47,7 +48,13 @@ const DEFAULT_SHORTCUTS: PaletteItem[] = [
   { id: "q-drv-coal", group: "Sektor & Driver Utama", href: "/drivers/NEWCASTLE_COAL_USD", title: "Newcastle Thermal Coal Benchmark", subtitle: "Layer 1 · Commodity Price", badge: "L1 Driver", kind: "driver" },
 ];
 
-export function GlobalSearch() {
+export function GlobalSearch({
+  variant = "light",
+  compact = false,
+}: {
+  variant?: "light" | "dark";
+  compact?: boolean;
+} = {}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -208,48 +215,68 @@ export function GlobalSearch() {
 
   return (
     <>
-      {/* Trigger Button in TopNav */}
+      {/* Trigger Button */}
       <button
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Buka pencarian global (Ctrl+K)"
-        className="flex h-8 w-full items-center justify-center md:justify-between gap-2 rounded border border-white/20 bg-[#294765]/70 px-2 md:px-2.5 text-[12px] text-slate-200 transition-colors hover:border-white/35 hover:bg-[#294765]"
+        className={
+          variant === "light"
+            ? `flex h-9 w-full items-center ${
+                compact ? "justify-center sm:justify-between px-2 sm:px-3" : "justify-between px-3"
+              } gap-2 rounded-[9px] border border-[#E6ECF5] bg-[#F8FAFD] text-[12px] text-[#64748B] transition-colors hover:border-[#2563EB]/45 hover:bg-white hover:text-[#0B1221]`
+            : "flex h-8 w-full items-center justify-center md:justify-between gap-2 rounded border border-white/20 bg-[#294765]/70 px-2 md:px-2.5 text-[12px] text-slate-200 transition-colors hover:border-white/35 hover:bg-[#294765]"
+        }
       >
         <span className="flex min-w-0 items-center gap-2">
-          <Search className="h-3.5 w-3.5 shrink-0 text-slate-300" />
-          <span className="hidden md:inline truncate text-slate-300">
-            Cari ticker, sektor, driver...
+          <Search
+            className={`h-3.5 w-3.5 shrink-0 ${variant === "light" ? "text-[#94A3B8]" : "text-slate-300"}`}
+          />
+          <span
+            className={`${
+              compact ? "hidden sm:inline" : "inline"
+            } truncate ${variant === "light" ? "text-[#64748B]" : "text-slate-300"}`}
+          >
+            Cari ticker, sektor...
           </span>
         </span>
-        <kbd className="hidden md:inline-block shrink-0 whitespace-nowrap rounded border border-white/20 bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-slate-200">
+        <kbd
+          className={`${
+            compact ? "hidden sm:inline-block" : "inline-block"
+          } shrink-0 whitespace-nowrap rounded border px-1.5 py-0.5 font-mono text-[10px] ${
+            variant === "light"
+              ? "border-[#E6ECF5] bg-white text-[#64748B]"
+              : "border-white/20 bg-white/10 text-slate-200"
+          }`}
+        >
           Ctrl K
         </kbd>
       </button>
 
-      {/* Command Palette Modal */}
+      {/* Command Palette Modal (Zero open/close animation per high-frequency Emil Kowalski rule) */}
       {open && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Pencarian Global Indonesia Equity Intelligence"
           onClick={() => setOpen(false)}
-          className="fixed inset-0 z-50 flex items-start justify-center bg-[#0F172A]/55 px-4 pt-[10vh] backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-[#0B1221]/45 px-4 pt-[10vh] backdrop-blur-[2px]"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl overflow-hidden rounded-lg border border-[#CBD5E1] bg-white text-[#17202D] shadow-2xl"
+            className="w-full max-w-xl overflow-hidden rounded-xl border border-[#E6ECF5] bg-white text-[#0B1221] shadow-2xl"
           >
             {/* Input Row */}
-            <div className="flex items-center gap-2.5 border-b border-[#E2E8F0] px-4 py-3">
-              <Search className="h-4 w-4 shrink-0 text-[#3973B9]" />
+            <div className="flex items-center gap-2.5 border-b border-[#E6ECF5] px-4 py-3">
+              <Search className="h-4 w-4 shrink-0 text-[#2563EB]" />
               <input
                 ref={inputRef}
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={handleInputKeyDown}
-                placeholder="Cari ticker (BBCA, PTBA), sektor (Financials), atau driver (BI Rate, Coal)..."
-                className="w-full bg-transparent text-[13px] text-[#17202D] placeholder:text-[#94A3B8] focus:outline-none"
+                placeholder="Cari ticker (AADI, BBCA, PTBA), sektor (Financials), atau driver (BI Rate, Coal)..."
+                className="w-full bg-transparent text-[16px] sm:text-[13px] text-[#0B1221] placeholder:text-[#94A3B8] focus:outline-none"
               />
               {query && (
                 <button
@@ -362,7 +389,7 @@ export function GlobalSearch() {
                   buka
                 </span>
               </div>
-              <span>85 Emiten IDX · 11 Sektor · 35 Drivers</span>
+              <span>1.579 Emiten · 7 Bursa · 11 Sektor · 121 Drivers</span>
             </div>
           </div>
         </div>
