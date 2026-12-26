@@ -1244,7 +1244,7 @@ export function SectorMacroWorkspaceClient({
       {activeTab === "sector" && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
           {/* LEFT PANE (7 cols ~58%): Filters + Sector Driver Table */}
-          <section className="rounded-xl border border-[#E6ECF5] bg-white lg:col-span-7">
+          <section className="min-w-0 overflow-hidden rounded-xl border border-[#E6ECF5] bg-white lg:col-span-7">
             {/* Sub-pills & Compact Filter Toolbar */}
             <div className="space-y-2.5 border-b border-[#E6ECF5] bg-[#F8FAFD] px-4 py-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1584,7 +1584,7 @@ export function SectorMacroWorkspaceClient({
           </section>
 
           {/* RIGHT PANE (Desktop 5 cols ~42%): Sticky Interactive Chart & Detail Panel */}
-          <aside className="hidden lg:block lg:col-span-5" aria-label="Panel detail driver">
+          <aside className="hidden min-w-0 lg:block lg:col-span-5" aria-label="Panel detail driver">
             {renderDriverDetailPanel(false)}
           </aside>
         </div>

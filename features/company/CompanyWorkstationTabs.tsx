@@ -32,6 +32,12 @@ import {
   type CompanyResearchWorkspacePayload,
 } from "@/features/company/SectorBusinessAssetsPanel";
 import { CompanyResearchManagerModal } from "@/features/company/CompanyResearchManagerModal";
+import { useUiMode } from "@/components/layout/UiModeProvider";
+import {
+  TerminalCompanyRightRail,
+  TerminalFinancialAnalysisCard,
+  TerminalReadinessStrip,
+} from "@/features/terminal/TerminalCompanyOverviewCard";
 
 type TabId = "overview" | "segments" | "drivers" | "financials" | "valuation" | "thesis";
 
@@ -177,6 +183,7 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
     isAuthenticated = false,
   } = props;
 
+  const { isTerminal } = useUiMode();
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [liveFinancialWorkstation, setLiveFinancialWorkstation] =
     useState<CompanyFinancialWorkstationPayload>(financialWorkstation);
@@ -194,8 +201,81 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
   const policy = financials.archetypePolicy;
 
   return (
-    <div className="space-y-5">
-      {/* Opsi E Workstation Executive Header Card */}
+    <div className="space-y-4">
+      {/* v2 Terminal Mode Compact Header + 6-Stage Data Readiness Pipeline Strip (Reference Image 7) */}
+      {isTerminal ? (
+        <div className="space-y-3.5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
+                <span className="ieq-mono-pill font-semibold text-[#111827]">
+                  {company.primaryTicker.includes(":") ? company.primaryTicker : `IDX:${company.primaryTicker}`}
+                </span>
+                {company.listingBoard && (
+                  <span className="ieq-mono-pill">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
+                    {company.listingBoard}
+                  </span>
+                )}
+                {snapshot?.sectorCode && (
+                  <span className="ieq-mono-pill">GICS {snapshot.sectorCode}</span>
+                )}
+                <span className="ieq-mono-pill">{company.reportingCurrency}</span>
+              </div>
+              <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
+                <h1 className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-[#111827] sm:text-[24px]">
+                  {company.officialName}
+                </h1>
+                <ClassificationStatusBadge status={classification?.classificationStatus ?? "pending"} />
+                <ConfidenceBadge confidence={classification?.confidenceLevel ?? "pending"} />
+              </div>
+              <p className="mt-0.5 text-[12px] text-[#6B7280]">
+                {snapshot?.subIndustryName ?? snapshot?.sectorName ?? "Menunggu klasifikasi segmen"} ·{" "}
+                {policy.label}
+                {liveFinancialWorkstation.valuationInputs?.asOfPeriodLabel
+                  ? ` · LK ${liveFinancialWorkstation.valuationInputs.asOfPeriodLabel}`
+                  : " · LK belum tersedia"}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => setManagerTab("assets")}
+                  className="ieq-press inline-flex min-h-[36px] items-center gap-1.5 rounded-[8px] border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#111827] hover:bg-[#F9FAFB]"
+                >
+                  <Database className="h-3.5 w-3.5 text-[#059669]" />
+                  <span>Kelola Data</span>
+                </button>
+              )}
+              <Link
+                href="/watchlist"
+                className="ieq-press inline-flex min-h-[36px] items-center rounded-[8px] border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#111827] hover:bg-[#F9FAFB]"
+              >
+                Watchlist
+              </Link>
+              <Link
+                href={`/compare?mode=company&tickers=${encodeURIComponent(
+                  [company.primaryTicker, ...peers.slice(0, 3).map((p) => p.primaryTicker)].join(",")
+                )}`}
+                className="ieq-press inline-flex min-h-[36px] items-center rounded-[8px] bg-[#2563EB] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1D4ED8]"
+              >
+                Compare Peers
+              </Link>
+            </div>
+          </div>
+
+          <TerminalReadinessStrip
+            company={company}
+            snapshot={snapshot}
+            classification={classification}
+            financialWorkstation={liveFinancialWorkstation}
+            onJumpTab={(t) => setActiveTab(t)}
+          />
+        </div>
+      ) : (
+      /* v1 Research Dashboard Executive Header Card (100% Preserved) */
       <section className="ieq-card overflow-hidden">
         <div className="p-5">
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -340,9 +420,16 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
           </div>
         </div>
       </section>
+      )}
 
-      {/* Sticky Tab Strip (Desktop lg:top-2 because sidebar replaces topbar; Mobile top-14 below compact header) */}
-      <div className="sticky top-14 lg:top-2 z-30 relative overflow-hidden rounded-xl border border-[#E6ECF5] bg-white/95 shadow-[0_2px_8px_rgba(15,23,42,0.04)] backdrop-blur">
+      {/* Sticky Tab Strip (In v2 sits below sticky 52px top bar on md+; in v1 sits at lg:top-2) */}
+      <div
+        className={`sticky z-30 relative overflow-hidden rounded-xl border bg-white/95 backdrop-blur ${
+          isTerminal
+            ? "top-14 md:top-14 border-[#E5E7EB] shadow-2xs"
+            : "top-14 lg:top-2 border-[#E6ECF5] shadow-[0_2px_8px_rgba(15,23,42,0.04)]"
+        }`}
+      >
         <div
           role="tablist"
           aria-label="Company Intelligence sections"
@@ -387,8 +474,21 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
 
       {/* TAB 1: OVERVIEW */}
       {activeTab === "overview" && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <div className="space-y-4 lg:col-span-2">
+        <div
+          className={
+            isTerminal
+              ? "grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_316px]"
+              : "grid grid-cols-1 gap-4 lg:grid-cols-3"
+          }
+        >
+          <div className={isTerminal ? "space-y-4 min-w-0" : "space-y-4 lg:col-span-2"}>
+            {isTerminal && (
+              <TerminalFinancialAnalysisCard
+                company={company}
+                financialWorkstation={liveFinancialWorkstation}
+                onJumpTab={(t) => setActiveTab(t)}
+              />
+            )}
             <section className="rounded-xl border border-[#E6ECF5] bg-white p-4 space-y-3">
               <h2 className="text-[14px] font-semibold text-[#0B1221]">
                 Business Model &amp; Primary GICS Rationale
@@ -466,6 +566,15 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
             </section>
           </div>
 
+          {isTerminal ? (
+            <TerminalCompanyRightRail
+              company={company}
+              snapshot={snapshot}
+              classification={classification}
+              financialWorkstation={liveFinancialWorkstation}
+              peers={peers}
+            />
+          ) : (
           <aside className="space-y-4">
             <div className="rounded-xl border border-[#E6ECF5] bg-white p-4">
               <h2 className="text-[14px] font-semibold text-[#0B1221]">Listing &amp; Provenance</h2>
@@ -541,6 +650,7 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
               )}
             </div>
           </aside>
+          )}
         </div>
       )}
 

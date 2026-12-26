@@ -20,6 +20,7 @@ import { PillarRadarChart } from "@/components/charts/PillarRadarChart";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { GicsTreePicker } from "@/components/ui/GicsTreePicker";
 import { CitationBadge, useToast } from "@/components/ui/UiKit";
+import { useUiMode } from "@/components/layout/UiModeProvider";
 import type { RankingLens, ScoredIssuerOutput } from "@/lib/scoring-engine";
 import type { ScreenerPreviewOutput, ScreeningTemplateDto } from "@/services/screener-service";
 
@@ -80,6 +81,7 @@ export function StockPickerClient({
   initialPreview,
 }: StockPickerClientProps) {
   const { pushToast } = useToast();
+  const { isTerminal } = useUiMode();
   const [templateCode, setTemplateCode] = useState(initialPreview.template.code);
   const [lens, setLens] = useState<RankingLens>(initialPreview.result.lens);
   const [sectorFilter, setSectorFilter] = useState("");
@@ -345,9 +347,96 @@ export function StockPickerClient({
   }
 
   const r = preview.result;
+  const activeLensObj = LENSES.find((l) => l.id === lens) ?? LENSES[0];
 
   return (
     <div className="space-y-5">
+      {/* v2 Terminal Mode Interactive 4-Step Configuration Stepper (Reference Image 2 & 6) */}
+      {isTerminal && (
+        <nav
+          aria-label="Tahapan konfigurasi screening"
+          className="ieq-terminal-card overflow-x-auto no-scrollbar px-3 py-2.5"
+        >
+          <ol className="grid min-w-[640px] grid-cols-4 gap-2">
+            {[
+              {
+                num: 1,
+                title: "Template",
+                sub: activeTemplate?.name ?? templateCode,
+                done: true,
+                active: false,
+                targetId: "sp-step-template",
+                onActivate: () => {
+                  document.getElementById("sp-step-template")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                },
+              },
+              {
+                num: 2,
+                title: "Lensa & Filter",
+                sub: `${activeLensObj.label}${sectorFilter ? ` · Sektor ${sectorFilter}` : ""}`,
+                done: true,
+                active: false,
+                targetId: "sp-step-filters",
+                onActivate: () => {
+                  document.getElementById("sp-step-filters")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                },
+              },
+              {
+                num: 3,
+                title: "Bobot & Gate",
+                sub: `Total ${totalWeight.toFixed(0)}% · Gate ≥${minCompleteness}%`,
+                done: Math.abs(totalWeight - 100) <= 0.05,
+                active: showWeights,
+                targetId: "sp-step-weights",
+                onActivate: () => {
+                  setShowWeights(true);
+                  window.setTimeout(() => {
+                    document.getElementById("sp-step-weights")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }, 40);
+                },
+              },
+              {
+                num: 4,
+                title: "Hasil Screening",
+                sub: `${r.eligibleCount} eligible · ${r.ineligibleCount} isolated`,
+                done: r.eligibleCount > 0,
+                active: !showWeights,
+                targetId: "sp-step-results",
+                onActivate: () => {
+                  document.getElementById("sp-step-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                },
+              },
+            ].map((st) => (
+              <li key={st.num}>
+                <button
+                  type="button"
+                  onClick={st.onActivate}
+                  className="ieq-press flex w-full items-center gap-2.5 rounded-lg px-2 py-1 text-left transition-colors hover:bg-[#F3F4F6]"
+                >
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-mono text-[11px] font-bold ${
+                      st.active
+                        ? "border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]"
+                        : st.done
+                          ? "border-[#2563EB] bg-[#2563EB] text-white"
+                          : "border-[#D1D5DB] bg-white text-[#6B7280]"
+                    }`}
+                  >
+                    {st.done && !st.active ? "✓" : st.num}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate text-[12px] font-semibold text-[#111827]">{st.title}</div>
+                    <div className="truncate text-[11px] text-[#6B7280]">{st.sub}</div>
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
+
+      <div className={isTerminal ? "grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start" : ""}>
+      <div className="min-w-0 space-y-5">
       {/* Header & Mode Switch */}
       <section className="ieq-card p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -408,7 +497,7 @@ export function StockPickerClient({
         </div>
 
         {/* Template Selector */}
-        <div className="mt-4 border-t border-[#F1F5F9] pt-4">
+        <div id="sp-step-template" className="mt-4 scroll-mt-16 border-t border-[#F1F5F9] pt-4">
           <div className="mb-2 flex items-center justify-between gap-2">
             <label
               htmlFor="stock-picker-template-select"
@@ -456,7 +545,7 @@ export function StockPickerClient({
         </div>
 
         {/* 5 Ranking Lenses + Filters */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#F1F5F9] pt-4">
+        <div id="sp-step-filters" className="mt-4 scroll-mt-16 flex flex-wrap items-center justify-between gap-3 border-t border-[#F1F5F9] pt-4">
           <div className="ieq-seg flex-wrap text-[12px]">
             {LENSES.map((l) => (
               <button
@@ -574,7 +663,7 @@ export function StockPickerClient({
 
         {/* Collapsible 9-Pillar Weight Studio */}
         {showWeights && (
-          <div className="mt-4 rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-4 space-y-3">
+          <div id="sp-step-weights" className="mt-4 scroll-mt-16 rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-[12px] font-semibold text-[#0B1221]">
                 Kustomisasi Bobot 9 Pilar (Harus Berjumlah 100%)
@@ -749,7 +838,7 @@ export function StockPickerClient({
       </section>
 
       {/* Ranked & Ineligible Tables */}
-      <section className="overflow-hidden rounded-xl border border-[#E6ECF5] bg-white">
+      <section id="sp-step-results" className="scroll-mt-16 overflow-hidden rounded-xl border border-[#E6ECF5] bg-white">
         <div className="flex items-center justify-between border-b border-[#E6ECF5] bg-[#F8FAFD] px-4">
           <div className="flex gap-1">
             <button
@@ -959,6 +1048,76 @@ export function StockPickerClient({
           )}
         </div>
       </section>
+      </div>
+
+      {/* v2 Terminal Mode Sticky Right Criteria Summary Panel (Reference Image 2 & 6) */}
+      {isTerminal && (
+        <aside className="ieq-terminal-card space-y-4 p-4 xl:sticky xl:top-18">
+          <div>
+            <h2 className="font-display text-[15px] font-bold text-[#111827]">Summary</h2>
+            <p className="mt-0.5 text-[11.5px] text-[#6B7280]">
+              Ringkasan kriteria screening aktif
+            </p>
+          </div>
+
+          <dl className="divide-y divide-[#F3F4F6] text-[12px]">
+            <div className="flex items-center justify-between gap-2 py-2">
+              <dt className="text-[#6B7280]">Template</dt>
+              <dd className="truncate max-w-[160px] font-semibold text-[#111827]">
+                {activeTemplate?.name ?? templateCode}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-2 py-2">
+              <dt className="text-[#6B7280]">Lensa</dt>
+              <dd className="ieq-mono-pill">{activeLensObj.label}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-2 py-2">
+              <dt className="text-[#6B7280]">Sektor</dt>
+              <dd className="font-medium text-[#111827]">{sectorFilter || "Semua 11 Sektor"}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-2 py-2">
+              <dt className="text-[#6B7280]">Gerbang Data</dt>
+              <dd className="font-mono font-semibold text-[#111827]">≥ {minCompleteness}%</dd>
+            </div>
+            <div className="flex items-center justify-between gap-2 py-2">
+              <dt className="text-[#6B7280]">Winsorization</dt>
+              <dd className="font-mono text-[11px] text-[#374151]">
+                {r.winsorizationActive ? "P5–P95 (n≥10)" : "Exact Min-Max"}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-2 py-2">
+              <dt className="text-[#6B7280]">Eligible / Cohort</dt>
+              <dd className="font-mono font-bold text-[#059669] tabular-nums">
+                {r.eligibleCount} / {r.cohortCount}
+              </dd>
+            </div>
+          </dl>
+
+          <div className="rounded-lg border border-[#A7F3D0] bg-[#ECFDF5]/60 px-3 py-2.5 text-[11px] text-[#065F46]">
+            {simulationMode
+              ? "Mode Simulasi 12 Benchmark aktif untuk menguji bobot & ranking."
+              : "Data live D1 IDX aktif. Hanya emiten lolos gerbang data yang masuk ranking."}
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => setShowWeights((prev) => !prev)}
+              className="ieq-press w-full rounded-[8px] border border-[#E5E7EB] bg-white px-3 py-2 text-[12px] font-semibold text-[#111827] hover:bg-[#F9FAFB]"
+            >
+              {showWeights ? "Sembunyikan Bobot" : "Atur Bobot 9 Pilar"}
+            </button>
+            <button
+              type="button"
+              onClick={exportCsv}
+              className="ieq-press w-full rounded-[8px] bg-[#2563EB] px-3 py-2 text-[12px] font-semibold text-white hover:bg-[#1D4ED8]"
+            >
+              Export CSV Hasil
+            </button>
+          </div>
+        </aside>
+      )}
+      </div>
 
       {/* Explainability Side Drawer */}
       {drawerIssuer && (

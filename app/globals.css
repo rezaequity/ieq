@@ -141,3 +141,45 @@ main > div details.rounded-md.bg-white {
   border-color: var(--color-hairline);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
 }
+
+/* ==========================================================================
+   UI Version 2 — Modern Operational Terminal Mode Tokens & Helpers
+   ========================================================================== */
+html[data-ui-mode="v2"] {
+  --color-canvas: #F7F8FA;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F9FAFB;
+  --color-surface-muted: #F3F4F6;
+  --color-hairline: #E5E7EB;
+  --color-ink: #111827;
+  --color-ink-secondary: #374151;
+  --color-ink-muted: #6B7280;
+}
+
+html[data-ui-mode="v2"] .ieq-card {
+  border-color: #E5E7EB;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+}
+
+.ieq-terminal-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+}
+
+.ieq-mono-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 6px;
+  border: 1px solid #E5E7EB;
+  background-color: #F3F4F6;
+  padding: 2px 7px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: #374151;
+  font-variant-numeric: tabular-nums;
+}

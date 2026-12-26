@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -46,6 +46,8 @@ import { GicsBulkImportModal } from "./GicsBulkImportModal";
 import { GicsCompanyModal } from "./GicsCompanyModal";
 import { GicsLogoManagerModal } from "./GicsLogoManagerModal";
 import { ApprovalBanner, CitationBadge, useToast } from "@/components/ui/UiKit";
+import { useUiMode } from "@/components/layout/UiModeProvider";
+import { ActivityIntensityCalendar } from "@/components/terminal/ActivityIntensityCalendar";
 
 export interface GicsUpdateRunRecord {
   id: string;
@@ -103,6 +105,7 @@ export function GicsDatabaseManagerClient({
   initialHistory,
 }: GicsDatabaseManagerClientProps) {
   const { pushToast } = useToast();
+  const { isTerminal } = useUiMode();
   const canEdit = userRole === "researcher" || userRole === "admin";
   const isAdmin = userRole === "admin";
 
@@ -524,7 +527,40 @@ export function GicsDatabaseManagerClient({
         </div>
       )}
 
+      {/* v2 Terminal Mode Activity Intensity Calendar for GICS Update Runs (Reference Image 3 & 5) */}
+      {isTerminal && (
+        <ActivityIntensityCalendar
+          title="Kalender Pembaruan Database GICS"
+          subtitle="Riwayat sinkronisasi, impor massal & verifikasi GICS"
+          dates={history.map((h) => h.createdAt)}
+          emptyNote="Belum ada riwayat sinkronisasi dalam 12 minggu terakhir."
+          stats={[
+            {
+              label: "Total Perusahaan",
+              value: summary.totalCompanies.toLocaleString("id-ID"),
+              sub: `${summary.activeCompanies} aktif`,
+            },
+            {
+              label: "Terpetakan GICS",
+              value: summary.classifiedCompanies.toLocaleString("id-ID"),
+              sub: `${summary.pendingCompanies} pending`,
+            },
+            {
+              label: "Tanpa Logo",
+              value: summary.missingLogoCount.toLocaleString("id-ID"),
+              sub: `${summary.withLogoCount} berlogo`,
+            },
+            {
+              label: "Riwayat Update",
+              value: String(history.length),
+              sub: scheduleLabel(summary.syncConfig.schedule, summary.syncConfig.enabled),
+            },
+          ]}
+        />
+      )}
+
       {/* Dashboard Summary KPI Cards (6 Cards) */}
+      {!isTerminal && (
       <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <div className="rounded-xl border border-[#E6ECF5] bg-white p-3.5">
           <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
@@ -624,6 +660,7 @@ export function GicsDatabaseManagerClient({
           </div>
         </div>
       </section>
+      )}
 
       {/* Classification Review Progress & Visual Asset Coverage Strip */}
       <section className="grid grid-cols-1 gap-3 lg:grid-cols-2">
@@ -1472,6 +1509,91 @@ export function GicsDatabaseManagerClient({
                       Belum ada riwayat pembaruan yang tercatat. Jalankan &ldquo;Update Now&rdquo;, import CSV/Excel, atau edit perusahaan.
                     </td>
                   </tr>
+                ) : isTerminal ? (
+                  (() => {
+                    const grouped = new Map<string, typeof history>();
+                    for (const run of history) {
+                      const dayKey = String(run.createdAt ?? "").slice(0, 10) || "Tanpa Tanggal";
+                      const list = grouped.get(dayKey) ?? [];
+                      list.push(run);
+                      grouped.set(dayKey, list);
+                    }
+                    return Array.from(grouped.entries()).map(([dayKey, runs]) => (
+                      <Fragment key={dayKey}>
+                        <tr className="bg-[#F7F8FA]">
+                          <td
+                            colSpan={5}
+                            className="px-3 py-1.5 text-[10.5px] font-semibold tracking-wide text-[#374151]"
+                          >
+                            <span className="font-mono">{dayKey}</span>
+                            <span className="ml-2 font-normal text-[#6B7280]">
+                              · {runs.length} pembaruan
+                            </span>
+                          </td>
+                        </tr>
+                        {runs.map((run) => (
+                          <tr key={run.id} className="align-top hover:bg-[#F9FAFB]">
+                            <td className="px-3 py-2 whitespace-nowrap font-mono tabular-nums text-[#6B7280]">
+                              {formatTimestamp(run.createdAt)}
+                            </td>
+                            <td className="px-3 py-2">
+                              <div className="font-semibold text-[#111827]">{run.sourceName}</div>
+                              <span className="ieq-mono-pill mt-0.5 inline-block text-[9.5px] uppercase text-[#4B5563]">
+                                {run.runMode.replace("_", " ")}
+                              </span>
+                            </td>
+                            <td className="px-3 py-2 whitespace-nowrap">
+                              {run.status === "succeeded" && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 font-semibold text-[#166534]">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                                  Berhasil
+                                </span>
+                              )}
+                              {run.status === "partial" && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFBF0] px-2 py-0.5 font-semibold text-[#8F6412]">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />
+                                  Parsial
+                                </span>
+                              )}
+                              {run.status === "failed" && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF5F5] px-2 py-0.5 font-semibold text-[#A83838]">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-[#DC2626]" />
+                                  Gagal
+                                </span>
+                              )}
+                              {run.status === "skipped" && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#F1F5F9] px-2 py-0.5 font-semibold text-[#64748B]">
+                                  Dilewati
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-3 py-2 whitespace-nowrap text-right font-mono tabular-nums text-[#111827]">
+                              <span className="text-[#059669]">+{run.recordsInserted}</span>{" "}
+                              <span className="text-[#2563EB]">~{run.recordsUpdated}</span>{" "}
+                              {run.recordsDeleted > 0 && (
+                                <span className="text-[#A83838]">-{run.recordsDeleted}</span>
+                              )}{" "}
+                              {run.recordsFailed > 0 && (
+                                <span className="text-[#D97706]">!{run.recordsFailed}</span>
+                              )}
+                            </td>
+                            <td className="px-3 py-2 text-[#6B7280] max-w-[220px]">
+                              {run.errorMessage ? (
+                                <span
+                                  title={run.errorMessage}
+                                  className="line-clamp-2 break-words text-[#A83838]"
+                                >
+                                  {run.errorMessage}
+                                </span>
+                              ) : (
+                                <span>{run.recordsScanned} dipindai</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </Fragment>
+                    ));
+                  })()
                 ) : (
                   history.map((run) => (
                     <tr key={run.id} className="align-top hover:bg-[#F8FAFD]">
@@ -1516,9 +1638,14 @@ export function GicsDatabaseManagerClient({
                           <span className="text-[#D97706]">!{run.recordsFailed}</span>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-[#64748B] max-w-[200px]">
+                      <td className="px-3 py-2 text-[#64748B] max-w-[220px]">
                         {run.errorMessage ? (
-                          <span className="text-[#A83838]">{run.errorMessage}</span>
+                          <span
+                            title={run.errorMessage}
+                            className="line-clamp-2 break-words text-[#A83838]"
+                          >
+                            {run.errorMessage}
+                          </span>
                         ) : (
                           <span>{run.recordsScanned} dipindai</span>
                         )}

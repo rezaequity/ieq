@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Download, Search } from "lucide-react";
+import { Download, Search, X } from "lucide-react";
+import { useUiMode } from "@/components/layout/UiModeProvider";
 import {
   ArchetypeBadge,
   ClassificationStatusBadge,
@@ -75,7 +76,22 @@ export function IssuerDirectoryClient({
     hasFinancials?: string;
   };
 }) {
+  const { isTerminal } = useUiMode();
   const [rows, setRows] = useState<CompanySnapshotRow[]>(initialRows);
+  const [selectedRow, setSelectedRow] = useState<CompanySnapshotRow | null>(null);
+  const lastRowBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!selectedRow) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSelectedRow(null);
+        lastRowBtnRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedRow]);
   const [meta, setMeta] = useState<DirectoryMeta>(initialMeta);
   const [q, setQ] = useState("");
   const [exchange, setExchange] = useState("");
@@ -491,7 +507,8 @@ export function IssuerDirectoryClient({
         }}
       />
 
-      {/* Table */}
+      {/* Table (+ Right Quick-Inspect Panel on xl when v2 Terminal Mode has a selected row) */}
+      <div className={isTerminal && selectedRow ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_316px]" : ""}>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-[12px]">
           <thead>
@@ -530,22 +547,54 @@ export function IssuerDirectoryClient({
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E6ECF5]">
-            {rows.map((r) => (
-              <tr key={r.companyId} className="group hover:bg-[#F6F8FC]">
-                <td className="ieq-sticky-col bg-white px-3 py-2 font-semibold text-[#0B1221] whitespace-nowrap group-hover:bg-[#F6F8FC]">
-                  <Link
-                    href={`/companies/${r.primaryTicker}`}
-                    className="inline-flex items-center gap-2 hover:text-[#2563EB]"
-                  >
-                    <CompanyLogo
-                      ticker={r.primaryTicker}
-                      name={r.officialName}
-                      sectorCode={r.sectorCode}
-                      logoUrl={r.logoUrl}
-                      size="sm"
-                    />
-                    <span className="font-mono hover:underline">{r.primaryTicker}</span>
-                  </Link>
+            {rows.map((r) => {
+              const isSelected = isTerminal && selectedRow?.companyId === r.companyId;
+              return (
+              <tr
+                key={r.companyId}
+                aria-selected={isSelected || undefined}
+                className={`group transition-colors ${
+                  isSelected ? "bg-[#EFF6FF]/75" : "hover:bg-[#F6F8FC]"
+                }`}
+              >
+                <td
+                  className={`ieq-sticky-col px-3 py-2 font-semibold text-[#0B1221] whitespace-nowrap ${
+                    isSelected ? "bg-[#EFF6FF]/75" : "bg-white group-hover:bg-[#F6F8FC]"
+                  }`}
+                >
+                  {isTerminal ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        lastRowBtnRef.current = e.currentTarget;
+                        setSelectedRow(r);
+                      }}
+                      className="inline-flex items-center gap-2 text-left hover:text-[#2563EB]"
+                    >
+                      <CompanyLogo
+                        ticker={r.primaryTicker}
+                        name={r.officialName}
+                        sectorCode={r.sectorCode}
+                        logoUrl={r.logoUrl}
+                        size="sm"
+                      />
+                      <span className="font-mono hover:underline">{r.primaryTicker}</span>
+                    </button>
+                  ) : (
+                    <Link
+                      href={`/companies/${r.primaryTicker}`}
+                      className="inline-flex items-center gap-2 hover:text-[#2563EB]"
+                    >
+                      <CompanyLogo
+                        ticker={r.primaryTicker}
+                        name={r.officialName}
+                        sectorCode={r.sectorCode}
+                        logoUrl={r.logoUrl}
+                        size="sm"
+                      />
+                      <span className="font-mono hover:underline">{r.primaryTicker}</span>
+                    </Link>
+                  )}
                 </td>
                 <td className="px-3 py-2 max-w-[230px]">
                   <Link href={`/companies/${r.primaryTicker}`} className="block truncate text-[#0B1221] hover:text-[#2563EB]">
@@ -640,17 +689,172 @@ export function IssuerDirectoryClient({
                   />
                 </td>
               </tr>
-            ))}
+              );
+            })}
             {!loading && rows.length === 0 && (
               <tr>
-                <td colSpan={10} className="px-4 py-8 text-center text-[12px] text-[#64748B]">
-                  No issuers match the active filters.
+                <td colSpan={11} className="px-4 py-8 text-center text-[12px] text-[#64748B]">
+                  Tidak ada emiten yang cocok dengan filter aktif.
                 </td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
+
+      {/* v2 Terminal Right Side-by-Side Detail Panel (Desktop xl+) */}
+      {isTerminal && selectedRow && (
+        <aside className="hidden border-l border-[#E5E7EB] bg-[#F9FAFB] p-4 xl:block">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <CompanyLogo
+                ticker={selectedRow.primaryTicker}
+                name={selectedRow.officialName}
+                sectorCode={selectedRow.sectorCode}
+                logoUrl={selectedRow.logoUrl}
+                size="sm"
+              />
+              <div className="min-w-0">
+                <div className="font-mono text-[14px] font-bold text-[#111827]">{selectedRow.primaryTicker}</div>
+                <div className="truncate text-[11px] text-[#6B7280]">{selectedRow.officialName}</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedRow(null);
+                lastRowBtnRef.current?.focus();
+              }}
+              aria-label="Tutup panel ringkasan emiten"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#6B7280] hover:text-[#111827]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <dl className="mt-4 divide-y divide-[#E5E7EB] text-[12px]">
+            <div className="flex items-center justify-between gap-2 py-2">
+              <dt className="text-[#6B7280]">Sektor GICS</dt>
+              <dd className="text-right font-medium text-[#111827]">
+                {selectedRow.sectorCode ? `${selectedRow.sectorCode} · ${selectedRow.sectorName}` : "Pending"}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-2 py-2">
+              <dt className="text-[#6B7280]">Archetype</dt>
+              <dd className="ieq-mono-pill">{selectedRow.accountingArchetype}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-2 py-2">
+              <dt className="text-[#6B7280]">Laporan Keuangan</dt>
+              <dd className={`font-semibold ${selectedRow.hasFinancials ? "text-[#059669]" : "text-[#6B7280]"}`}>
+                {selectedRow.hasFinancials ? "Tersedia" : "Belum tersedia"}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-2 py-2">
+              <dt className="text-[#6B7280]">ROE</dt>
+              <dd className="font-mono font-semibold text-[#111827] tabular-nums">
+                {selectedRow.roePct !== null && selectedRow.roePct !== undefined
+                  ? `${selectedRow.roePct.toFixed(1)}%`
+                  : "—"}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-2 py-2">
+              <dt className="text-[#6B7280]">Cakupan Data</dt>
+              <dd className="font-mono font-semibold text-[#111827] tabular-nums">
+                {selectedRow.dataCompletenessPct}%
+              </dd>
+            </div>
+          </dl>
+          <div className="mt-4 flex flex-col gap-2">
+            <Link
+              href={`/companies/${selectedRow.primaryTicker}`}
+              className="ieq-press rounded-[8px] bg-[#2563EB] px-3 py-2 text-center text-[12px] font-semibold text-white hover:bg-[#1D4ED8]"
+            >
+              Buka Detail Lengkap →
+            </Link>
+            <Link
+              href={`/compare?ticker=${selectedRow.primaryTicker}`}
+              className="ieq-press rounded-[8px] border border-[#E5E7EB] bg-white px-3 py-1.5 text-center text-[12px] font-semibold text-[#111827] hover:bg-[#F3F4F6]"
+            >
+              Bandingkan Peer
+            </Link>
+          </div>
+        </aside>
+      )}
+      </div>
+
+      {/* v2 Terminal Slide-Over Drawer for Tablet & Mobile (< xl) */}
+      {isTerminal && selectedRow && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Ringkasan ${selectedRow.primaryTicker}`}
+          onClick={() => {
+            setSelectedRow(null);
+            lastRowBtnRef.current?.focus();
+          }}
+          className="fixed inset-0 z-50 flex justify-end bg-[#111827]/35 backdrop-blur-[1px] xl:hidden"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex h-full w-full max-w-sm flex-col border-l border-[#E5E7EB] bg-white p-5 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-2 border-b border-[#E5E7EB] pb-3.5">
+              <div className="min-w-0">
+                <div className="font-mono text-[15px] font-bold text-[#111827]">{selectedRow.primaryTicker}</div>
+                <div className="truncate text-[12px] text-[#6B7280]">{selectedRow.officialName}</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedRow(null);
+                  lastRowBtnRef.current?.focus();
+                }}
+                aria-label="Tutup panel ringkasan"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E5E7EB] text-[#6B7280]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <dl className="mt-4 flex-1 divide-y divide-[#F3F4F6] text-[12.5px]">
+              <div className="flex items-center justify-between gap-2 py-2.5">
+                <dt className="text-[#6B7280]">Sektor GICS</dt>
+                <dd className="font-medium text-[#111827]">{selectedRow.sectorName ?? "Pending"}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-2 py-2.5">
+                <dt className="text-[#6B7280]">Laporan Keuangan</dt>
+                <dd className="font-semibold text-[#111827]">
+                  {selectedRow.hasFinancials ? "Tersedia" : "Belum tersedia"}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2 py-2.5">
+                <dt className="text-[#6B7280]">ROE</dt>
+                <dd className="font-mono font-semibold text-[#111827]">
+                  {selectedRow.roePct !== null && selectedRow.roePct !== undefined
+                    ? `${selectedRow.roePct.toFixed(1)}%`
+                    : "—"}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2 py-2.5">
+                <dt className="text-[#6B7280]">Cakupan Data</dt>
+                <dd className="font-mono font-semibold text-[#111827]">{selectedRow.dataCompletenessPct}%</dd>
+              </div>
+            </dl>
+            <div className="flex gap-2 border-t border-[#E5E7EB] pt-4">
+              <Link
+                href={`/companies/${selectedRow.primaryTicker}`}
+                className="flex-1 rounded-[8px] bg-[#2563EB] px-3 py-2 text-center text-[12px] font-semibold text-white"
+              >
+                Detail Lengkap →
+              </Link>
+              <Link
+                href={`/compare?ticker=${selectedRow.primaryTicker}`}
+                className="rounded-[8px] border border-[#E5E7EB] px-3 py-2 text-[12px] font-semibold text-[#111827]"
+              >
+                Compare
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Pagination */}
       <div className="flex items-center justify-between border-t border-[#E6ECF5] px-4 py-2.5 text-[12px] text-[#64748B]">

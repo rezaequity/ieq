@@ -1,0 +1,528 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo } from "react";
+import {
+  CheckCircle2,
+  Circle,
+  Clock,
+  ExternalLink,
+  LineChart as LineChartIcon,
+} from "lucide-react";
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { formatAccountingValue } from "@/lib/financial-engine";
+import { formatRatioDisplayValue } from "@/lib/ratio-registry";
+import type { CompanyFinancialWorkstationPayload } from "@/lib/financial-workstation-types";
+
+interface TerminalCompanyDetailExtrasProps {
+  company: {
+    primaryTicker: string;
+    officialName: string;
+    listingBoard: string | null;
+    listingDate: string | null;
+    listingStatus: string;
+    parentGroup: string | null;
+    officialWebsite: string | null;
+    reportingCurrency: string;
+  };
+  snapshot: {
+    sectorCode: string | null;
+    sectorName: string | null;
+    subIndustryCode: string | null;
+    subIndustryName: string | null;
+    accountingArchetype: string;
+    hasFinancials: number;
+    dataCompletenessPct: number;
+  } | null;
+  classification: {
+    classificationStatus: string;
+    confidenceLevel: string;
+    reviewStatus: string | null;
+    sourceName: string | null;
+    sourceUrl: string | null;
+    dateAccessed: string | null;
+  } | null;
+  financialWorkstation: CompanyFinancialWorkstationPayload;
+  peers: Array<{ primaryTicker: string; officialName: string }>;
+  onJumpTab: (tab: "overview" | "segments" | "drivers" | "financials" | "valuation" | "thesis") => void;
+}
+
+export function TerminalReadinessStrip({
+  company,
+  snapshot,
+  classification,
+  financialWorkstation,
+  onJumpTab,
+}: Pick<
+  TerminalCompanyDetailExtrasProps,
+  "company" | "snapshot" | "classification" | "financialWorkstation" | "onJumpTab"
+>) {
+  const hasFin = Boolean(snapshot?.hasFinancials || financialWorkstation.periods.length > 0);
+  const validRatios = financialWorkstation.latestRatios.filter((r) => r.status === "available").length;
+  const hasEod = Boolean(
+    financialWorkstation.valuationInputs?.sharesOutstanding &&
+      financialWorkstation.valuationInputs.sharesOutstanding > 0
+  );
+  const gicsVerified = classification?.classificationStatus === "verified";
+  const gicsMapped = Boolean(snapshot?.sectorCode);
+
+  const stages = [
+    {
+      label: "Identitas",
+      sub: company.listingBoard ?? "Listed",
+      done: true,
+      active: false,
+      onClick: () => onJumpTab("overview"),
+    },
+    {
+      label: "GICS",
+      sub: gicsMapped ? `${snapshot?.sectorCode} · ${classification?.classificationStatus ?? "prov."}` : "Pending",
+      done: gicsVerified,
+      active: gicsMapped && !gicsVerified,
+      onClick: () => onJumpTab("overview"),
+    },
+    {
+      label: "Laporan Keuangan",
+      sub: hasFin ? `${financialWorkstation.periods.length} periode` : "Belum tersedia",
+      done: hasFin,
+      active: false,
+      onClick: () => onJumpTab("financials"),
+    },
+    {
+      label: "Rasio Otomatis",
+      sub: validRatios > 0 ? `${validRatios} metrik valid` : "Menunggu LK",
+      done: validRatios > 0,
+      active: false,
+      onClick: () => onJumpTab("financials"),
+    },
+    {
+      label: "Harga EOD",
+      sub: hasEod ? "Tersinkron" : "Belum tersedia",
+      done: hasEod,
+      active: false,
+      onClick: () => onJumpTab("valuation"),
+    },
+    {
+      label: "Valuasi & Tesis",
+      sub: "Workbench aktif",
+      done: false,
+      active: true,
+      onClick: () => onJumpTab("valuation"),
+    },
+  ];
+
+  return (
+    <div
+      aria-label="Status kelengkapan riset emiten"
+      className="ieq-terminal-card p-2.5"
+    >
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+        {stages.map((st) => (
+          <button
+            key={st.label}
+            type="button"
+            onClick={st.onClick}
+            className={`ieq-press flex items-center gap-2.5 rounded-[10px] border px-3 py-2 text-left transition-colors ${
+              st.active
+                ? "border-[#BFDBFE] bg-[#EFF6FF]/65"
+                : "border-[#F3F4F6] bg-[#FAFAFA] hover:border-[#E5E7EB] hover:bg-white"
+            }`}
+          >
+            {st.done ? (
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true" />
+            ) : st.active ? (
+              <Clock className="h-4 w-4 shrink-0 text-[#2563EB]" aria-hidden="true" />
+            ) : (
+              <Circle className="h-4 w-4 shrink-0 text-[#D1D5DB]" aria-hidden="true" />
+            )}
+            <div className="min-w-0">
+              <div className="truncate text-[11.5px] font-semibold text-[#111827]">{st.label}</div>
+              <div className="truncate font-mono text-[10px] text-[#6B7280]">{st.sub}</div>
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function TerminalFinancialAnalysisCard({
+  company,
+  financialWorkstation,
+  onJumpTab,
+}: Pick<TerminalCompanyDetailExtrasProps, "company" | "financialWorkstation" | "onJumpTab">) {
+  const isBank = financialWorkstation.company.archetype === "bank";
+
+  const chartSeries = useMemo(() => {
+    const revRow =
+      financialWorkstation.statements.IS.find((r) => r.code === (isBank ? "BANK_NII" : "REV_TOTAL")) ??
+      financialWorkstation.statements.IS[0];
+    const niRow =
+      financialWorkstation.statements.IS.find((r) => r.code === "NET_INCOME_PARENT") ??
+      financialWorkstation.statements.IS.find((r) => r.code === "NET_INCOME");
+
+    const chrono = [...financialWorkstation.periods].reverse().slice(-8);
+    return chrono.map((p) => {
+      const rv = revRow?.valuesByPeriod[p.id] ?? null;
+      const nv = niRow?.valuesByPeriod[p.id] ?? null;
+      return {
+        label: p.label,
+        revenueBn: rv !== null ? Number((rv / 1_000_000_000).toFixed(2)) : null,
+        netIncomeBn: nv !== null ? Number((nv / 1_000_000_000).toFixed(2)) : null,
+      };
+    });
+  }, [financialWorkstation, isBank]);
+
+  const hasChartData = chartSeries.some((p) => p.revenueBn !== null || p.netIncomeBn !== null);
+
+  const keyMetricRows = useMemo(() => {
+    const byCode = new Map(financialWorkstation.latestRatios.map((r) => [r.metricCode, r]));
+    const codes = isBank
+      ? [
+          { code: "BANK_NIM", label: "Net Interest Margin (NIM)", fmt: "percent" as const },
+          { code: "BANK_LDR", label: "Loan to Deposit (LDR)", fmt: "percent" as const },
+          { code: "BANK_CASA_RATIO", label: "CASA Ratio", fmt: "percent" as const },
+          { code: "ROE", label: "Return on Equity (ROE)", fmt: "percent" as const },
+          { code: "BANK_CIR", label: "Cost to Income (CIR)", fmt: "percent" as const },
+        ]
+      : [
+          { code: "GROSS_MARGIN", label: "Gross Margin", fmt: "percent" as const },
+          { code: "OPERATING_MARGIN", label: "Operating Margin", fmt: "percent" as const },
+          { code: "NET_MARGIN", label: "Net Profit Margin", fmt: "percent" as const },
+          { code: "ROE", label: "Return on Equity (ROE)", fmt: "percent" as const },
+          { code: "DER", label: "Debt to Equity (DER)", fmt: "ratio" as const },
+        ];
+    return codes.map((c) => {
+      const item = byCode.get(c.code);
+      return {
+        label: c.label,
+        value: formatRatioDisplayValue(
+          item?.value ?? null,
+          item?.valueFormat ?? c.fmt,
+          item?.status ?? "unavailable_missing_input"
+        ),
+        basis: item?.status === "available" ? item.balanceBasis ?? "D1" : "Belum tersedia",
+        available: item?.status === "available",
+      };
+    });
+  }, [financialWorkstation.latestRatios, isBank]);
+
+  const latestPeriod = financialWorkstation.periods[0];
+
+  return (
+    <section className="ieq-terminal-card p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="font-display text-[15px] font-bold text-[#111827]">
+            Ringkasan Kinerja &amp; Rasio Utama
+          </h2>
+          <p className="mt-0.5 text-[11.5px] text-[#6B7280]">
+            {latestPeriod
+              ? `Periode terakhir: ${latestPeriod.label} (${latestPeriod.periodEnd}) · Satuan Miliar ${company.reportingCurrency}`
+              : `Belum ada laporan keuangan terunggah untuk ${company.primaryTicker}`}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onJumpTab("financials")}
+          className="ieq-press inline-flex items-center gap-1 rounded-[7px] border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#111827] hover:border-[#2563EB] hover:text-[#2563EB]"
+        >
+          <LineChartIcon className="h-3.5 w-3.5 text-[#2563EB]" />
+          <span>Buka Financials</span>
+        </button>
+      </div>
+
+      {/* Reference Image 1 & 7 Side-by-Side Chart + Metric Table */}
+      <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center">
+        <div className="min-w-0">
+          {hasChartData ? (
+            <>
+              <div className="h-[195px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={chartSeries} margin={{ top: 8, right: 12, left: -12, bottom: 2 }}>
+                    <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#F3F4F6" />
+                    <XAxis
+                      dataKey="label"
+                      tick={{ fontSize: 10.5, fill: "#6B7280" }}
+                      axisLine={{ stroke: "#E5E7EB" }}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 10.5, fill: "#6B7280" }}
+                      axisLine={false}
+                      tickLine={false}
+                      width={46}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: "10px",
+                        border: "1px solid #E5E7EB",
+                        fontSize: "12px",
+                      }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="revenueBn"
+                      name={`${isBank ? "NII" : "Pendapatan"} (B ${company.reportingCurrency})`}
+                      stroke="#2563EB"
+                      strokeWidth={2}
+                      dot={{ r: 3 }}
+                      connectNulls
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="netIncomeBn"
+                      name={`Laba Bersih (B ${company.reportingCurrency})`}
+                      stroke="#EA580C"
+                      strokeWidth={2}
+                      dot={{ r: 3 }}
+                      connectNulls
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-4 text-[11px] text-[#4B5563]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#2563EB]" />
+                  {isBank ? "NII" : "Pendapatan"} (Miliar {company.reportingCurrency})
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#EA580C]" />
+                  Laba Bersih (Miliar {company.reportingCurrency})
+                </span>
+              </div>
+            </>
+          ) : (
+            <div className="flex h-[195px] flex-col items-center justify-center rounded-xl border border-dashed border-[#E5E7EB] bg-[#F9FAFB] px-4 text-center">
+              <div className="text-[12.5px] font-semibold text-[#111827]">
+                Grafik historis belum tersedia
+              </div>
+              <p className="mt-1 max-w-xs text-[11.5px] text-[#6B7280]">
+                Unggah laporan keuangan pada tab Financials &amp; Ratios atau Central Financial DB untuk memunculkan tren pendapatan dan laba.
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Inline Right Metric Comparison Table (Exact Reference Image 1 Style) */}
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-[12.5px]">
+            <thead>
+              <tr className="border-b border-[#E5E7EB] text-[11px] font-medium text-[#6B7280]">
+                <th className="py-2 text-left font-medium">Metrik</th>
+                <th className="py-2 text-right font-medium">Emiten</th>
+                <th className="py-2 text-right font-medium">Basis</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F3F4F6]">
+              {keyMetricRows.map((r) => (
+                <tr key={r.label}>
+                  <td className="py-2.5 font-medium text-[#374151]">{r.label}</td>
+                  <td
+                    className={`py-2.5 text-right font-mono font-semibold tabular-nums ${
+                      r.available ? "text-[#059669]" : "text-[#9CA3AF]"
+                    }`}
+                  >
+                    {r.value}
+                  </td>
+                  <td className="py-2.5 text-right font-mono text-[11px] text-[#6B7280]">
+                    {r.basis}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function TerminalCompanyRightRail({
+  company,
+  snapshot,
+  classification,
+  financialWorkstation,
+  peers,
+}: Omit<TerminalCompanyDetailExtrasProps, "onJumpTab">) {
+  const latestPeriod = financialWorkstation.periods[0];
+  const latestRevRow = financialWorkstation.statements.IS.find(
+    (r) => r.code === "REV_TOTAL" || r.code === "BANK_NII"
+  );
+  const latestRevVal =
+    latestPeriod && latestRevRow ? latestRevRow.valuesByPeriod[latestPeriod.id] ?? null : null;
+
+  const timelineEvents = [
+    ...(financialWorkstation.lastUpdatedAt
+      ? [
+          {
+            title: "Pembaruan laporan keuangan",
+            date: financialWorkstation.lastUpdatedAt.slice(0, 10),
+            tone: "blue" as const,
+          },
+        ]
+      : []),
+    ...(latestPeriod
+      ? [
+          {
+            title: `Periode LK aktif (${latestPeriod.label})`,
+            date: latestPeriod.periodEnd,
+            tone: "green" as const,
+          },
+        ]
+      : []),
+    ...(classification?.dateAccessed
+      ? [
+          {
+            title: `Klasifikasi GICS (${classification.classificationStatus})`,
+            date: classification.dateAccessed.slice(0, 10),
+            tone: "green" as const,
+          },
+        ]
+      : []),
+    ...(company.listingDate
+      ? [
+          {
+            title: "Tanggal pencatatan bursa",
+            date: company.listingDate.slice(0, 10),
+            tone: "slate" as const,
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <aside className="space-y-4 xl:sticky xl:top-18 xl:self-start">
+      {/* Details Key-Value Card (Exact Reference Image 1 & 7 Right Card) */}
+      <section className="ieq-terminal-card p-4">
+        <h3 className="font-display text-[14px] font-bold text-[#111827]">Details</h3>
+        <dl className="mt-3 divide-y divide-[#F3F4F6] text-[12px]">
+          <div className="flex items-center justify-between gap-2 py-2">
+            <dt className="text-[#6B7280]">Ticker</dt>
+            <dd className="ieq-mono-pill">{company.primaryTicker}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-2 py-2">
+            <dt className="text-[#6B7280]">Papan</dt>
+            <dd className="font-medium text-[#111827]">{company.listingBoard ?? "—"}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-2 py-2">
+            <dt className="text-[#6B7280]">Sektor GICS</dt>
+            <dd className="text-right font-medium text-[#111827]">
+              {snapshot?.sectorCode ? `${snapshot.sectorCode} · ${snapshot.sectorName}` : "Pending"}
+            </dd>
+          </div>
+          <div className="flex items-center justify-between gap-2 py-2">
+            <dt className="text-[#6B7280]">Archetype</dt>
+            <dd className="ieq-mono-pill">{snapshot?.accountingArchetype ?? "non_financial"}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-2 py-2">
+            <dt className="text-[#6B7280]">Mata Uang</dt>
+            <dd className="font-mono font-semibold text-[#111827]">{company.reportingCurrency}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-2 py-2">
+            <dt className="text-[#6B7280]">Pendapatan Terakhir</dt>
+            <dd className="font-mono font-semibold text-[#111827] tabular-nums">
+              {latestRevVal !== null ? formatAccountingValue(latestRevVal, { scale: "B" }) : "—"}
+            </dd>
+          </div>
+          <div className="flex items-center justify-between gap-2 py-2">
+            <dt className="text-[#6B7280]">Cakupan Data</dt>
+            <dd className="font-mono font-semibold text-[#111827] tabular-nums">
+              {snapshot?.dataCompletenessPct ?? 0}%
+            </dd>
+          </div>
+          {classification?.sourceUrl && (
+            <div className="flex items-center justify-between gap-2 py-2">
+              <dt className="shrink-0 text-[#6B7280]">Sumber</dt>
+              <dd className="min-w-0 text-right">
+                <a
+                  href={classification.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={classification.sourceName ?? "Sumber resmi"}
+                  className="inline-flex max-w-[190px] items-center gap-1 font-medium text-[#2563EB] hover:underline"
+                >
+                  <span className="truncate">
+                    {(classification.sourceName ?? "Sumber resmi").split(";")[0]?.trim() || "Sumber resmi"}
+                  </span>
+                  <ExternalLink className="h-3 w-3 shrink-0" />
+                </a>
+              </dd>
+            </div>
+          )}
+        </dl>
+      </section>
+
+      {/* Timeline Card (Exact Reference Image 7 Bottom-Right Timeline) */}
+      <section className="ieq-terminal-card p-4">
+        <h3 className="font-display text-[14px] font-bold text-[#111827]">Timeline</h3>
+        {timelineEvents.length === 0 ? (
+          <p className="mt-2.5 text-[11.5px] text-[#6B7280]">
+            Belum ada riwayat bertanggal untuk emiten ini.
+          </p>
+        ) : (
+          <ol className="mt-3 space-y-3">
+            {timelineEvents.map((ev, idx) => (
+              <li key={`${ev.title}-${idx}`} className="flex items-start justify-between gap-2 text-[12px]">
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className={`h-2.5 w-2.5 shrink-0 rounded-full border-2 bg-white ${
+                      ev.tone === "blue"
+                        ? "border-[#2563EB]"
+                        : ev.tone === "green"
+                          ? "border-[#10B981]"
+                          : "border-[#9CA3AF]"
+                    }`}
+                  />
+                  <span className="truncate font-medium text-[#111827]">{ev.title}</span>
+                </span>
+                <span className="shrink-0 font-mono text-[11px] text-[#6B7280] tabular-nums">
+                  {ev.date}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      {/* Compact Sub-Industry Peers */}
+      {peers.length > 0 && (
+        <section className="ieq-terminal-card p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-display text-[14px] font-bold text-[#111827]">
+              Sub-Industry Peers ({peers.length})
+            </h3>
+            <Link
+              href={`/compare?tickers=${encodeURIComponent(
+                [company.primaryTicker, ...peers.slice(0, 3).map((p) => p.primaryTicker)].join(",")
+              )}`}
+              className="text-[11px] font-semibold text-[#2563EB] hover:underline"
+            >
+              Compare →
+            </Link>
+          </div>
+          <div className="mt-2.5 space-y-1.5">
+            {peers.slice(0, 6).map((p) => (
+              <Link
+                key={p.primaryTicker}
+                href={`/companies/${p.primaryTicker}`}
+                className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[12px] transition-colors hover:bg-[#F9FAFB]"
+              >
+                <span className="font-mono font-bold text-[#111827]">{p.primaryTicker}</span>
+                <span className="truncate text-[11px] text-[#6B7280]">{p.officialName}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+    </aside>
+  );
+}

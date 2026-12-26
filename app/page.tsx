@@ -5,6 +5,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { GicsExplorer } from "@/features/universe/GicsExplorer";
+import { HomeModeSwitchClient } from "@/features/home/HomeModeSwitchClient";
 import { MacroPulseSparklines } from "@/features/home/MacroPulseSparklines";
 import { MacroTransmissionShowcase } from "@/features/home/MacroTransmissionShowcase";
 import {
@@ -146,7 +147,28 @@ export default async function HomePage() {
 
   const isAdmin = hasRole(sessionUser, ["admin"]);
 
-  return (
+  const mappedCompanies = allCompanies.data.map((c) => ({
+    primaryTicker: c.primaryTicker,
+    officialName: c.officialName,
+    sectorCode: c.sectorCode,
+    sectorName: c.sectorName,
+    subIndustryName: c.subIndustryName,
+    accountingArchetype: c.accountingArchetype,
+    classificationStatus: c.classificationStatus,
+    logoUrl: c.logoUrl,
+    confidenceLevel: c.confidenceLevel,
+    listingBoard: c.listingBoard,
+    marketCapIdrBn: c.marketCapIdrBn,
+    specialCaseFlag: c.specialCaseFlag,
+    hasFinancials: c.hasFinancials,
+    latestPeriodLabel: c.latestPeriodLabel,
+    roePct: c.roePct,
+    derX: c.derX,
+    revGrowthPct: c.revGrowthPct,
+    dataCompletenessPct: c.dataCompletenessPct,
+  }));
+
+  const v1Content = (
     <div className="space-y-5">
       {/* Opsi E Top Command Header */}
       <section className="space-y-3">
@@ -258,26 +280,7 @@ export default async function HomePage() {
       {/* Dual-Lane Analytical Split (Research Watchlist + 11-Sector Donut Hub) */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.62fr)_minmax(0,1fr)] xl:items-start">
         <QuickTickerHubClient
-          companies={allCompanies.data.map((c) => ({
-            primaryTicker: c.primaryTicker,
-            officialName: c.officialName,
-            sectorCode: c.sectorCode,
-            sectorName: c.sectorName,
-            subIndustryName: c.subIndustryName,
-            accountingArchetype: c.accountingArchetype,
-            classificationStatus: c.classificationStatus,
-            logoUrl: c.logoUrl,
-            confidenceLevel: c.confidenceLevel,
-            listingBoard: c.listingBoard,
-            marketCapIdrBn: c.marketCapIdrBn,
-            specialCaseFlag: c.specialCaseFlag,
-            hasFinancials: c.hasFinancials,
-            latestPeriodLabel: c.latestPeriodLabel,
-            roePct: c.roePct,
-            derX: c.derX,
-            revGrowthPct: c.revGrowthPct,
-            dataCompletenessPct: c.dataCompletenessPct,
-          }))}
+          companies={mappedCompanies}
           cohorts={cohorts}
           totalUniverseCount={m.identifiedIssuers}
           mappedCoreCount={m.classifiedIssuers}
@@ -316,5 +319,34 @@ export default async function HomePage() {
         </div>
       </details>
     </div>
+  );
+
+  return (
+    <HomeModeSwitchClient
+      v1Content={v1Content}
+      terminalProps={{
+        metrics: {
+          identifiedIssuers: m.identifiedIssuers,
+          classifiedIssuers: m.classifiedIssuers,
+          pendingIssuers: m.pendingIssuers,
+          issuersWithFinancials: m.issuersWithFinancials,
+          totalIndustries: m.totalIndustries,
+          totalSubIndustries: m.totalSubIndustries,
+          representedSubIndustries: m.representedSubIndustries,
+        },
+        latestFxDate,
+        latestDriverDate,
+        activeDriversCount: macroShowcase.drivers.length,
+        driversWithDataCount: macroShowcase.drivers.filter((d) => d.observationCount > 0).length,
+        pulseSparklines,
+        sectors: sectorHubItems,
+        companies: mappedCompanies,
+        peerGroups: peerGroups.map((pg) => ({
+          id: pg.id,
+          name: pg.name,
+          tickers: pg.tickers,
+        })),
+      }}
+    />
   );
 }

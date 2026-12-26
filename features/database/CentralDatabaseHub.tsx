@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -19,6 +19,8 @@ import { FinancialUploadWizard } from "@/features/company/FinancialUploadWizard"
 import { EodMarketPricesPanel } from "@/features/database/EodMarketPricesPanel";
 import { GicsTreePicker } from "@/components/ui/GicsTreePicker";
 import { CitationBadge, useToast } from "@/components/ui/UiKit";
+import { useUiMode } from "@/components/layout/UiModeProvider";
+import { ActivityIntensityCalendar } from "@/components/terminal/ActivityIntensityCalendar";
 import type { DictionaryAccountRow } from "@/lib/financial-workstation-types";
 
 export interface CentralDatabaseOverviewData {
@@ -109,6 +111,7 @@ export function CentralDatabaseHub({
   canEdit: boolean;
 }) {
   const { pushToast } = useToast();
+  const { isTerminal } = useUiMode();
   const [data, setData] = useState(initialData);
   const [activeTab, setActiveTab] = useState<DbTab>("statements");
   const [search, setSearch] = useState("");
@@ -172,7 +175,43 @@ export function CentralDatabaseHub({
         </div>
       </section>
 
-      {/* Top 5 Summary Cards */}
+      {/* v2 Terminal Activity Intensity Calendar (Reference Image 3 & 5 — powered by real D1 import & period dates) */}
+      {isTerminal && (
+        <ActivityIntensityCalendar
+          title="Kalender Pembaruan Laporan Keuangan"
+          subtitle="Frekuensi impor & pencatatan periode LK di D1"
+          dates={[
+            ...data.importBatches.map((b) => String(b.createdAt ?? "")),
+            ...data.periods.map((p) => String(p.periodEnd ?? "")),
+          ]}
+          emptyNote="Belum ada aktivitas impor tercatat dalam rentang 12 minggu terakhir."
+          stats={[
+            {
+              label: "Total Emiten",
+              value: s.totalCompanies.toLocaleString("id-ID"),
+              sub: `${s.companiesWithReports} memiliki LK`,
+            },
+            {
+              label: "Status Complete",
+              value: String(s.completeCount),
+              sub: `${s.restatedCount} restated`,
+            },
+            {
+              label: "Import Batches",
+              value: String(data.importBatches.length),
+              sub: "Riwayat unggahan D1",
+            },
+            {
+              label: "Rasio Aktif",
+              value: String(s.calculatedRatiosCount),
+              sub: `${s.dictionaryCount} akun PSAK`,
+            },
+          ]}
+        />
+      )}
+
+      {/* Top 5 Summary Cards (v1 layout; in v2 summary stats are unified inside Calendar above) */}
+      {!isTerminal && (
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <div className="ieq-card p-3.5">
           <div className="text-[10.5px] font-semibold uppercase text-[#64748B]">Total Perusahaan</div>
@@ -204,6 +243,7 @@ export function CentralDatabaseHub({
           <div className="text-[11px] text-[#64748B]">Akun PSAK ID-EN / Rasio aktif</div>
         </div>
       </section>
+      )}
 
       {/* 9-Tab Hub */}
       <div className="ieq-card overflow-hidden">
@@ -466,23 +506,72 @@ export function CentralDatabaseHub({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E6ECF5]">
-                      {data.importBatches.map((b, i) => (
-                        <tr key={i}>
-                          <td className="px-3 py-2 font-mono text-[11px]">{String(b.createdAt).slice(0, 16)}</td>
-                          <td className="px-3 py-2 font-mono font-bold text-[#0B1221]">{String(b.ticker)}</td>
-                          <td className="px-3 py-2">
-                            <div>{String(b.filename ?? "—")}</div>
-                            <div className="text-[10.5px] text-[#64748B]">{String(b.sourceName)}</div>
-                          </td>
-                          <td className="px-3 py-2 text-right font-mono">{String(b.totalRows)}</td>
-                          <td className="px-3 py-2 text-right font-mono">{String(b.unmappedRows)}</td>
-                          <td className="px-3 py-2">
-                            <span className="rounded border border-[#A7F3D0] bg-[#ECFDF5] px-1.5 py-0.5 text-[10px] font-semibold text-[#065F46]">
-                              {String(b.status)}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
+                      {isTerminal
+                        ? (() => {
+                            const grouped = new Map<string, typeof data.importBatches>();
+                            for (const b of data.importBatches) {
+                              const dayKey = String(b.createdAt ?? "").slice(0, 10) || "Tanpa Tanggal";
+                              const list = grouped.get(dayKey) ?? [];
+                              list.push(b);
+                              grouped.set(dayKey, list);
+                            }
+                            return Array.from(grouped.entries()).map(([dayKey, batches]) => (
+                              <Fragment key={dayKey}>
+                                <tr className="bg-[#F7F8FA]">
+                                  <td
+                                    colSpan={6}
+                                    className="px-3 py-1.5 text-[11px] font-semibold tracking-wide text-[#374151]"
+                                  >
+                                    <span className="font-mono">{dayKey}</span>
+                                    <span className="ml-2 font-normal text-[#6B7280]">
+                                      · {batches.length} batch impor
+                                    </span>
+                                  </td>
+                                </tr>
+                                {batches.map((b, i) => (
+                                  <tr key={`${dayKey}-${i}`} className="hover:bg-[#F9FAFB]">
+                                    <td className="px-3 py-2 font-mono text-[11px] text-[#6B7280] tabular-nums">
+                                      {String(b.createdAt ?? "").slice(11, 16) || String(b.createdAt ?? "").slice(0, 16)}
+                                    </td>
+                                    <td className="px-3 py-2">
+                                      <span className="ieq-mono-pill font-bold text-[#111827]">
+                                        {String(b.ticker)}
+                                      </span>
+                                    </td>
+                                    <td className="px-3 py-2">
+                                      <div className="font-medium text-[#111827]">{String(b.filename ?? "—")}</div>
+                                      <div className="text-[10.5px] text-[#6B7280]">{String(b.sourceName)}</div>
+                                    </td>
+                                    <td className="px-3 py-2 text-right font-mono tabular-nums">{String(b.totalRows)}</td>
+                                    <td className="px-3 py-2 text-right font-mono tabular-nums">{String(b.unmappedRows)}</td>
+                                    <td className="px-3 py-2">
+                                      <span className="inline-flex items-center gap-1 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#065F46]">
+                                        <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                                        {String(b.status)}
+                                      </span>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </Fragment>
+                            ));
+                          })()
+                        : data.importBatches.map((b, i) => (
+                            <tr key={i}>
+                              <td className="px-3 py-2 font-mono text-[11px]">{String(b.createdAt).slice(0, 16)}</td>
+                              <td className="px-3 py-2 font-mono font-bold text-[#0B1221]">{String(b.ticker)}</td>
+                              <td className="px-3 py-2">
+                                <div>{String(b.filename ?? "—")}</div>
+                                <div className="text-[10.5px] text-[#64748B]">{String(b.sourceName)}</div>
+                              </td>
+                              <td className="px-3 py-2 text-right font-mono">{String(b.totalRows)}</td>
+                              <td className="px-3 py-2 text-right font-mono">{String(b.unmappedRows)}</td>
+                              <td className="px-3 py-2">
+                                <span className="rounded border border-[#A7F3D0] bg-[#ECFDF5] px-1.5 py-0.5 text-[10px] font-semibold text-[#065F46]">
+                                  {String(b.status)}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
                     </tbody>
                   </table>
                 </div>
