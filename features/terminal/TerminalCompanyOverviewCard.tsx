@@ -317,23 +317,23 @@ export function TerminalFinancialAnalysisCard({
           <table className="w-full border-collapse text-[12.5px]">
             <thead>
               <tr className="border-b border-[#E5E7EB] text-[11px] font-medium text-[#6B7280]">
-                <th className="py-2 text-left font-medium">Metrik</th>
-                <th className="py-2 text-right font-medium">Emiten</th>
-                <th className="py-2 text-right font-medium">Basis</th>
+                <th className="py-2 pr-2 text-left font-medium">Metrik</th>
+                <th className="py-2 px-2.5 text-right font-medium">Emiten</th>
+                <th className="py-2 pl-2.5 text-right font-medium">Basis</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F3F4F6]">
               {keyMetricRows.map((r) => (
                 <tr key={r.label}>
-                  <td className="py-2.5 font-medium text-[#374151]">{r.label}</td>
+                  <td className="py-2.5 pr-2 font-medium text-[#374151]">{r.label}</td>
                   <td
-                    className={`py-2.5 text-right font-mono font-semibold tabular-nums ${
+                    className={`py-2.5 px-2.5 text-right font-mono font-semibold tabular-nums whitespace-nowrap ${
                       r.available ? "text-[#059669]" : "text-[#9CA3AF]"
                     }`}
                   >
                     {r.value}
                   </td>
-                  <td className="py-2.5 text-right font-mono text-[11px] text-[#6B7280]">
+                  <td className="py-2.5 pl-2.5 text-right font-mono text-[10.5px] text-[#6B7280] whitespace-nowrap">
                     {r.basis}
                   </td>
                 </tr>

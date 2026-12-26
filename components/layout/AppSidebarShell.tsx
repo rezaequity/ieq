@@ -451,10 +451,10 @@ export function AppSidebarShell({ children }: { children: React.ReactNode }) {
                 </div>
               ) : (
                 <div className="space-y-2 rounded-[10px] border border-[#E5E7EB] bg-[#F9FAFB] p-2.5">
-                  <div className="flex items-center justify-between font-mono text-[10px] text-[#64748B] tabular-nums">
+                  <div className="flex items-center justify-between gap-1 font-mono text-[9.5px] text-[#64748B] tabular-nums whitespace-nowrap">
                     <span className="flex items-center gap-1.5 text-[#059669]">
-                      <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#059669]" />
-                      <span>{isTerminal ? "D1 Database" : "Live D1"}</span>
+                      <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[#059669]" />
+                      <span>D1 Live</span>
                     </span>
                     <span>7 Bursa · 945 IDX</span>
                   </div>
