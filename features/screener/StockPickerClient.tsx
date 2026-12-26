@@ -19,6 +19,7 @@ import {
 import { PillarRadarChart } from "@/components/charts/PillarRadarChart";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { GicsTreePicker } from "@/components/ui/GicsTreePicker";
+import { CitationBadge, useToast } from "@/components/ui/UiKit";
 import type { RankingLens, ScoredIssuerOutput } from "@/lib/scoring-engine";
 import type { ScreenerPreviewOutput, ScreeningTemplateDto } from "@/services/screener-service";
 
@@ -78,6 +79,7 @@ export function StockPickerClient({
   sectors,
   initialPreview,
 }: StockPickerClientProps) {
+  const { pushToast } = useToast();
   const [templateCode, setTemplateCode] = useState(initialPreview.template.code);
   const [lens, setLens] = useState<RankingLens>(initialPreview.result.lens);
   const [sectorFilter, setSectorFilter] = useState("");
@@ -264,10 +266,9 @@ export function StockPickerClient({
         setSaveFeedback({ type: "err", msg: json.error?.message ?? "Gagal menyimpan snapshot." });
         return;
       }
-      setSaveFeedback({
-        type: "ok",
-        msg: `Ranking snapshot ${json.data.snapshotId} berhasil disimpan ke Workspace Anda.`,
-      });
+      const okMsg = `Ranking snapshot ${json.data.snapshotId} berhasil disimpan ke Workspace Anda.`;
+      setSaveFeedback({ type: "ok", msg: okMsg });
+      pushToast({ tone: "success", title: "Snapshot Stock Picker tersimpan", description: okMsg });
     } catch {
       setSaveFeedback({ type: "err", msg: "Kesalahan jaringan saat menyimpan snapshot." });
     } finally {
@@ -336,6 +337,11 @@ export function StockPickerClient({
     a.download = `ieq-stock-picker-${templateCode}-${lens}-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+    pushToast({
+      tone: "success",
+      title: "CSV Stock Picker diunduh",
+      description: `${rows.length} baris (${activeTableTab}) berhasil diekspor.`,
+    });
   }
 
   const r = preview.result;
@@ -343,12 +349,18 @@ export function StockPickerClient({
   return (
     <div className="space-y-5">
       {/* Header & Mode Switch */}
-      <section className="rounded-xl border border-[#E6ECF5] bg-white p-5">
+      <section className="ieq-card p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-[20px] font-semibold tracking-tight text-[#0B1221]">
-              Explainable 9-Pillar Stock Picker
-            </h1>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-[#0B1221] sm:text-[24px]">
+                Explainable 9-Pillar Stock Picker
+              </h1>
+              <CitationBadge
+                source={simulationMode ? "Simulasi 12 Benchmark" : `Live IDX · ${r.formulaVersion}`}
+                status={simulationMode ? "provisional" : "verified"}
+              />
+            </div>
             <p className="mt-1 max-w-3xl text-[12px] text-[#64748B]">
               Mesin pemeringkatan 9 pilar tanpa tumpang-tindih metrik (<em>non-overlapping</em>) dengan
               isolasi cohort, winsorization P5–P95 (aktif saat n ≥ 10), gerbang kecukupan data (≥60%), dan audit penuh tiap metrik.
@@ -363,10 +375,10 @@ export function StockPickerClient({
                 setSimulationMode(nextSim);
                 void executePreview({ nextSim });
               }}
-              className={`inline-flex items-center gap-1.5 rounded border px-3 py-1.5 font-medium transition-colors ${
+              className={`ieq-press inline-flex items-center gap-1.5 rounded-[9px] border px-3 py-1.5 font-semibold transition-colors ${
                 simulationMode
-                  ? "border-[#2563EB] bg-[#2563EB] text-white"
-                  : "border-[#2563EB]/40 bg-[#EBF2FA] text-[#0B1221] hover:bg-[#DCEAF8]"
+                  ? "border-[#2563EB] bg-[#2563EB] text-white shadow-xs"
+                  : "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8] hover:bg-[#DBEAFE]"
               }`}
             >
               <FlaskConical className="h-3.5 w-3.5" />
@@ -376,9 +388,9 @@ export function StockPickerClient({
             <button
               type="button"
               onClick={exportCsv}
-              className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 font-medium text-[#0B1221] hover:bg-[#F6F8FC]"
+              className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] border border-[#E6ECF5] bg-white px-3 py-1.5 font-semibold text-[#0B1221] shadow-2xs hover:border-[#2563EB]/45 hover:text-[#2563EB]"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-3.5 w-3.5 text-[#2563EB]" />
               <span>Export CSV</span>
             </button>
 
@@ -387,7 +399,7 @@ export function StockPickerClient({
               disabled={saving || simulationMode}
               onClick={handleSaveSnapshot}
               title={simulationMode ? "Simulasi sintetis tidak dapat disimpan sebagai snapshot resmi" : "Simpan snapshot ranking"}
-              className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 font-medium text-[#0B1221] hover:bg-[#F6F8FC] disabled:opacity-50"
+              className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] border border-[#E6ECF5] bg-white px-3 py-1.5 font-semibold text-[#0B1221] shadow-2xs hover:border-[#2563EB]/45 hover:text-[#2563EB] disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5" />
               <span>{saving ? "Menyimpan..." : "Simpan Snapshot"}</span>
@@ -395,8 +407,8 @@ export function StockPickerClient({
           </div>
         </div>
 
-        {/* Template Selector (Compact select on Mobile to keep KPIs above fold; wrapped pills on Desktop) */}
-        <div className="mt-4 border-t border-[#E6ECF5] pt-4">
+        {/* Template Selector */}
+        <div className="mt-4 border-t border-[#F1F5F9] pt-4">
           <div className="mb-2 flex items-center justify-between gap-2">
             <label
               htmlFor="stock-picker-template-select"
@@ -409,12 +421,11 @@ export function StockPickerClient({
             </span>
           </div>
 
-          {/* Mobile compact selector */}
           <select
             id="stock-picker-template-select"
             value={templateCode}
             onChange={(e) => handleTemplateSelect(e.target.value)}
-            className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-2 text-[12px] font-medium text-[#0B1221] md:hidden"
+            className="w-full rounded-lg border border-[#E6ECF5] bg-white px-3 py-2 text-[16px] sm:text-[12px] font-medium text-[#0B1221] md:hidden"
           >
             {templates.map((t) => (
               <option key={t.code} value={t.code}>
@@ -423,17 +434,16 @@ export function StockPickerClient({
             ))}
           </select>
 
-          {/* Desktop/Tablet visual pills */}
           <div className="hidden flex-wrap gap-1.5 md:flex">
             {templates.map((t) => (
               <button
                 key={t.code}
                 type="button"
                 onClick={() => handleTemplateSelect(t.code)}
-                className={`rounded border px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                className={`ieq-press rounded-lg border px-3 py-1.5 text-[12px] font-semibold transition-colors ${
                   templateCode === t.code
-                    ? "border-[#0B1221] bg-[#0B1221] text-white"
-                    : "border-[#CBD5E1] bg-white text-[#0B1221] hover:bg-[#F6F8FC]"
+                    ? "border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8]"
+                    : "border-[#E6ECF5] bg-white text-[#334155] hover:border-[#2563EB]/45 hover:bg-[#F8FAFD]"
                 }`}
               >
                 {t.name}
@@ -441,13 +451,13 @@ export function StockPickerClient({
             ))}
           </div>
           {activeTemplate?.description && (
-            <p className="mt-2 text-[11px] text-[#64748B]">{activeTemplate.description}</p>
+            <p className="mt-2 text-[11.5px] text-[#64748B]">{activeTemplate.description}</p>
           )}
         </div>
 
         {/* 5 Ranking Lenses + Filters */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E6ECF5] pt-4">
-          <div className="inline-flex flex-wrap rounded-md border border-[#CBD5E1] bg-[#F8FAFD] p-0.5 text-[12px]">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#F1F5F9] pt-4">
+          <div className="ieq-seg flex-wrap text-[12px]">
             {LENSES.map((l) => (
               <button
                 key={l.id}
@@ -457,8 +467,8 @@ export function StockPickerClient({
                   setLens(l.id);
                   void executePreview({ nextLens: l.id });
                 }}
-                className={`rounded px-3 py-1.5 font-medium transition-colors ${
-                  lens === l.id ? "bg-[#1E293B] text-white" : "text-[#64748B] hover:text-[#0B1221]"
+                className={`rounded-[7px] px-3 py-1.5 font-semibold transition-colors ${
+                  lens === l.id ? "bg-white text-[#0B1221] shadow-2xs" : "text-[#64748B] hover:text-[#0B1221]"
                 }`}
               >
                 {l.label}
@@ -476,10 +486,10 @@ export function StockPickerClient({
                     setOnlyWithFinancials(next);
                     void executePreview({ nextOnlyWithFinancials: next });
                   }}
-                  className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
+                  className={`ieq-press rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
                     onlyWithFinancials
-                      ? "bg-[#059669] text-white"
-                      : "border border-[#059669]/40 bg-[#ECFDF5] text-[#166534] hover:bg-[#D1FAE5]"
+                      ? "bg-[#059669] text-white shadow-xs"
+                      : "border border-[#A7F3D0] bg-[#ECFDF5] text-[#059669] hover:bg-[#D1FAE5]"
                   }`}
                 >
                   Emiten Ber-LK Lengkap ({preview.coverageSummary?.withFinancialsCount ?? 0} /{" "}
@@ -497,7 +507,7 @@ export function StockPickerClient({
                   }}
                 />
 
-                <label className="inline-flex items-center gap-1.5 text-[11px] text-[#1E293B]">
+                <label className="inline-flex items-center gap-1.5 text-[11px] text-[#334155]">
                   <input
                     type="checkbox"
                     checked={excludePending}
@@ -505,7 +515,7 @@ export function StockPickerClient({
                       setExcludePending(e.target.checked);
                       void executePreview({ nextExcludePending: e.target.checked });
                     }}
-                    className="accent-[#0B1221]"
+                    className="accent-[#2563EB]"
                   />
                   <span>Kecualikan Pending GICS</span>
                 </label>
@@ -514,7 +524,7 @@ export function StockPickerClient({
 
             {/* 2-Mode Completeness Gate Preset: Strict 60% vs Early Coverage 40% */}
             <div
-              className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFD] p-0.5 text-[11px]"
+              className="ieq-seg text-[11px]"
               title="Pilih ambang kelengkapan data minimum sebelum emiten masuk ranking"
             >
               <button
@@ -523,9 +533,9 @@ export function StockPickerClient({
                   setMinCompleteness(60);
                   void executePreview({ nextMinComp: 60 });
                 }}
-                className={`rounded px-2 py-1 font-medium transition-colors ${
+                className={`rounded-[7px] px-2.5 py-1 font-semibold transition-colors ${
                   minCompleteness === 60
-                    ? "bg-[#0B1221] text-white"
+                    ? "bg-white text-[#0B1221] shadow-2xs"
                     : "text-[#64748B] hover:text-[#0B1221]"
                 }`}
               >
@@ -537,9 +547,9 @@ export function StockPickerClient({
                   setMinCompleteness(40);
                   void executePreview({ nextMinComp: 40 });
                 }}
-                className={`rounded px-2 py-1 font-medium transition-colors ${
+                className={`rounded-[7px] px-2.5 py-1 font-semibold transition-colors ${
                   minCompleteness === 40
-                    ? "bg-[#8F6412] text-white"
+                    ? "bg-white text-[#B45309] shadow-2xs"
                     : "text-[#64748B] hover:text-[#0B1221]"
                 }`}
               >
@@ -550,10 +560,10 @@ export function StockPickerClient({
             <button
               type="button"
               onClick={() => setShowWeights((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-[11px] font-medium ${
+              className={`ieq-press inline-flex items-center gap-1.5 rounded-[9px] border px-3 py-1.5 text-[11px] font-semibold ${
                 showWeights
-                  ? "border-[#2563EB] bg-[#EBF2FA] text-[#0B1221]"
-                  : "border-[#CBD5E1] bg-white text-[#1E293B] hover:bg-[#F6F8FC]"
+                  ? "border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8]"
+                  : "border-[#E6ECF5] bg-white text-[#334155] hover:border-[#2563EB]/45"
               }`}
             >
               <Sliders className="h-3.5 w-3.5" />
@@ -867,8 +877,24 @@ export function StockPickerClient({
                           </div>
                         </div>
                       </td>
-                      <td className="px-3 py-2.5 text-right font-mono font-bold text-[#2563EB] tabular-nums">
-                        {row.activeLensScore?.toFixed(1) ?? "—"}
+                      <td className="px-3 py-2.5 text-right">
+                        <div className="inline-flex flex-col items-end gap-1">
+                          <span className="font-mono font-bold text-[#2563EB] tabular-nums">
+                            {row.activeLensScore?.toFixed(1) ?? "—"}
+                          </span>
+                          <div className="h-1.5 w-14 overflow-hidden rounded-full bg-[#EFF3F9]">
+                            <div
+                              className={`h-full rounded-full ${
+                                (row.activeLensScore ?? 0) >= 70
+                                  ? "bg-[#059669]"
+                                  : (row.activeLensScore ?? 0) >= 45
+                                    ? "bg-[#2563EB]"
+                                    : "bg-[#D97706]"
+                              }`}
+                              style={{ width: `${Math.max(0, Math.min(100, row.activeLensScore ?? 0))}%` }}
+                            />
+                          </div>
+                        </div>
                       </td>
                       <td className="px-3 py-2.5 text-right font-mono tabular-nums">{row.overallScore?.toFixed(1) ?? "—"}</td>
                       <td className="px-3 py-2.5 text-right font-mono tabular-nums">{row.growthScore?.toFixed(1) ?? "—"}</td>
@@ -1032,32 +1058,40 @@ export function StockPickerClient({
 
               {/* 9-Pillar Breakdown Bars */}
               <div>
-                <h3 className="text-[13px] font-semibold text-[#0B1221]">
+                <h3 className="font-display text-[13.5px] font-bold text-[#0B1221]">
                   Rincian Skor 9 Pilar (Normalization: {drawerIssuer.normalizationScope})
                 </h3>
-                <div className="mt-2.5 space-y-2">
-                  {Object.entries(drawerIssuer.pillarScores).map(([pcode, ps]) => (
-                    <div key={pcode} className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-medium text-[#0B1221]">
-                          {formatPillarTitle(pcode)}{" "}
-                          <span className="text-[#64748B]">(bobot {ps.weightPct}%)</span>
-                        </span>
-                        <span className="font-mono font-semibold text-[#0B1221] tabular-nums">
-                          {ps.score !== null ? `${ps.score.toFixed(1)} / 100` : "—"}
-                        </span>
+                <div className="mt-2.5 space-y-2.5">
+                  {Object.entries(drawerIssuer.pillarScores).map(([pcode, ps]) => {
+                    const barColor =
+                      (ps.score ?? 0) >= 70
+                        ? "bg-[#059669]"
+                        : (ps.score ?? 0) >= 45
+                          ? "bg-[#2563EB]"
+                          : "bg-[#E11D48]";
+                    return (
+                      <div key={pcode} className="space-y-1">
+                        <div className="flex items-center justify-between text-[11.5px]">
+                          <span className="font-semibold text-[#0B1221]">
+                            {formatPillarTitle(pcode)}{" "}
+                            <span className="font-normal text-[#64748B]">(bobot {ps.weightPct}%)</span>
+                          </span>
+                          <span className="font-mono font-bold text-[#0B1221] tabular-nums">
+                            {ps.score !== null ? `${ps.score.toFixed(1)} / 100` : "—"}
+                          </span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-[#EFF3F9]">
+                          <div
+                            className={`h-full rounded-full ${barColor}`}
+                            style={{ width: `${Math.max(0, Math.min(100, ps.score ?? 0))}%` }}
+                          />
+                        </div>
+                        {ps.reweightedNote && (
+                          <div className="text-[10px] text-[#B45309]">{ps.reweightedNote}</div>
+                        )}
                       </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-[#EEF2F6]">
-                        <div
-                          className="h-full rounded-full bg-[#2563EB]"
-                          style={{ width: `${Math.max(0, Math.min(100, ps.score ?? 0))}%` }}
-                        />
-                      </div>
-                      {ps.reweightedNote && (
-                        <div className="text-[10px] text-[#8F6412]">{ps.reweightedNote}</div>
-                      )}
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 

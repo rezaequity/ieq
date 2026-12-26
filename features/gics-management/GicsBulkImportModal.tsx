@@ -501,7 +501,7 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
                 preview.summary.newCount + preview.summary.updateCount === 0
               }
               onClick={handleCommitImport}
-              className="rounded bg-[#059669] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1B6B57] disabled:opacity-50"
+              className="ieq-press rounded-[9px] bg-[#059669] px-4 py-1.5 text-[12px] font-semibold text-white shadow-xs hover:bg-[#047857] disabled:opacity-50"
             >
               {committing
                 ? "Menyimpan ke Database..."

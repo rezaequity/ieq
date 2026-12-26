@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Download, Plus, Scale, X } from "lucide-react";
 import { ComparisonBarChart } from "@/components/charts/ComparisonBarChart";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
+import { CitationBadge, useToast } from "@/components/ui/UiKit";
 import type { ComparisonResponse, ComparisonRow } from "@/services/comparison-service";
 
 interface DirectoryProps {
@@ -54,6 +55,7 @@ function formatCellValue(value: number | string | null, format: ComparisonRow["v
 }
 
 export function ComparisonCenterClient({ directory, initialComparison }: DirectoryProps) {
+  const { pushToast } = useToast();
   const [dimension, setDimension] = useState<"company" | "industry" | "sector">(
     initialComparison.dimension
   );
@@ -223,6 +225,11 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
     a.download = `ieq-compare-${comparison.dimension}-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+    pushToast({
+      tone: "success",
+      title: "CSV perbandingan diunduh",
+      description: `${comparison.entities.length} entitas (${comparison.dimension}) berhasil diekspor.`,
+    });
   }
 
   useEffect(() => {
@@ -247,12 +254,18 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
   return (
     <div className="space-y-5">
       {/* Header */}
-      <section className="rounded-xl border border-[#E6ECF5] bg-white p-5">
+      <section className="ieq-card p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="text-[20px] font-semibold tracking-tight text-[#0B1221]">
-              Comparison Center — Sektor, Industri &amp; Emiten IDX
-            </h1>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-[#0B1221] sm:text-[24px]">
+                Comparison Center — Sektor, Industri &amp; Emiten IDX
+              </h1>
+              <CitationBadge
+                source={`D1 Aligned · ${comparison.entities.length} Entitas`}
+                status="verified"
+              />
+            </div>
             <p className="mt-1 text-[12px] text-[#64748B]">
               Perbandingan berdampingan dengan penyelarasan periode, proteksi accounting archetype (bank vs non-finansial), dan pelaporan data kosong secara transparan (<span className="font-mono font-semibold text-[#0B1221]">—</span>).
             </p>
@@ -260,16 +273,16 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
           <button
             type="button"
             onClick={exportCsv}
-            className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-medium text-[#0B1221] hover:bg-[#F6F8FC]"
+            className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] border border-[#E6ECF5] bg-white px-3.5 py-1.5 text-[12px] font-semibold text-[#0B1221] shadow-2xs hover:border-[#2563EB]/45 hover:text-[#2563EB]"
           >
-            <Download className="h-3.5 w-3.5" />
+            <Download className="h-3.5 w-3.5 text-[#2563EB]" />
             Export CSV
           </button>
         </div>
 
         {/* Dimension Switcher + Controls */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E6ECF5] pt-4">
-          <div className="inline-flex rounded-md border border-[#CBD5E1] bg-[#F8FAFD] p-0.5 text-[12px]">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#F1F5F9] pt-4">
+          <div className="ieq-seg text-[12px]">
             {(
               [
                 { id: "company", label: "Company vs Company" },
@@ -281,9 +294,9 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
                 key={tab.id}
                 type="button"
                 onClick={() => handleDimensionChange(tab.id)}
-                className={`rounded px-3 py-1.5 font-medium transition-colors ${
+                className={`rounded-[7px] px-3 py-1.5 font-semibold transition-colors ${
                   dimension === tab.id
-                    ? "bg-[#0B1221] text-white"
+                    ? "bg-white text-[#0B1221] shadow-2xs"
                     : "text-[#64748B] hover:text-[#0B1221]"
                 }`}
               >
@@ -294,7 +307,7 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
 
           {dimension === "company" && (
             <div className="flex flex-wrap items-center gap-2 text-[11px]">
-              <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFD] p-0.5">
+              <div className="ieq-seg">
                 {(["annual", "quarterly", "ttm"] as const).map((f) => (
                   <button
                     key={f}
@@ -303,15 +316,15 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
                       setFrequency(f);
                       void runCompare(dimension, selectedIds, f, currency);
                     }}
-                    className={`rounded px-2.5 py-1 font-medium uppercase ${
-                      frequency === f ? "bg-[#1E293B] text-white" : "text-[#64748B] hover:text-[#0B1221]"
+                    className={`rounded-[7px] px-2.5 py-1 font-semibold uppercase transition-colors ${
+                      frequency === f ? "bg-white text-[#0B1221] shadow-2xs" : "text-[#64748B] hover:text-[#0B1221]"
                     }`}
                   >
                     {f}
                   </button>
                 ))}
               </div>
-              <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFD] p-0.5">
+              <div className="ieq-seg">
                 {(["reported", "USD", "IDR"] as const).map((c) => (
                   <button
                     key={c}
@@ -320,8 +333,8 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
                       setCurrency(c);
                       void runCompare(dimension, selectedIds, frequency, c);
                     }}
-                    className={`rounded px-2.5 py-1 font-medium ${
-                      currency === c ? "bg-[#2563EB] text-white" : "text-[#64748B] hover:text-[#0B1221]"
+                    className={`rounded-[7px] px-2.5 py-1 font-semibold transition-colors ${
+                      currency === c ? "bg-white text-[#2563EB] shadow-2xs" : "text-[#64748B] hover:text-[#0B1221]"
                     }`}
                   >
                     {c === "reported" ? "Original" : c}
@@ -332,7 +345,7 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
           )}
         </div>
 
-        {/* System Peer Cohort Presets (Single-row touch scroll on mobile, wrapped on desktop) */}
+        {/* System Peer Cohort Presets */}
         {dimension === "company" && directory.presets.length > 0 && (
           <div className="mt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 text-[11px] sm:flex-wrap sm:overflow-visible">
             <span className="shrink-0 font-semibold text-[#64748B]">System Peer Cohorts:</span>
@@ -341,7 +354,7 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
                 key={p.id}
                 type="button"
                 onClick={() => applyPreset(p.tickers)}
-                className="shrink-0 whitespace-nowrap rounded-full border border-[#CBD5E1] bg-[#F8FAFD] px-2.5 py-0.5 font-medium text-[#1E293B] hover:border-[#2563EB] hover:bg-white"
+                className="ieq-press shrink-0 whitespace-nowrap rounded-full border border-[#E6ECF5] bg-[#F8FAFD] px-2.5 py-1 font-semibold text-[#334155] hover:border-[#2563EB]/45 hover:bg-[#EFF6FF] hover:text-[#2563EB]"
               >
                 {p.name} ({p.tickers.length})
               </button>
@@ -354,14 +367,14 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
           {selectedIds.map((id) => (
             <span
               key={id}
-              className="inline-flex items-center gap-1.5 rounded border border-[#1E293B]/30 bg-[#F6F8FC] px-2.5 py-1 text-[12px] font-semibold text-[#0B1221]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1 font-mono text-[12px] font-bold text-[#1D4ED8]"
             >
               {id}
               <button
                 type="button"
                 onClick={() => removeEntity(id)}
                 aria-label={`Remove ${id}`}
-                className="text-[#64748B] hover:text-[#C53030]"
+                className="text-[#64748B] hover:text-[#E11D48]"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -376,10 +389,10 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
                 value={pickerQuery}
                 onChange={(e) => setPickerQuery(e.target.value)}
                 placeholder={`Add ${dimension} (${selectedIds.length}/8)...`}
-                className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[12px] text-[#0B1221] focus:border-[#2563EB]"
+                className="w-full rounded-lg border border-[#E6ECF5] bg-white px-3 py-1.5 text-[16px] sm:text-[12px] text-[#0B1221] focus:border-[#2563EB]"
               />
               {pickerQuery.trim().length > 0 && availableOptions.length > 0 && (
-                <div className="absolute left-0 top-full z-20 mt-1 max-h-56 w-80 overflow-y-auto rounded-md border border-[#CBD5E1] bg-white shadow-lg">
+                <div className="absolute left-0 top-full z-20 mt-1 max-h-56 w-80 overflow-y-auto rounded-xl border border-[#E6ECF5] bg-white shadow-xl">
                   {availableOptions.map((opt) => (
                     <button
                       key={opt.id}
@@ -400,9 +413,66 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
         </div>
       </section>
 
+      {/* Peer Entity Summary Cards Strip */}
+      {comparison.entities.length > 0 && (
+        <section className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+          {comparison.entities.map((ent) => (
+            <div key={ent.id} className="ieq-card flex items-start justify-between gap-2 p-3.5">
+              <div className="flex items-start gap-2.5 min-w-0">
+                {comparison.dimension === "company" && (
+                  <CompanyLogo
+                    ticker={ent.code}
+                    name={ent.name}
+                    sectorCode={ent.sectorCode}
+                    size="sm"
+                  />
+                )}
+                <div className="min-w-0">
+                  <Link
+                    href={ent.href}
+                    className="font-mono text-[13.5px] font-bold text-[#0B1221] hover:text-[#2563EB] hover:underline"
+                  >
+                    {ent.code}
+                  </Link>
+                  <div className="truncate text-[11px] text-[#64748B]" title={ent.name}>
+                    {ent.name}
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-1">
+                    {ent.archetype && (
+                      <span className="whitespace-nowrap rounded-full border border-[#E6ECF5] bg-[#F8FAFD] px-1.5 py-0 text-[9.5px] font-semibold text-[#475569]">
+                        {ent.archetype}
+                      </span>
+                    )}
+                    <span
+                      className={`whitespace-nowrap rounded-full border px-1.5 py-0 font-mono text-[9.5px] font-semibold ${
+                        ent.latestPeriodLabel
+                          ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#059669]"
+                          : "border-[#E6ECF5] bg-[#F8FAFD] text-[#94A3B8]"
+                      }`}
+                    >
+                      {ent.latestPeriodLabel ?? "No filings"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              {selectedIds.length > 2 && (
+                <button
+                  type="button"
+                  onClick={() => removeEntity(ent.id)}
+                  aria-label={`Hapus ${ent.code}`}
+                  className="shrink-0 rounded-md p-1 text-[#94A3B8] hover:bg-[#FFF1F2] hover:text-[#E11D48]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
+
       {/* Warnings */}
       {errorMsg && (
-        <div className="rounded-md border border-[#C53030]/40 bg-[#C53030]/5 px-4 py-3 text-[12px] text-[#C53030]">
+        <div className="rounded-xl border border-[#FECDD3] bg-[#FFF1F2] px-4 py-3 text-[12px] text-[#BE123C]">
           {errorMsg}
         </div>
       )}
@@ -412,9 +482,9 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
           {comparison.warnings.map((w, idx) => (
             <div
               key={idx}
-              className="flex items-start gap-2.5 rounded-md border border-[#B7791F]/40 bg-[#B7791F]/10 px-4 py-3 text-[12px] text-[#744210]"
+              className="flex items-start gap-2.5 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-[12px] text-[#92400E]"
             >
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B7791F]" />
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
               <span>{w}</span>
             </div>
           ))}
@@ -423,7 +493,7 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
 
       {/* Multi-Currency FX Metadata Bar */}
       {dimension === "company" && comparison.meta.fxMeta && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#CBD5E1] bg-[#F8FAFD] px-4 py-2 text-[11px] text-[#475569]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E6ECF5] bg-[#F8FAFD] px-4 py-2.5 text-[11px] text-[#475569]">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-[#0B1221]">
               Mata Uang Tampilan:{" "}
@@ -433,25 +503,28 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
             </span>
             <span>· Rasio tak berdimensi (ROE, Margin, P/E, P/B, DER) tetap tidak berubah.</span>
             {comparison.meta.fxMeta.latestRateDate ? (
-              <span className="rounded border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#065F46]">
-                Kurs FX tersedia per {comparison.meta.fxMeta.latestRateDate}
-              </span>
+              <CitationBadge
+                source="FX Rates D1"
+                asOf={comparison.meta.fxMeta.latestRateDate}
+                status="verified"
+              />
             ) : (
-              <span className="rounded border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 text-[10px] font-semibold text-[#92400E]">
-                fx_rates belum terisi (jalankan Auto-Sync FX di /drivers)
-              </span>
+              <CitationBadge
+                source="fx_rates belum terisi"
+                status="provisional"
+              />
             )}
             {comparison.meta.fxMeta.ratesUsed.map((rt) => (
               <span
                 key={rt.pair}
-                className="rounded border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#1E40AF]"
+                className="rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#1D4ED8] tabular-nums"
               >
                 {rt.pair}: {rt.rate.toLocaleString("en-US", { maximumFractionDigits: 4 })} ({rt.rateDate ?? "—"})
               </span>
             ))}
           </div>
           {comparison.meta.fxMeta.missingPairs.length > 0 && (
-            <span className="rounded border border-[#FDE68A] bg-[#FFFBEB] px-2 py-0.5 font-semibold text-[#92400E]">
+            <span className="rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-0.5 font-semibold text-[#92400E]">
               Kurs belum tersedia: {comparison.meta.fxMeta.missingPairs.join(", ")} (jalankan Auto-Sync FX)
             </span>
           )}
@@ -463,20 +536,22 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
         <section className="space-y-2">
           <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
             <span className="font-semibold text-[#64748B]">Chart Metric:</span>
-            {comparison.chartCandidates.map((c) => (
-              <button
-                key={c.rowKey}
-                type="button"
-                onClick={() => setActiveChartKey(c.rowKey)}
-                className={`rounded px-2.5 py-1 font-medium ${
-                  activeChartKey === c.rowKey
-                    ? "bg-[#0B1221] text-white"
-                    : "border border-[#E6ECF5] bg-white text-[#64748B] hover:text-[#0B1221]"
-                }`}
-              >
-                {c.label}
-              </button>
-            ))}
+            <div className="ieq-seg flex-wrap">
+              {comparison.chartCandidates.map((c) => (
+                <button
+                  key={c.rowKey}
+                  type="button"
+                  onClick={() => setActiveChartKey(c.rowKey)}
+                  className={`rounded-[7px] px-2.5 py-1 font-semibold transition-colors ${
+                    activeChartKey === c.rowKey
+                      ? "bg-white text-[#0B1221] shadow-2xs"
+                      : "text-[#64748B] hover:text-[#0B1221]"
+                  }`}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
           </div>
           {activeChart && (
             <ComparisonBarChart

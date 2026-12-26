@@ -31,7 +31,7 @@ export default async function AdminDataQualityPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-[20px] font-semibold tracking-tight text-[#0B1221]">
+          <h1 className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-[#0B1221] sm:text-[25px]">
             Pusat Kualitas Data &amp; Tata Kelola Riset (QA &amp; Governance)
           </h1>
           <p className="mt-1 text-[12px] text-[#64748B]">
@@ -40,7 +40,7 @@ export default async function AdminDataQualityPage() {
         </div>
         <Link
           href="/gics-management"
-          className="inline-flex items-center gap-1.5 rounded bg-[#0B1221] px-3.5 py-2 text-[12px] font-semibold text-white hover:bg-[#1E293B] whitespace-nowrap"
+          className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] bg-[#2563EB] px-4 py-2 text-[12px] font-semibold text-white shadow-xs hover:bg-[#1D4ED8] whitespace-nowrap"
         >
           Kelola GICS Database Management →
         </Link>
@@ -48,32 +48,32 @@ export default async function AdminDataQualityPage() {
 
       {/* Reconciliation Control Strip */}
       <section className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <div className="rounded-xl border border-[#E6ECF5] bg-white p-3.5">
-          <div className="text-[11px] font-medium uppercase text-[#64748B]">Workbook Issuers</div>
-          <div className="mt-1 text-[20px] font-semibold text-[#0B1221] tabular-nums">{m.identifiedIssuers}</div>
+        <div className="ieq-card p-3.5">
+          <div className="text-[10.5px] font-semibold uppercase text-[#64748B]">Workbook Issuers</div>
+          <div className="mt-1 font-mono text-[20px] font-bold text-[#0B1221] tabular-nums">{m.identifiedIssuers}</div>
           <div className="text-[11px] text-[#64748B]">{m.provisionalIssuers} provisional · {m.pendingIssuers} pending</div>
         </div>
-        <div className="rounded-xl border border-[#E6ECF5] bg-white p-3.5">
-          <div className="text-[11px] font-medium uppercase text-[#64748B]">IDX Daftar Saham Ref</div>
-          <div className="mt-1 text-[20px] font-semibold text-[#0B1221] tabular-nums">{c?.idxDirectoryRowCount ?? 944}</div>
+        <div className="ieq-card p-3.5">
+          <div className="text-[10.5px] font-semibold uppercase text-[#64748B]">IDX Daftar Saham Ref</div>
+          <div className="mt-1 font-mono text-[20px] font-bold text-[#0B1221] tabular-nums">{c?.idxDirectoryRowCount ?? 944}</div>
           <div className="text-[11px] text-[#64748B]">Unreconciled directory rows</div>
         </div>
-        <div className="rounded-xl border border-[#E6ECF5] bg-white p-3.5">
-          <div className="text-[11px] font-medium uppercase text-[#64748B]">IDX Stock Summary Ref</div>
-          <div className="mt-1 text-[20px] font-semibold text-[#0B1221] tabular-nums">{c?.idxStockSummaryRowCount ?? 945}</div>
+        <div className="ieq-card p-3.5">
+          <div className="text-[10.5px] font-semibold uppercase text-[#64748B]">IDX Stock Summary Ref</div>
+          <div className="mt-1 font-mono text-[20px] font-bold text-[#0B1221] tabular-nums">{c?.idxStockSummaryRowCount ?? 945}</div>
           <div className="text-[11px] text-[#64748B]">Trading feed reference</div>
         </div>
-        <div className="rounded-xl border border-[#E6ECF5] bg-white p-3.5">
-          <div className="text-[11px] font-medium uppercase text-[#64748B]">Secondary CSV Ref</div>
-          <div className="mt-1 text-[20px] font-semibold text-[#0B1221] tabular-nums">{c?.secondaryCsvRowCount ?? 951}</div>
+        <div className="ieq-card p-3.5">
+          <div className="text-[10.5px] font-semibold uppercase text-[#64748B]">Secondary CSV Ref</div>
+          <div className="mt-1 font-mono text-[20px] font-bold text-[#0B1221] tabular-nums">{c?.secondaryCsvRowCount ?? 951}</div>
           <div className="text-[11px] text-[#64748B]">Tier 2 cross-check only</div>
         </div>
-        <div className="rounded-md border border-[#E11D48]/30 bg-[#FFF8F8] p-3.5">
-          <div className="text-[11px] font-medium uppercase text-[#A83838]">Reconciliation Status</div>
-          <div className="mt-1 text-[15px] font-semibold text-[#A83838]">
+        <div className="ieq-card border-[#FECDD3] bg-[#FFF1F2]/70 p-3.5">
+          <div className="text-[10.5px] font-semibold uppercase text-[#BE123C]">Reconciliation Status</div>
+          <div className="mt-1 font-display text-[15px] font-bold text-[#BE123C]">
             {c?.reconciliationStatus ?? "NOT COMPLETE"}
           </div>
-          <div className="text-[11px] text-[#A83838]">{c?.coverageStatus ?? "PARTIAL / PROVISIONAL"}</div>
+          <div className="text-[11px] text-[#BE123C]">{c?.coverageStatus ?? "PARTIAL / PROVISIONAL"}</div>
         </div>
       </section>
 

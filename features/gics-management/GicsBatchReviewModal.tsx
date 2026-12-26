@@ -228,7 +228,7 @@ export function GicsBatchReviewModal({
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-1.5 rounded bg-[#059669] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1B6B57] disabled:opacity-50"
+              className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] bg-[#059669] px-4 py-1.5 text-[12px] font-semibold text-white shadow-xs hover:bg-[#047857] disabled:opacity-50"
             >
               <ShieldCheck className="h-3.5 w-3.5" />
               {submitting

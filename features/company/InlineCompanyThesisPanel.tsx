@@ -161,7 +161,7 @@ export function InlineCompanyThesisPanel({
               onClick={() =>
                 setTargetPrice(String(Math.round(latestVal.output!.baseFairValuePerShare!)))
               }
-              className="rounded bg-[#059669] px-1.5 py-0.5 text-[10px] font-semibold text-white hover:bg-[#1B6B57]"
+              className="ieq-press rounded-md bg-[#059669] px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-[#047857]"
             >
               Pakai Target
             </button>

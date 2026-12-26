@@ -51,9 +51,11 @@ const DEFAULT_SHORTCUTS: PaletteItem[] = [
 export function GlobalSearch({
   variant = "light",
   compact = false,
+  iconOnly = false,
 }: {
   variant?: "light" | "dark";
   compact?: boolean;
+  iconOnly?: boolean;
 } = {}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -220,37 +222,44 @@ export function GlobalSearch({
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Buka pencarian global (Ctrl+K)"
+        title="Cari ticker, sektor, atau driver (Ctrl+K)"
         className={
-          variant === "light"
-            ? `flex h-9 w-full items-center ${
-                compact ? "justify-center sm:justify-between px-2 sm:px-3" : "justify-between px-3"
-              } gap-2 rounded-[9px] border border-[#E6ECF5] bg-[#F8FAFD] text-[12px] text-[#64748B] transition-colors hover:border-[#2563EB]/45 hover:bg-white hover:text-[#0B1221]`
-            : "flex h-8 w-full items-center justify-center md:justify-between gap-2 rounded border border-white/20 bg-[#1E293B]/70 px-2 md:px-2.5 text-[12px] text-slate-200 transition-colors hover:border-white/35 hover:bg-[#1E293B]"
+          iconOnly
+            ? "ieq-press flex h-9 w-9 items-center justify-center rounded-[9px] border border-[#E6ECF5] bg-[#F8FAFD] text-[#64748B] transition-colors hover:border-[#2563EB]/45 hover:bg-white hover:text-[#2563EB]"
+            : variant === "light"
+              ? `flex h-9 w-full items-center ${
+                  compact ? "justify-center sm:justify-between px-2 sm:px-3" : "justify-between px-3"
+                } gap-2 rounded-[9px] border border-[#E6ECF5] bg-[#F8FAFD] text-[12px] text-[#64748B] transition-colors hover:border-[#2563EB]/45 hover:bg-white hover:text-[#0B1221]`
+              : "flex h-8 w-full items-center justify-center md:justify-between gap-2 rounded border border-white/20 bg-[#1E293B]/70 px-2 md:px-2.5 text-[12px] text-slate-200 transition-colors hover:border-white/35 hover:bg-[#1E293B]"
         }
       >
         <span className="flex min-w-0 items-center gap-2">
           <Search
             className={`h-3.5 w-3.5 shrink-0 ${variant === "light" ? "text-[#94A3B8]" : "text-slate-300"}`}
           />
-          <span
-            className={`${
-              compact ? "hidden sm:inline" : "inline"
-            } truncate ${variant === "light" ? "text-[#64748B]" : "text-slate-300"}`}
-          >
-            Cari ticker, sektor...
-          </span>
+          {!iconOnly && (
+            <span
+              className={`${
+                compact ? "hidden sm:inline" : "inline"
+              } truncate ${variant === "light" ? "text-[#64748B]" : "text-slate-300"}`}
+            >
+              Cari ticker, sektor...
+            </span>
+          )}
         </span>
-        <kbd
-          className={`${
-            compact ? "hidden sm:inline-block" : "inline-block"
-          } shrink-0 whitespace-nowrap rounded border px-1.5 py-0.5 font-mono text-[10px] ${
-            variant === "light"
-              ? "border-[#E6ECF5] bg-white text-[#64748B]"
-              : "border-white/20 bg-white/10 text-slate-200"
-          }`}
-        >
-          Ctrl K
-        </kbd>
+        {!iconOnly && (
+          <kbd
+            className={`${
+              compact ? "hidden sm:inline-block" : "inline-block"
+            } shrink-0 whitespace-nowrap rounded border px-1.5 py-0.5 font-mono text-[10px] ${
+              variant === "light"
+                ? "border-[#E6ECF5] bg-white text-[#64748B]"
+                : "border-white/20 bg-white/10 text-slate-200"
+            }`}
+          >
+            Ctrl K
+          </kbd>
+        )}
       </button>
 
       {/* Command Palette Modal (Zero open/close animation per high-frequency Emil Kowalski rule) */}

@@ -45,6 +45,7 @@ import { GicsBatchReviewModal } from "./GicsBatchReviewModal";
 import { GicsBulkImportModal } from "./GicsBulkImportModal";
 import { GicsCompanyModal } from "./GicsCompanyModal";
 import { GicsLogoManagerModal } from "./GicsLogoManagerModal";
+import { ApprovalBanner, CitationBadge, useToast } from "@/components/ui/UiKit";
 
 export interface GicsUpdateRunRecord {
   id: string;
@@ -101,6 +102,7 @@ export function GicsDatabaseManagerClient({
   taxonomy,
   initialHistory,
 }: GicsDatabaseManagerClientProps) {
+  const { pushToast } = useToast();
   const canEdit = userRole === "researcher" || userRole === "admin";
   const isAdmin = userRole === "admin";
 
@@ -317,17 +319,19 @@ export function GicsDatabaseManagerClient({
       );
       const json = (await res.json()) as { error?: { message?: string } };
       if (!res.ok) {
-        setBanner({ type: "error", text: json.error?.message || "Gagal menghapus perusahaan." });
+        const msg = json.error?.message || "Gagal menghapus perusahaan.";
+        pushToast({ tone: "error", title: "Gagal menghapus", description: msg });
         return;
       }
-      setBanner({
-        type: "success",
-        text: `Perusahaan ${deleteTarget.primaryTicker} (${deleteTarget.officialName}) berhasil dihapus dari database GICS.`,
+      pushToast({
+        tone: "success",
+        title: `${deleteTarget.primaryTicker} dihapus`,
+        description: `${deleteTarget.officialName} berhasil dihapus dari database GICS.`,
       });
       setDeleteTarget(null);
       await Promise.all([fetchCompaniesAndSummary(), refreshHistory()]);
     } catch {
-      setBanner({ type: "error", text: "Kesalahan jaringan saat menghapus perusahaan." });
+      pushToast({ tone: "error", title: "Kesalahan jaringan", description: "Gagal menghubungi server saat menghapus perusahaan." });
     } finally {
       setDeleting(false);
     }
@@ -353,17 +357,18 @@ export function GicsDatabaseManagerClient({
         error?: { message?: string };
       };
       if (!res.ok || !json.data) {
-        setBanner({ type: "error", text: json.error?.message || "Gagal menyimpan konfigurasi jadwal." });
+        pushToast({ tone: "error", title: "Gagal menyimpan jadwal", description: json.error?.message || "Periksa kembali konfigurasi." });
         return;
       }
       setSummary((prev) => ({ ...prev, syncConfig: json.data!.syncConfig }));
       setSyncEnabled(json.data.syncConfig.enabled);
-      setBanner({
-        type: "success",
-        text: `Jadwal pembaruan otomatis diperbarui: ${scheduleLabel(json.data.syncConfig.schedule, json.data.syncConfig.enabled)}.`,
+      pushToast({
+        tone: "success",
+        title: "Jadwal pembaruan disimpan",
+        description: scheduleLabel(json.data.syncConfig.schedule, json.data.syncConfig.enabled),
       });
     } catch {
-      setBanner({ type: "error", text: "Terjadi kesalahan jaringan saat menyimpan jadwal." });
+      pushToast({ tone: "error", title: "Kesalahan jaringan", description: "Gagal menyimpan jadwal pembaruan." });
     } finally {
       setSavingSchedule(false);
     }
@@ -371,9 +376,10 @@ export function GicsDatabaseManagerClient({
 
   async function handleUpdateNow() {
     if (!isAdmin) {
-      setBanner({
-        type: "error",
-        text: "Hanya akun dengan hak akses Admin yang dapat menjalankan Update Now.",
+      pushToast({
+        tone: "error",
+        title: "Akses dibatasi",
+        description: "Hanya akun Admin yang dapat menjalankan Update Now.",
       });
       return;
     }
@@ -391,18 +397,19 @@ export function GicsDatabaseManagerClient({
         error?: { message?: string };
       };
       if (!res.ok || !json.data) {
-        setBanner({ type: "error", text: json.error?.message || "Gagal menjalankan pembaruan." });
+        pushToast({ tone: "error", title: "Update Now gagal", description: json.error?.message || "Gagal menjalankan pembaruan." });
         return;
       }
       setHistory(json.data.history);
       setSummary((prev) => ({ ...prev, syncConfig: json.data!.syncConfig }));
-      setBanner({
-        type: json.data.status === "failed" ? "error" : "success",
-        text: json.data.message,
+      pushToast({
+        tone: json.data.status === "failed" ? "error" : "success",
+        title: json.data.status === "failed" ? "Update GICS gagal" : "Update GICS selesai",
+        description: json.data.message,
       });
       await fetchCompaniesAndSummary();
     } catch {
-      setBanner({ type: "error", text: "Terjadi kesalahan jaringan saat menjalankan Update Now." });
+      pushToast({ tone: "error", title: "Kesalahan jaringan", description: "Gagal menjalankan Update Now." });
     } finally {
       setRunningUpdateNow(false);
     }
@@ -435,9 +442,17 @@ export function GicsDatabaseManagerClient({
             <span>/</span>
             <span className="text-[#0B1221]">GICS Database Management</span>
           </div>
-          <h1 className="mt-1 text-[22px] font-semibold tracking-tight text-[#0B1221]">
-            GICS Database Management
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="mt-1 font-display text-[22px] font-extrabold tracking-[-0.03em] text-[#0B1221] sm:text-[25px]">
+              GICS Database Management
+            </h1>
+            <CitationBadge
+              source={`D1 · ${summary.totalCompanies.toLocaleString("id-ID")} Emiten`}
+              asOf={summary.lastUpdatedAt ? summary.lastUpdatedAt.slice(0, 10) : null}
+              status="verified"
+              className="mt-1"
+            />
+          </div>
           <p className="mt-1 max-w-3xl text-[12px] text-[#64748B]">
             Pusat pengelolaan database perusahaan berbasis klasifikasi Global Industry Classification Standard (GICS), manajemen &amp; kompresi logo persisten (Cloudflare R2), import massal CSV/Excel, serta pembaruan berkala dengan riwayat audit lengkap.
           </p>
@@ -733,14 +748,41 @@ export function GicsDatabaseManagerClient({
       </section>
 
       {/* Main Database Toolbar & Table Card */}
-      <section className="rounded-xl border border-[#E6ECF5] bg-white">
+      {selectedCompanyObjects.length > 0 && (
+        <ApprovalBanner
+          title={`Human-in-the-Loop Batch Review (${selectedCompanyObjects.length} emiten dipilih)`}
+          summary="Tinjau preview perubahan klasifikasi GICS & referensi sumber sebelum menyetujui. Emiten tanpa bukti klasifikasi tetap dipertahankan sebagai Provisional."
+          actions={
+            <>
+              <button
+                type="button"
+                onClick={() => setSelectedIds(new Set())}
+                className="ieq-press rounded-[9px] border border-[#BFDBFE] bg-white px-3 py-1.5 text-[11.5px] font-semibold text-[#1D4ED8] hover:bg-[#EFF6FF]"
+              >
+                Batal Pilihan
+              </button>
+              <button
+                type="button"
+                disabled={!isAdmin}
+                onClick={() => setBatchReviewOpen(true)}
+                className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] bg-[#059669] px-3.5 py-1.5 text-[11.5px] font-semibold text-white shadow-xs hover:bg-[#047857] disabled:opacity-45"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Tinjau &amp; Verifikasi ({selectedCompanyObjects.length})
+              </button>
+            </>
+          }
+        />
+      )}
+
+      <section className="ieq-card overflow-hidden">
         {/* Action Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6ECF5] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6ECF5] px-4 py-3.5 sm:px-5">
           <div>
-            <h2 className="text-[14px] font-semibold text-[#0B1221]">
+            <h2 className="font-display text-[15px] font-extrabold text-[#0B1221]">
               Database Perusahaan &amp; Klasifikasi GICS
             </h2>
-            <p className="text-[11px] text-[#64748B] tabular-nums">
+            <p className="text-[11.5px] text-[#64748B] tabular-nums">
               Menampilkan {companies.length} dari {total.toLocaleString("id-ID")} perusahaan yang cocok.
             </p>
           </div>
@@ -750,7 +792,7 @@ export function GicsDatabaseManagerClient({
               type="button"
               disabled={!isAdmin || selectedCompanyObjects.length === 0}
               onClick={() => setBatchReviewOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded border border-[#059669] bg-[#ECFDF5] px-3 py-1.5 text-[12px] font-semibold text-[#166534] hover:bg-[#D1FAE5] disabled:cursor-not-allowed disabled:opacity-45"
+              className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1.5 text-[12px] font-semibold text-[#059669] hover:bg-[#D1FAE5] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <ShieldCheck className="h-3.5 w-3.5 text-[#059669]" />
               Batch Review ({selectedCompanyObjects.length})
@@ -759,7 +801,7 @@ export function GicsDatabaseManagerClient({
               type="button"
               disabled={!canEdit}
               onClick={() => setCompanyModal({ open: true, mode: "create", company: null })}
-              className="inline-flex items-center gap-1.5 rounded bg-[#0B1221] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1E293B] disabled:cursor-not-allowed disabled:opacity-45"
+              className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] bg-[#2563EB] px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-xs hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Company
@@ -768,7 +810,7 @@ export function GicsDatabaseManagerClient({
               type="button"
               disabled={!canEdit}
               onClick={() => setImportModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD] disabled:cursor-not-allowed disabled:opacity-45"
+              className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] border border-[#E6ECF5] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0B1221] shadow-2xs hover:border-[#2563EB]/45 hover:text-[#2563EB] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <FileSpreadsheet className="h-3.5 w-3.5 text-[#059669]" />
               Import Data
@@ -777,7 +819,7 @@ export function GicsDatabaseManagerClient({
               type="button"
               disabled={!canEdit}
               onClick={() => setLogoModal({ open: true, company: null })}
-              className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD] disabled:cursor-not-allowed disabled:opacity-45"
+              className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] border border-[#E6ECF5] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0B1221] shadow-2xs hover:border-[#2563EB]/45 hover:text-[#2563EB] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <ImagePlus className="h-3.5 w-3.5 text-[#2563EB]" />
               Upload Logo
@@ -786,7 +828,7 @@ export function GicsDatabaseManagerClient({
               type="button"
               disabled={!isAdmin || runningUpdateNow}
               onClick={handleUpdateNow}
-              className="inline-flex items-center gap-1.5 rounded border border-[#2563EB] bg-[#EBF2FA] px-3 py-1.5 text-[12px] font-semibold text-[#0B1221] hover:bg-[#DBEAFE] disabled:cursor-not-allowed disabled:opacity-45"
+              className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-1.5 text-[12px] font-semibold text-[#1D4ED8] hover:bg-[#DBEAFE] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <RefreshCw className={`h-3.5 w-3.5 text-[#2563EB] ${runningUpdateNow ? "animate-spin" : ""}`} />
               {runningUpdateNow ? "Updating..." : "Update Now"}
@@ -795,20 +837,20 @@ export function GicsDatabaseManagerClient({
         </div>
 
         {/* Search & Filter Toolbar */}
-        <div className="grid grid-cols-1 gap-2.5 border-b border-[#E6ECF5] bg-[#F8FAFD] px-4 py-3 md:grid-cols-12">
-          <div className="relative md:col-span-3">
-            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#64748B]" aria-hidden="true" />
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#E6ECF5] bg-[#F8FAFD] px-4 py-3">
+          <div className="relative min-w-[200px] flex-[1.4]">
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#94A3B8]" aria-hidden="true" />
             <input
               type="search"
               aria-label="Cari nama perusahaan atau ticker di database GICS"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Cari nama perusahaan atau ticker..."
-              className="w-full rounded border border-[#CBD5E1] bg-white py-1.5 pl-8 pr-2.5 text-[12px] text-[#0B1221] focus:border-[#2563EB]"
+              className="w-full rounded-lg border border-[#E6ECF5] bg-white py-1.5 pl-8 pr-2.5 text-[16px] sm:text-[12px] text-[#0B1221] focus:border-[#2563EB]"
             />
           </div>
 
-          <div className="md:col-span-4">
+          <div className="min-w-[230px] flex-[1.6]">
             <GicsTreePicker
               maxDepth="industry"
               includePendingOption
@@ -841,100 +883,94 @@ export function GicsDatabaseManagerClient({
             />
           </div>
 
-          <div className="md:col-span-1">
-            <select
-              aria-label="Filter Negara"
-              value={countryFilter}
-              onChange={(e) => {
-                setCountryFilter(e.target.value);
-                setPage(1);
-              }}
-              className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
-            >
-              <option value="ALL">Negara</option>
-              {summary.countries.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </div>
+          <select
+            aria-label="Filter Negara"
+            value={countryFilter}
+            onChange={(e) => {
+              setCountryFilter(e.target.value);
+              setPage(1);
+            }}
+            className="min-w-[96px] rounded-lg border border-[#E6ECF5] bg-white px-2.5 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
+          >
+            <option value="ALL">Negara</option>
+            {summary.countries.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
 
-          <div className="md:col-span-1">
-            <select
-              aria-label="Filter Bursa"
-              value={exchangeFilter}
-              onChange={(e) => {
-                setExchangeFilter(e.target.value);
-                setPage(1);
-              }}
-              className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
-            >
-              <option value="ALL">Bursa</option>
-              {summary.exchanges.map((ex) => (
-                <option key={ex} value={ex}>
-                  {ex}
-                </option>
-              ))}
-            </select>
-          </div>
+          <select
+            aria-label="Filter Bursa"
+            value={exchangeFilter}
+            onChange={(e) => {
+              setExchangeFilter(e.target.value);
+              setPage(1);
+            }}
+            className="min-w-[88px] rounded-lg border border-[#E6ECF5] bg-white px-2.5 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
+          >
+            <option value="ALL">Bursa</option>
+            {summary.exchanges.map((ex) => (
+              <option key={ex} value={ex}>
+                {ex}
+              </option>
+            ))}
+          </select>
 
-          <div className="md:col-span-1">
-            <select
-              aria-label="Filter Status"
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value as "all" | "active" | "inactive");
-                setPage(1);
-              }}
-              className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
-            >
-              <option value="all">Status</option>
-              <option value="active">Aktif</option>
-              <option value="inactive">Nonaktif</option>
-            </select>
-          </div>
+          <select
+            aria-label="Filter Status"
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as "all" | "active" | "inactive");
+              setPage(1);
+            }}
+            className="min-w-[90px] rounded-lg border border-[#E6ECF5] bg-white px-2.5 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
+          >
+            <option value="all">Status</option>
+            <option value="active">Aktif</option>
+            <option value="inactive">Nonaktif</option>
+          </select>
 
-          <div className="md:col-span-2 flex items-center gap-1.5">
-            <select
-              aria-label="Filter Klasifikasi GICS"
-              value={classificationStatusFilter}
-              onChange={(e) => {
-                setClassificationStatusFilter(
-                  e.target.value as "all" | "verified" | "provisional" | "pending"
-                );
-                setPage(1);
-              }}
-              className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
+          <select
+            aria-label="Filter Klasifikasi GICS"
+            value={classificationStatusFilter}
+            onChange={(e) => {
+              setClassificationStatusFilter(
+                e.target.value as "all" | "verified" | "provisional" | "pending"
+              );
+              setPage(1);
+            }}
+            className="min-w-[118px] rounded-lg border border-[#E6ECF5] bg-white px-2.5 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
+          >
+            <option value="all">Klasifikasi</option>
+            <option value="verified">Verified</option>
+            <option value="provisional">Provisional</option>
+            <option value="pending">Pending</option>
+          </select>
+
+          <select
+            aria-label="Filter Logo"
+            value={logoFilter}
+            onChange={(e) => {
+              setLogoFilter(e.target.value as "all" | "missing" | "present");
+              setPage(1);
+            }}
+            className="min-w-[92px] rounded-lg border border-[#E6ECF5] bg-white px-2.5 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
+          >
+            <option value="all">Logo</option>
+            <option value="missing">Tanpa Logo</option>
+            <option value="present">Berlogo</option>
+          </select>
+
+          {hasActiveFilter && (
+            <button
+              type="button"
+              onClick={resetAllFilters}
+              className="ieq-press shrink-0 rounded-lg border border-[#E6ECF5] bg-white px-2.5 py-1.5 text-[11.5px] font-semibold text-[#475569] hover:border-[#2563EB]/45 hover:text-[#2563EB]"
             >
-              <option value="all">Klasifikasi</option>
-              <option value="verified">Verified</option>
-              <option value="provisional">Provisional</option>
-              <option value="pending">Pending</option>
-            </select>
-            <select
-              aria-label="Filter Logo"
-              value={logoFilter}
-              onChange={(e) => {
-                setLogoFilter(e.target.value as "all" | "missing" | "present");
-                setPage(1);
-              }}
-              className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
-            >
-              <option value="all">Logo</option>
-              <option value="missing">Tanpa Logo</option>
-              <option value="present">Berlogo</option>
-            </select>
-            {hasActiveFilter && (
-              <button
-                type="button"
-                onClick={resetAllFilters}
-                className="shrink-0 rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[11px] font-medium text-[#475569] hover:bg-[#E6ECF5]"
-              >
-                Reset
-              </button>
-            )}
-          </div>
+              Reset
+            </button>
+          )}
         </div>
 
         {/* Active Filter Summary Chips Bar */}
@@ -1303,7 +1339,7 @@ export function GicsDatabaseManagerClient({
               <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-[#475569]">
                 Frekuensi Jadwal
               </label>
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="ieq-seg grid w-full grid-cols-4">
                 {(
                   [
                     { value: "manual", label: "Manual" },
@@ -1321,10 +1357,10 @@ export function GicsDatabaseManagerClient({
                       if (opt.value === "manual") setSyncEnabled(false);
                       else setSyncEnabled(true);
                     }}
-                    className={`rounded border px-2 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                    className={`rounded-[7px] px-2 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
                       schedule === opt.value
-                        ? "border-[#0B1221] bg-[#0B1221] text-white"
-                        : "border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F8FAFD]"
+                        ? "bg-white text-[#0B1221] shadow-2xs"
+                        : "text-[#64748B] hover:text-[#0B1221]"
                     }`}
                   >
                     {opt.label}
@@ -1505,7 +1541,7 @@ export function GicsDatabaseManagerClient({
           onClose={() => setCompanyModal({ open: false, mode: "create", company: null })}
           onSaved={(msg) => {
             setCompanyModal({ open: false, mode: "create", company: null });
-            setBanner({ type: "success", text: msg });
+            pushToast({ tone: "success", title: "Data perusahaan disimpan", description: msg });
             void Promise.all([fetchCompaniesAndSummary(), refreshHistory()]);
           }}
           onOpenLogoUpload={(company) => {
@@ -1520,7 +1556,7 @@ export function GicsDatabaseManagerClient({
           onClose={() => setImportModalOpen(false)}
           onCommitted={(msg) => {
             setImportModalOpen(false);
-            setBanner({ type: "success", text: msg });
+            pushToast({ tone: "success", title: "Import GICS selesai", description: msg });
             void Promise.all([fetchCompaniesAndSummary(), refreshHistory()]);
           }}
         />
@@ -1532,7 +1568,7 @@ export function GicsDatabaseManagerClient({
           onClose={() => setLogoModal({ open: false, company: null })}
           onCompleted={(msg) => {
             setLogoModal({ open: false, company: null });
-            setBanner({ type: "success", text: msg });
+            pushToast({ tone: "success", title: "Logo diperbarui", description: msg });
             void Promise.all([fetchCompaniesAndSummary(), refreshHistory()]);
           }}
         />
@@ -1545,7 +1581,7 @@ export function GicsDatabaseManagerClient({
           onCompleted={(msg) => {
             setBatchReviewOpen(false);
             setSelectedIds(new Set());
-            setBanner({ type: "success", text: msg });
+            pushToast({ tone: "success", title: "Batch review selesai", description: msg });
             void Promise.all([fetchCompaniesAndSummary(), refreshHistory()]);
           }}
         />
@@ -1554,18 +1590,22 @@ export function GicsDatabaseManagerClient({
       {/* Delete Confirmation Dialog */}
       {deleteTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/60 p-4 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1221]/50 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-confirm-title"
+          onClick={() => setDeleteTarget(null)}
         >
-          <div className="w-full max-w-md rounded-lg border border-[#CBD5E1] bg-white p-5 shadow-2xl">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl border border-[#E6ECF5] bg-white p-5 shadow-2xl"
+          >
             <div className="flex items-start gap-3">
-              <div className="rounded-full bg-[#FFF5F5] p-2 text-[#A83838]">
+              <div className="rounded-full bg-[#FFF1F2] p-2.5 text-[#E11D48]">
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
-                <h3 id="delete-confirm-title" className="text-[15px] font-semibold text-[#0B1221]">
+                <h3 id="delete-confirm-title" className="font-display text-[15.5px] font-extrabold text-[#0B1221]">
                   Konfirmasi Penghapusan Perusahaan
                 </h3>
                 <p className="mt-1 text-[12px] text-[#475569]">
@@ -1573,11 +1613,11 @@ export function GicsDatabaseManagerClient({
                 </p>
               </div>
             </div>
-            <div className="mt-4 flex items-center justify-end gap-2">
+            <div className="mt-5 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
-                className="rounded border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#475569] hover:bg-[#F8FAFD]"
+                className="ieq-press rounded-[9px] border border-[#E6ECF5] bg-white px-3.5 py-1.5 text-[12px] font-semibold text-[#475569] hover:bg-[#F8FAFD]"
               >
                 Batal
               </button>
@@ -1585,7 +1625,7 @@ export function GicsDatabaseManagerClient({
                 type="button"
                 disabled={deleting}
                 onClick={handleConfirmDelete}
-                className="rounded bg-[#E11D48] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#A83838] disabled:opacity-50"
+                className="ieq-press rounded-[9px] bg-[#E11D48] px-4 py-1.5 text-[12px] font-semibold text-white shadow-xs hover:bg-[#BE123C] disabled:opacity-50"
               >
                 {deleting ? "Menghapus..." : `Ya, Hapus ${deleteTarget.primaryTicker}`}
               </button>

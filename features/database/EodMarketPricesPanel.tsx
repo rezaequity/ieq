@@ -11,6 +11,7 @@ import {
   TrendingUp,
   Upload,
 } from "lucide-react";
+import { useToast } from "@/components/ui/UiKit";
 
 interface EodOverviewData {
   summary: {
@@ -71,6 +72,7 @@ export function EodMarketPricesPanel({
   canEdit: boolean;
   onCommitted?: () => void;
 }) {
+  const { pushToast } = useToast();
   const [overview, setOverview] = useState<EodOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [entryMode, setEntryMode] = useState<"csv" | "manual">("csv");
@@ -164,6 +166,7 @@ export function EodMarketPricesPanel({
       if (mode === "commit") {
         const msg = `Berhasil menyimpan ${json.data.summary.insertedOrUpdatedRows} baris harga EOD (${json.data.summary.rejectedRows} ditolak). Rasio valuasi & snapshot dihitung ulang untuk ${json.data.summary.recomputedCompaniesCount} emiten${json.data.recomputedTickers.length > 0 ? ` (${json.data.recomputedTickers.join(", ")})` : ""}.`;
         setNotice(msg);
+        pushToast({ tone: "success", title: "Harga EOD & rasio diperbarui", description: msg });
         await loadOverview();
         onCommitted?.();
       }
@@ -203,24 +206,24 @@ export function EodMarketPricesPanel({
 
       {/* Import Form (Editors/Admins) */}
       {canEdit ? (
-        <div className="rounded-md border border-[#CBD5E1] bg-white p-4 space-y-3">
+        <div className="rounded-xl border border-[#E6ECF5] bg-white p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-[#0B1221]" />
-              <h3 className="text-[13.5px] font-semibold text-[#0B1221]">
+              <TrendingUp className="h-4 w-4 text-[#2563EB]" />
+              <h3 className="font-display text-[14px] font-bold text-[#0B1221]">
                 Impor Harga Pasar EOD (CSV / Input Manual)
               </h3>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFD] p-0.5 text-[11px]">
+              <div className="ieq-seg text-[11px]">
                 <button
                   type="button"
                   onClick={() => {
                     setEntryMode("csv");
                     setPreview(null);
                   }}
-                  className={`rounded px-2.5 py-1 font-semibold ${
-                    entryMode === "csv" ? "bg-[#0B1221] text-white" : "text-[#475569]"
+                  className={`rounded-[7px] px-2.5 py-1 font-semibold transition-colors ${
+                    entryMode === "csv" ? "bg-white text-[#0B1221] shadow-2xs" : "text-[#64748B]"
                   }`}
                 >
                   Impor CSV
@@ -231,8 +234,8 @@ export function EodMarketPricesPanel({
                     setEntryMode("manual");
                     setPreview(null);
                   }}
-                  className={`rounded px-2.5 py-1 font-semibold ${
-                    entryMode === "manual" ? "bg-[#0B1221] text-white" : "text-[#475569]"
+                  className={`rounded-[7px] px-2.5 py-1 font-semibold transition-colors ${
+                    entryMode === "manual" ? "bg-white text-[#0B1221] shadow-2xs" : "text-[#64748B]"
                   }`}
                 >
                   Input Manual
@@ -240,9 +243,9 @@ export function EodMarketPricesPanel({
               </div>
               <a
                 href="/api/v1/database/market-prices?template=1"
-                className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD]"
+                className="ieq-press inline-flex items-center gap-1 rounded-[9px] border border-[#E6ECF5] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0B1221] hover:border-[#2563EB]/45 hover:text-[#2563EB]"
               >
-                <Download className="h-3 w-3" /> Unduh Template CSV
+                <Download className="h-3 w-3 text-[#2563EB]" /> Unduh Template CSV
               </a>
             </div>
           </div>
@@ -358,7 +361,7 @@ export function EodMarketPricesPanel({
               type="button"
               disabled={busy}
               onClick={() => void runStage("preview")}
-              className="inline-flex items-center gap-1.5 rounded border border-[#0B1221] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD] disabled:opacity-50"
+              className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] border border-[#E6ECF5] bg-white px-3.5 py-1.5 text-[12px] font-semibold text-[#0B1221] shadow-2xs hover:border-[#2563EB]/45 hover:text-[#2563EB] disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
               Preview &amp; Validasi
@@ -367,7 +370,7 @@ export function EodMarketPricesPanel({
               type="button"
               disabled={busy || !preview || preview.summary.acceptedRows === 0}
               onClick={() => void runStage("commit")}
-              className="inline-flex items-center gap-1.5 rounded bg-[#059669] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1B6B57] disabled:opacity-45"
+              className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] bg-[#059669] px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-xs hover:bg-[#047857] disabled:opacity-45"
             >
               <Upload className="h-3.5 w-3.5" />
               Simpan &amp; Hitung Ulang Rasio ({preview?.summary.acceptedRows ?? 0} diterima)

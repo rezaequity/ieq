@@ -14,6 +14,8 @@ import {
   LayoutGrid,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   PieChart,
   ShieldCheck,
   X,
@@ -123,14 +125,39 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
   },
 ];
 
+const SIDEBAR_COLLAPSE_KEY = "ieq_sidebar_collapsed_v1";
+
 export function AppSidebarShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/";
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [sessionUser, setSessionUser] = useState<{
     name: string;
     email: string;
     roleCode: string;
   } | null>(null);
+
+  // Restore saved desktop sidebar collapse preference safely post-mount (zero hydration mismatch)
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(SIDEBAR_COLLAPSE_KEY);
+      if (saved === "1") setCollapsed(true);
+    } catch {
+      // ignore storage restrictions
+    }
+  }, []);
+
+  function toggleCollapsed() {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_COLLAPSE_KEY, next ? "1" : "0");
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }
 
   useEffect(() => {
     let active = true;
@@ -169,148 +196,218 @@ export function AppSidebarShell({ children }: { children: React.ReactNode }) {
     window.location.href = "/";
   }
 
-  const renderSidebarContent = (isDrawer = false) => (
-    <div className="flex h-full flex-col justify-between px-3.5 py-4">
-      <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar">
-        {/* Brand Header */}
-        <div className="mb-3.5 flex items-center justify-between gap-2 px-1">
-          <Link href="/" className="flex min-w-0 items-center gap-2.5">
-            <span
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] font-display text-[11px] font-extrabold tracking-tight text-white shadow-xs"
-              style={{ background: "linear-gradient(135deg, #2563EB 0%, #4F46E5 100%)" }}
+  const renderSidebarContent = (isDrawer = false) => {
+    const isMini = !isDrawer && collapsed;
+    return (
+      <div className={cn("flex h-full flex-col justify-between py-4", isMini ? "px-2" : "px-3.5")}>
+        <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar">
+          {/* Brand Header */}
+          <div
+            className={cn(
+              "mb-3.5 flex items-center gap-2",
+              isMini ? "flex-col justify-center px-0" : "justify-between px-1"
+            )}
+          >
+            <Link
+              href="/"
+              title="IEQ Intelligence — Command Center"
+              className={cn("flex min-w-0 items-center gap-2.5", isMini && "justify-center")}
             >
-              IEQ
-            </span>
-            <span className="min-w-0 leading-tight">
-              <span className="block truncate font-display text-[14.5px] font-extrabold tracking-[-0.025em] text-[#0B1221]">
-                IEQ Intelligence
+              <span
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] font-display text-[11px] font-extrabold tracking-tight text-white shadow-xs"
+                style={{ background: "linear-gradient(135deg, #2563EB 0%, #4F46E5 100%)" }}
+              >
+                IEQ
               </span>
-              <span className="block truncate text-[10px] font-medium text-[#64748B]">
-                Equity Research OS
-              </span>
-            </span>
-          </Link>
-          {isDrawer && (
-            <button
-              type="button"
-              onClick={() => setMobileOpen(false)}
-              aria-label="Tutup menu navigasi"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E6ECF5] text-[#64748B] hover:bg-[#F6F8FC] hover:text-[#0B1221]"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
+              {!isMini && (
+                <span className="min-w-0 leading-tight">
+                  <span className="block truncate font-display text-[14.5px] font-extrabold tracking-[-0.025em] text-[#0B1221]">
+                    IEQ Intelligence
+                  </span>
+                  <span className="block truncate text-[10px] font-medium text-[#64748B]">
+                    Equity Research OS
+                  </span>
+                </span>
+              )}
+            </Link>
+            {isDrawer ? (
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Tutup menu navigasi"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E6ECF5] text-[#64748B] hover:bg-[#F6F8FC] hover:text-[#0B1221]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={toggleCollapsed}
+                aria-label={isMini ? "Perluas sidebar navigasi" : "Ciutkan sidebar ke icon rail"}
+                aria-pressed={isMini}
+                title={isMini ? "Perluas sidebar (+menu label)" : "Ciutkan sidebar (+168px ruang tabel)"}
+                className="ieq-press flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E6ECF5] bg-white text-[#64748B] transition-colors hover:border-[#2563EB]/45 hover:bg-[#F6F8FC] hover:text-[#2563EB]"
+              >
+                {isMini ? <PanelLeftOpen className="h-3.5 w-3.5" /> : <PanelLeftClose className="h-3.5 w-3.5" />}
+              </button>
+            )}
+          </div>
 
-        {/* Integrated Search Trigger (⌘K) */}
-        <div className="mb-3 px-0.5">
-          <GlobalSearch variant="light" />
-        </div>
+          {/* Integrated Search Trigger (⌘K) */}
+          <div className={cn("mb-3", isMini ? "flex justify-center px-0" : "px-0.5")}>
+            <GlobalSearch variant="light" iconOnly={isMini} />
+          </div>
 
-        {/* Grouped Navigation */}
-        <nav aria-label={isDrawer ? "Mobile navigation" : "Primary sidebar navigation"} className="space-y-3">
-          {NAV_GROUPS.map((group) => (
-            <div key={group.title}>
-              <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-[0.07em] text-[#94A3B8]">
-                {group.title}
-              </div>
-              <div className="space-y-0.5">
-                {group.items.map((item) => {
-                  const active = item.match ? item.match(pathname) : pathname === item.href;
-                  const Icon = item.icon;
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "flex items-center justify-between gap-2 rounded-[9px] px-2.5 py-2 text-[13px] transition-colors duration-100",
-                        active
-                          ? "bg-[#EFF6FF] font-semibold text-[#1D4ED8]"
-                          : "font-medium text-[#475569] hover:bg-[#F6F8FC] hover:text-[#0B1221]"
-                      )}
-                    >
-                      <span className="flex min-w-0 items-center gap-2.5">
-                        <Icon
-                          className={cn(
-                            "h-4 w-4 shrink-0",
-                            active ? "text-[#2563EB]" : "text-[#64748B]"
-                          )}
-                        />
-                        <span className="truncate">{item.label}</span>
-                      </span>
-                      {item.badge && (
-                        <span
-                          className={cn(
-                            "shrink-0 font-mono text-[10px] tabular-nums",
-                            item.badgeTone === "success"
-                              ? "font-bold text-[#059669]"
-                              : active
-                                ? "font-semibold text-[#1D4ED8]"
-                                : "font-medium text-[#94A3B8]"
-                          )}
-                        >
-                          {item.badge}
+          {/* Grouped Navigation */}
+          <nav aria-label={isDrawer ? "Mobile navigation" : "Primary sidebar navigation"} className="space-y-3">
+            {NAV_GROUPS.map((group) => (
+              <div key={group.title}>
+                {!isMini ? (
+                  <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-[0.07em] text-[#94A3B8]">
+                    {group.title}
+                  </div>
+                ) : (
+                  <div className="mx-auto my-1.5 h-px w-6 bg-[#E6ECF5]" aria-hidden="true" />
+                )}
+                <div className="space-y-0.5">
+                  {group.items.map((item) => {
+                    const active = item.match ? item.match(pathname) : pathname === item.href;
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        title={isMini ? `${item.label}${item.badge ? ` (${item.badge})` : ""}` : undefined}
+                        className={cn(
+                          "flex items-center rounded-[9px] text-[13px] transition-colors duration-100",
+                          isMini
+                            ? "mx-auto h-9 w-9 justify-center p-0"
+                            : "justify-between gap-2 px-2.5 py-2",
+                          active
+                            ? "bg-[#EFF6FF] font-semibold text-[#1D4ED8]"
+                            : "font-medium text-[#475569] hover:bg-[#F6F8FC] hover:text-[#0B1221]"
+                        )}
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <Icon
+                            className={cn(
+                              "h-4 w-4 shrink-0",
+                              active ? "text-[#2563EB]" : "text-[#64748B]"
+                            )}
+                          />
+                          {!isMini && <span className="truncate">{item.label}</span>}
                         </span>
-                      )}
-                    </Link>
-                  );
-                })}
+                        {!isMini && item.badge && (
+                          <span
+                            className={cn(
+                              "shrink-0 font-mono text-[10px] tabular-nums",
+                              item.badgeTone === "success"
+                                ? "font-bold text-[#059669]"
+                                : active
+                                  ? "font-semibold text-[#1D4ED8]"
+                                  : "font-medium text-[#94A3B8]"
+                            )}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
-        </nav>
-      </div>
+            ))}
+          </nav>
+        </div>
 
-      {/* Bottom User & Universe Provenance Card */}
-      <div className="mt-3 border-t border-[#E6ECF5] pt-3">
-        {sessionUser ? (
-          <div className="flex items-center justify-between gap-2 rounded-[10px] border border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2.5">
-            <Link href="/workspace" className="min-w-0">
-              <div className="truncate text-[12px] font-bold text-[#0B1221]">
-                {sessionUser.name.split(" ")[0]} ·{" "}
-                <span className="uppercase text-[#2563EB]">{sessionUser.roleCode}</span>
-              </div>
-              <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] text-[#059669] tabular-nums">
-                <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[#059669]" />
+        {/* Bottom User & Universe Provenance Card */}
+        <div className="mt-3 border-t border-[#E6ECF5] pt-3">
+          {isMini ? (
+            <div className="flex flex-col items-center gap-2">
+              {sessionUser ? (
+                <>
+                  <Link
+                    href="/workspace"
+                    title={`${sessionUser.name} (${sessionUser.roleCode.toUpperCase()})`}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] font-display text-[11px] font-extrabold text-[#1D4ED8]"
+                  >
+                    {sessionUser.name.slice(0, 2).toUpperCase()}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    aria-label="Keluar dari akun"
+                    title="Sign Out"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#E6ECF5] bg-white text-[#64748B] transition-colors hover:border-[#E11D48]/40 hover:text-[#E11D48]"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                  </button>
+                </>
+              ) : (
+                <Link
+                  href="/auth/sign-in"
+                  title="Sign In · Admin / Analyst"
+                  className="ieq-press flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB] text-[10px] font-bold text-white hover:bg-[#1D4ED8]"
+                >
+                  IN
+                </Link>
+              )}
+            </div>
+          ) : sessionUser ? (
+            <div className="flex items-center justify-between gap-2 rounded-[10px] border border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2.5">
+              <Link href="/workspace" className="min-w-0">
+                <div className="truncate text-[12px] font-bold text-[#0B1221]">
+                  {sessionUser.name.split(" ")[0]} ·{" "}
+                  <span className="uppercase text-[#2563EB]">{sessionUser.roleCode}</span>
+                </div>
+                <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] text-[#059669] tabular-nums">
+                  <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[#059669]" />
+                  <span>7 Bursa · 945 IDX</span>
+                </div>
+              </Link>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                aria-label="Keluar dari akun"
+                title="Sign Out"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E6ECF5] bg-white text-[#64748B] transition-colors hover:border-[#E11D48]/40 hover:text-[#E11D48]"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2 rounded-[10px] border border-[#E6ECF5] bg-[#F8FAFD] p-2.5">
+              <div className="flex items-center justify-between font-mono text-[10px] text-[#64748B] tabular-nums">
+                <span className="flex items-center gap-1.5 text-[#059669]">
+                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#059669]" />
+                  <span>Live D1</span>
+                </span>
                 <span>7 Bursa · 945 IDX</span>
               </div>
-            </Link>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              aria-label="Keluar dari akun"
-              title="Sign Out"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E6ECF5] bg-white text-[#64748B] transition-colors hover:border-[#E11D48]/40 hover:text-[#E11D48]"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-2 rounded-[10px] border border-[#E6ECF5] bg-[#F8FAFD] p-2.5">
-            <div className="flex items-center justify-between font-mono text-[10px] text-[#64748B] tabular-nums">
-              <span className="flex items-center gap-1.5 text-[#059669]">
-                <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#059669]" />
-                <span>Live D1</span>
-              </span>
-              <span>7 Bursa · 945 IDX</span>
+              <Link
+                href="/auth/sign-in"
+                className="ieq-press flex w-full items-center justify-center rounded-lg bg-[#2563EB] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1D4ED8]"
+              >
+                Sign In · Admin / Analyst
+              </Link>
             </div>
-            <Link
-              href="/auth/sign-in"
-              className="ieq-press flex w-full items-center justify-center rounded-lg bg-[#2563EB] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1D4ED8]"
-            >
-              Sign In · Admin / Analyst
-            </Link>
-          </div>
-        )}
+          )}
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="flex min-h-screen w-full bg-[#F6F8FC]">
-      {/* Desktop Fixed Left Sidebar (lg+) */}
-      <aside className="sticky top-0 hidden h-screen w-[236px] shrink-0 border-r border-[#E6ECF5] bg-white lg:block">
+      {/* Desktop Fixed Left Sidebar (lg+) — Collapsible 236px <-> 68px Icon Rail */}
+      <aside
+        data-collapsed={collapsed ? "true" : "false"}
+        className={cn(
+          "sticky top-0 hidden h-screen shrink-0 border-r border-[#E6ECF5] bg-white transition-[width] duration-150 ease-out lg:block",
+          collapsed ? "w-[68px]" : "w-[236px]"
+        )}
+      >
         {renderSidebarContent(false)}
       </aside>
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { FileText, History, LifeBuoy, Scale, Trash2 } from "lucide-react";
+import { useToast } from "@/components/ui/UiKit";
 
 interface NoteDto {
   id: string;
@@ -55,6 +56,7 @@ export function WorkspaceClient({
   initialSnapshots: SnapshotSummaryDto[];
   tickers: string[];
 }) {
+  const { pushToast } = useToast();
   const [tab, setTab] = useState<"notes" | "theses" | "saved" | "support">("notes");
   const [notes, setNotes] = useState<NoteDto[]>(initialNotes);
   const [theses, setTheses] = useState<ThesisSummaryDto[]>(initialTheses);
@@ -110,11 +112,18 @@ export function WorkspaceClient({
         body: JSON.stringify(body),
       });
       if (res.ok) {
+        const wasEdit = Boolean(editingNoteId);
         setEditingNoteId(null);
         setNoteTitle("");
         setNoteBody("");
         await refreshNotes();
-        setStatusMsg(editingNoteId ? "Catatan diperbarui (versi baru tercatat di history)." : "Catatan riset baru tersimpan (v1).");
+        pushToast({
+          tone: "success",
+          title: wasEdit ? "Catatan diperbarui" : "Catatan riset tersimpan",
+          description: wasEdit
+            ? "Versi baru berhasil dicatat di riwayat."
+            : "Catatan riset baru (v1) berhasil disimpan.",
+        });
       }
     } finally {
       setBusy(false);
@@ -136,7 +145,10 @@ export function WorkspaceClient({
 
   async function handleDeleteNote(noteId: string) {
     const res = await fetch(`/api/v1/notes/${noteId}`, { method: "DELETE" });
-    if (res.ok) await refreshNotes();
+    if (res.ok) {
+      await refreshNotes();
+      pushToast({ tone: "info", title: "Catatan dihapus" });
+    }
   }
 
   async function handleSaveThesis(e: React.FormEvent) {
@@ -157,7 +169,11 @@ export function WorkspaceClient({
         }),
       });
       if (res.ok) {
-        setStatusMsg(`Investment thesis untuk ${thesisTicker} berhasil disimpan.`);
+        pushToast({
+          tone: "success",
+          title: `Tesis ${thesisTicker} disimpan`,
+          description: `Stance: ${stance.toUpperCase()}${thesisTarget ? ` · Target Rp ${Number(thesisTarget).toLocaleString("en-US")}` : ""}`,
+        });
         // Optimistic refresh
         setTheses((prev) => {
           const rest = prev.filter((t) => t.primaryTicker !== thesisTicker);
@@ -198,7 +214,11 @@ export function WorkspaceClient({
       if (res.ok) {
         setTicketSubject("");
         setTicketDesc("");
-        setStatusMsg("Tiket laporan data / feedback berhasil dikirim ke tim Governance.");
+        pushToast({
+          tone: "success",
+          title: "Tiket laporan terkirim",
+          description: "Laporan data / feedback telah masuk ke antrean tim Governance.",
+        });
       }
     } finally {
       setBusy(false);
@@ -208,7 +228,7 @@ export function WorkspaceClient({
   return (
     <div className="space-y-4">
       {/* Workspace Tabs */}
-      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#E6ECF5] bg-white px-3">
+      <div className="ieq-seg max-w-full overflow-x-auto no-scrollbar">
         {(
           [
             { id: "notes", label: `Catatan Riset Terversi (${notes.length})` },
@@ -221,8 +241,8 @@ export function WorkspaceClient({
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`border-b-2 px-3 py-2.5 text-[12px] font-semibold transition-colors ${
-              tab === t.id ? "border-[#0B1221] text-[#0B1221]" : "border-transparent text-[#64748B] hover:text-[#0B1221]"
+            className={`whitespace-nowrap rounded-[7px] px-3 py-1.5 text-[12px] font-semibold transition-colors ${
+              tab === t.id ? "bg-white text-[#0B1221] shadow-2xs" : "text-[#64748B] hover:text-[#0B1221]"
             }`}
           >
             {t.label}
@@ -230,17 +250,11 @@ export function WorkspaceClient({
         ))}
       </div>
 
-      {statusMsg && (
-        <div className="rounded border border-[#059669]/40 bg-[#059669]/10 px-4 py-2 text-[12px] text-[#1B6B56]">
-          {statusMsg}
-        </div>
-      )}
-
       {/* TAB 1: VERSIONED RESEARCH NOTES */}
       {tab === "notes" && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <section className="rounded-xl border border-[#E6ECF5] bg-white p-4">
-            <h2 className="flex items-center gap-1.5 text-[14px] font-semibold text-[#0B1221]">
+          <section className="ieq-card p-5">
+            <h2 className="flex items-center gap-1.5 font-display text-[15px] font-bold text-[#0B1221]">
               <FileText className="h-4 w-4 text-[#2563EB]" />
               <span>{editingNoteId ? "Edit Catatan (Membuat Versi Baru)" : "Tulis Catatan Riset Baru"}</span>
             </h2>
@@ -249,7 +263,7 @@ export function WorkspaceClient({
                 <select
                   value={noteEntityId}
                   onChange={(e) => setNoteEntityId(e.target.value)}
-                  className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5"
+                  className="w-full rounded-lg border border-[#E6ECF5] bg-white px-3 py-2 text-[16px] sm:text-[12px]"
                 >
                   {tickers.map((t) => (
                     <option key={t} value={t}>
@@ -264,7 +278,7 @@ export function WorkspaceClient({
                 placeholder="Judul catatan (mis. Q3 NIM & CASA Update)"
                 value={noteTitle}
                 onChange={(e) => setNoteTitle(e.target.value)}
-                className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5"
+                className="w-full rounded-lg border border-[#E6ECF5] bg-white px-3 py-2 text-[16px] sm:text-[12px]"
               />
               <textarea
                 required
@@ -272,13 +286,13 @@ export function WorkspaceClient({
                 placeholder="Tulis analisis, bukti laporan keuangan, atau poin rapat analis (Markdown didukung)..."
                 value={noteBody}
                 onChange={(e) => setNoteBody(e.target.value)}
-                className="w-full rounded border border-[#CBD5E1] p-2.5"
+                className="w-full rounded-lg border border-[#E6ECF5] bg-white p-3 text-[16px] sm:text-[12px]"
               />
               <div className="flex gap-2">
                 <button
                   type="submit"
                   disabled={busy}
-                  className="rounded bg-[#0B1221] px-4 py-1.5 font-medium text-white hover:bg-[#1E293B] disabled:opacity-50"
+                  className="ieq-press rounded-[9px] bg-[#2563EB] px-4 py-2 font-semibold text-white shadow-xs hover:bg-[#1D4ED8] disabled:opacity-50"
                 >
                   {editingNoteId ? "Simpan Versi Baru" : "Simpan Catatan (v1)"}
                 </button>
@@ -290,7 +304,7 @@ export function WorkspaceClient({
                       setNoteTitle("");
                       setNoteBody("");
                     }}
-                    className="rounded border border-[#CBD5E1] px-3 py-1.5 text-[#64748B]"
+                    className="ieq-press rounded-[9px] border border-[#E6ECF5] bg-white px-3.5 py-2 font-semibold text-[#64748B] hover:text-[#0B1221]"
                   >
                     Batal
                   </button>
@@ -435,7 +449,7 @@ export function WorkspaceClient({
               <button
                 type="submit"
                 disabled={busy}
-                className="rounded bg-[#0B1221] px-4 py-1.5 font-medium text-white hover:bg-[#1E293B] disabled:opacity-50"
+                className="ieq-press rounded-[9px] bg-[#2563EB] px-4 py-2 font-semibold text-white shadow-xs hover:bg-[#1D4ED8] disabled:opacity-50"
               >
                 Simpan Investment Thesis
               </button>
@@ -564,7 +578,7 @@ export function WorkspaceClient({
             <button
               type="submit"
               disabled={busy}
-              className="rounded bg-[#0B1221] px-4 py-1.5 font-medium text-white hover:bg-[#1E293B] disabled:opacity-50"
+              className="ieq-press rounded-[9px] bg-[#2563EB] px-4 py-2 font-semibold text-white shadow-xs hover:bg-[#1D4ED8] disabled:opacity-50"
             >
               Kirim Laporan
             </button>

@@ -1033,7 +1033,7 @@ export function DriverDataManagerModal({
                           previewResult.summary.insertedRows + previewResult.summary.revisedRows === 0
                         }
                         onClick={handleCommitObservations}
-                        className="inline-flex items-center gap-1 rounded bg-[#059669] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1B6B57] disabled:opacity-50"
+                        className="ieq-press inline-flex items-center gap-1 rounded-[9px] bg-[#059669] px-3.5 py-1.5 text-[11px] font-semibold text-white shadow-xs hover:bg-[#047857] disabled:opacity-50"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         {busy
@@ -1224,7 +1224,7 @@ export function DriverDataManagerModal({
                   type="button"
                   disabled={busy}
                   onClick={() => handleRunProviderSync("all")}
-                  className="inline-flex items-center gap-1.5 rounded bg-[#059669] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#1B6B57] disabled:opacity-50"
+                  className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] bg-[#059669] px-4 py-2 text-[12px] font-semibold text-white shadow-xs hover:bg-[#047857] disabled:opacity-50"
                 >
                   <RefreshCw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} />
                   {busy ? "Menarik Data Aktual..." : "Sync Semua Sekarang (21 Seri)"}

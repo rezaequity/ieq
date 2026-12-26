@@ -18,6 +18,7 @@ import {
 import { FinancialUploadWizard } from "@/features/company/FinancialUploadWizard";
 import { EodMarketPricesPanel } from "@/features/database/EodMarketPricesPanel";
 import { GicsTreePicker } from "@/components/ui/GicsTreePicker";
+import { CitationBadge, useToast } from "@/components/ui/UiKit";
 import type { DictionaryAccountRow } from "@/lib/financial-workstation-types";
 
 export interface CentralDatabaseOverviewData {
@@ -107,6 +108,7 @@ export function CentralDatabaseHub({
   initialData: CentralDatabaseOverviewData;
   canEdit: boolean;
 }) {
+  const { pushToast } = useToast();
   const [data, setData] = useState(initialData);
   const [activeTab, setActiveTab] = useState<DbTab>("statements");
   const [search, setSearch] = useState("");
@@ -137,11 +139,12 @@ export function CentralDatabaseHub({
       {/* Header */}
       <section className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <Database className="h-5 w-5 text-[#0B1221]" />
-            <h1 className="text-[20px] font-semibold tracking-tight text-[#0B1221]">
+          <div className="flex flex-wrap items-center gap-2">
+            <Database className="h-5 w-5 text-[#2563EB]" />
+            <h1 className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-[#0B1221] sm:text-[25px]">
               Central Research &amp; Financial Database
             </h1>
+            <CitationBadge source="D1 Single Source of Truth" status="verified" />
           </div>
           <p className="mt-1 text-[12px] text-[#64748B]">
             Single Source of Truth untuk Company Profile, Financials &amp; Ratios, Valuation, Stock Screener, dan Peer
@@ -152,7 +155,7 @@ export function CentralDatabaseHub({
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/gics-management"
-            className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD]"
+            className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] border border-[#E6ECF5] bg-white px-3.5 py-1.5 text-[12px] font-semibold text-[#0B1221] shadow-2xs hover:border-[#2563EB]/45 hover:text-[#2563EB]"
           >
             Kelola GICS &amp; Logo ({s.totalCompanies}) <ExternalLink className="h-3.5 w-3.5 text-[#2563EB]" />
           </Link>
@@ -160,7 +163,7 @@ export function CentralDatabaseHub({
             <button
               type="button"
               onClick={() => setWizardTicker("")}
-              className="inline-flex items-center gap-1.5 rounded bg-[#059669] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1B6B57]"
+              className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] bg-[#059669] px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-xs hover:bg-[#047857]"
             >
               <Upload className="h-3.5 w-3.5" />
               Unggah Laporan Perusahaan
@@ -171,40 +174,40 @@ export function CentralDatabaseHub({
 
       {/* Top 5 Summary Cards */}
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <div className="rounded-xl border border-[#E6ECF5] bg-white p-3.5">
-          <div className="text-[11px] font-semibold uppercase text-[#64748B]">Total Perusahaan</div>
-          <div className="mt-1 font-mono text-[20px] font-bold text-[#0B1221]">{s.totalCompanies}</div>
+        <div className="ieq-card p-3.5">
+          <div className="text-[10.5px] font-semibold uppercase text-[#64748B]">Total Perusahaan</div>
+          <div className="mt-1 font-mono text-[20px] font-bold text-[#0B1221] tabular-nums">{s.totalCompanies}</div>
           <div className="text-[11px] text-[#64748B]">{s.companiesWithReports} punya laporan · {s.companiesWithoutReports} belum</div>
         </div>
-        <div className="rounded-md border border-[#A7F3D0] bg-[#ECFDF5]/60 p-3.5">
-          <div className="text-[11px] font-semibold uppercase text-[#065F46]">Complete</div>
-          <div className="mt-1 font-mono text-[20px] font-bold text-[#065F46]">{s.completeCount}</div>
+        <div className="ieq-card border-[#A7F3D0] bg-[#ECFDF5]/50 p-3.5">
+          <div className="text-[10.5px] font-semibold uppercase text-[#065F46]">Complete</div>
+          <div className="mt-1 font-mono text-[20px] font-bold text-[#059669] tabular-nums">{s.completeCount}</div>
           <div className="text-[11px] text-[#065F46]">Teraudit &amp; rasio siap</div>
         </div>
-        <div className="rounded-md border border-[#FDE68A] bg-[#FFFBF0] p-3.5">
-          <div className="text-[11px] font-semibold uppercase text-[#92400E]">Needs Mapping / Partial</div>
-          <div className="mt-1 font-mono text-[20px] font-bold text-[#92400E]">
+        <div className="ieq-card border-[#FDE68A] bg-[#FFFBEB]/60 p-3.5">
+          <div className="text-[10.5px] font-semibold uppercase text-[#92400E]">Needs Mapping / Partial</div>
+          <div className="mt-1 font-mono text-[20px] font-bold text-[#B45309] tabular-nums">
             {s.needsMappingCount + s.partialCount}
           </div>
           <div className="text-[11px] text-[#92400E]">Perlu kelengkapan / mapping</div>
         </div>
-        <div className="rounded-md border border-[#BFDBFE] bg-[#EFF6FF] p-3.5">
-          <div className="text-[11px] font-semibold uppercase text-[#1E40AF]">Restated / Review</div>
-          <div className="mt-1 font-mono text-[20px] font-bold text-[#1E40AF]">{s.restatedCount}</div>
-          <div className="text-[11px] text-[#1E40AF]">Versi baru &amp; histori utuh</div>
+        <div className="ieq-card border-[#BFDBFE] bg-[#EFF6FF]/60 p-3.5">
+          <div className="text-[10.5px] font-semibold uppercase text-[#1D4ED8]">Restated / Review</div>
+          <div className="mt-1 font-mono text-[20px] font-bold text-[#2563EB] tabular-nums">{s.restatedCount}</div>
+          <div className="text-[11px] text-[#1D4ED8]">Versi baru &amp; histori utuh</div>
         </div>
-        <div className="col-span-2 rounded-xl border border-[#E6ECF5] bg-white p-3.5 sm:col-span-1">
-          <div className="text-[11px] font-semibold uppercase text-[#64748B]">Kamus Akun &amp; Rasio</div>
-          <div className="mt-1 font-mono text-[20px] font-bold text-[#0B1221]">
+        <div className="ieq-card col-span-2 p-3.5 sm:col-span-1">
+          <div className="text-[10.5px] font-semibold uppercase text-[#64748B]">Kamus Akun &amp; Rasio</div>
+          <div className="mt-1 font-mono text-[20px] font-bold text-[#0B1221] tabular-nums">
             {s.dictionaryCount} / {s.calculatedRatiosCount}
           </div>
           <div className="text-[11px] text-[#64748B]">Akun PSAK ID-EN / Rasio aktif</div>
         </div>
       </section>
 
-      {/* 9-Tab Hub (scrollbar-free horizontal swipe on mobile) */}
-      <div className="rounded-xl border border-[#E6ECF5] bg-white overflow-hidden">
-        <div className="relative border-b border-[#E6ECF5] bg-[#FAFCFF]">
+      {/* 9-Tab Hub */}
+      <div className="ieq-card overflow-hidden">
+        <div className="relative border-b border-[#E6ECF5] bg-[#F8FAFD]">
           <div
             role="tablist"
             aria-label="Central Database sections"
@@ -217,9 +220,9 @@ export function CentralDatabaseHub({
                 type="button"
                 aria-selected={activeTab === t.id}
                 onClick={() => setActiveTab(t.id)}
-                className={`border-b-2 px-3 py-2.5 text-[12px] font-semibold whitespace-nowrap ${
+                className={`border-b-2 px-3 py-2.5 text-[12px] font-semibold whitespace-nowrap transition-colors ${
                   activeTab === t.id
-                    ? "border-[#0B1221] text-[#0B1221]"
+                    ? "border-[#2563EB] text-[#2563EB]"
                     : "border-transparent text-[#64748B] hover:text-[#0B1221]"
                 }`}
               >
@@ -229,7 +232,7 @@ export function CentralDatabaseHub({
           </div>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 right-0 bottom-0 w-7 bg-gradient-to-l from-[#FAFCFF] to-transparent lg:hidden"
+            className="pointer-events-none absolute top-0 right-0 bottom-0 w-7 bg-gradient-to-l from-[#F8FAFD] to-transparent lg:hidden"
           />
         </div>
 
@@ -271,7 +274,7 @@ export function CentralDatabaseHub({
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Cari ticker / nama perusahaan..."
-                    className="w-full sm:w-60 rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px]"
+                    className="w-full sm:w-60 rounded-lg border border-[#E6ECF5] bg-white px-3 py-1.5 text-[16px] sm:text-[12px]"
                   />
                   <GicsTreePicker
                     maxDepth="sub_industry"
@@ -345,7 +348,7 @@ export function CentralDatabaseHub({
                             <button
                               type="button"
                               onClick={() => setWizardTicker(row.ticker)}
-                              className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0B1221] hover:bg-[#EFF6FF]"
+                              className="ieq-press rounded-lg border border-[#E6ECF5] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0B1221] hover:border-[#2563EB]/45 hover:text-[#2563EB]"
                             >
                               Unggah
                             </button>
@@ -579,8 +582,13 @@ export function CentralDatabaseHub({
         <FinancialUploadWizard
           defaultTicker={wizardTicker}
           onClose={() => setWizardTicker(null)}
-          onCommitted={() => {
-            reload();
+          onCommitted={(savedTicker) => {
+            pushToast({
+              tone: "success",
+              title: `Laporan ${savedTicker || "Emiten"} tersimpan`,
+              description: "Central Financial Database & rasio lintas halaman telah diperbarui.",
+            });
+            void reload();
           }}
         />
       )}
