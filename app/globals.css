@@ -184,3 +184,20 @@ html[data-ui-mode="v2"] .ieq-card {
   color: #374151;
   font-variant-numeric: tabular-nums;
 }
+
+/* Smooth GPU-composited reveal for inline expandable panels (respects prefers-reduced-motion) */
+@keyframes ieqExpandReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.996);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ieq-expand-panel {
+  animation: ieqExpandReveal 220ms var(--ease-out-quart) both;
+  transform-origin: top center;
+}
