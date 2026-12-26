@@ -18,6 +18,7 @@ export interface HomeTickerRow {
   listingBoard: string | null;
   marketCapIdrBn: number | null;
   specialCaseFlag: number;
+  hasFinancials?: number;
   logoUrl?: string | null;
 }
 
@@ -33,6 +34,7 @@ interface QuickTickerHubClientProps {
   totalUniverseCount: number;
   mappedCoreCount: number;
   mainBoardCount: number;
+  withFinancialsCount?: number;
   pendingCount: number;
 }
 
@@ -72,6 +74,7 @@ export function QuickTickerHubClient({
   totalUniverseCount,
   mappedCoreCount,
   mainBoardCount,
+  withFinancialsCount = 0,
 }: QuickTickerHubClientProps) {
   const [query, setQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<string>("core");
@@ -81,7 +84,9 @@ export function QuickTickerHubClient({
     const q = query.trim().toLowerCase();
     let list = companies;
 
-    if (activeFilter === "core") {
+    if (activeFilter === "with_lk") {
+      list = list.filter((c) => c.hasFinancials === 1);
+    } else if (activeFilter === "core") {
       list = list.filter((c) => c.classificationStatus !== "pending" || c.specialCaseFlag === 1);
     } else if (activeFilter === "main") {
       list = list.filter((c) => c.listingBoard === "Main");
@@ -134,7 +139,7 @@ export function QuickTickerHubClient({
               Akses Cepat Emiten &amp; Ticker
             </h2>
             <p className="text-[11px] text-[#64748B]">
-              Fokus Emiten Utama &amp; Core GICS — gunakan <span className="font-mono">Ctrl+K</span> untuk cari ke seluruh {totalUniverseCount} emiten BEI.
+              Fokus Emiten Utama &amp; Core GICS — gunakan <span className="font-mono">Ctrl+K</span> untuk cari ke seluruh {totalUniverseCount.toLocaleString("id-ID")} emiten lintas 7 bursa.
             </p>
           </div>
           <span className="text-[11px] font-medium text-[#64748B] tabular-nums">
@@ -144,21 +149,37 @@ export function QuickTickerHubClient({
 
         {/* Option 3 Clean Airy Search Input */}
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" aria-hidden="true" />
           <input
-            type="text"
+            type="search"
+            aria-label="Cari emiten berdasarkan nama, ticker, atau sektor"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               setShowAll(false);
             }}
-            placeholder="Cari berdasarkan nama, ticker, atau sektor (mis. BBCA, AMMN, PTBA, ASII)..."
-            className="w-full rounded-md border border-[#CBD5E1] bg-white py-2 pl-9 pr-3 text-[13px] text-[#17202D] placeholder:text-[#94A3B8] focus:border-[#3973B9] focus:outline-none"
+            placeholder="Cari berdasarkan nama, ticker, atau sektor (mis. AADI, BBCA, PTBA, ASII)..."
+            className="w-full rounded-md border border-[#CBD5E1] bg-white py-2 pl-9 pr-3 text-[13px] text-[#17202D] placeholder:text-[#94A3B8] focus:border-[#3973B9]"
           />
         </div>
 
         {/* Option 3 Rounded Pill Chips */}
         <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveFilter("with_lk");
+              setShowAll(false);
+            }}
+            className={
+              activeFilter === "with_lk"
+                ? "rounded-full border border-[#23856D] bg-[#23856D] px-3 py-1 text-[11px] font-semibold text-white transition-colors"
+                : "rounded-full border border-[#23856D]/40 bg-[#ECFDF5] px-3 py-1 text-[11px] font-semibold text-[#166534] transition-colors hover:bg-[#D1FAE5]"
+            }
+          >
+            ✓ Ber-LK Lengkap ({withFinancialsCount})
+          </button>
+
           <button
             type="button"
             onClick={() => {
@@ -212,12 +233,12 @@ export function QuickTickerHubClient({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-[12px]">
           <thead>
-            <tr className="border-b border-[#F1F5F9] text-[11px] font-medium text-[#64748B]">
-              <th className="px-4 py-2.5">Ticker</th>
+            <tr className="border-b border-[#F1F5F9] bg-[#F8FAFC] text-[11px] font-semibold text-[#64748B]">
+              <th className="ieq-sticky-col bg-[#F8FAFC] px-4 py-2.5">Ticker</th>
               <th className="px-3 py-2.5">Company Name</th>
               <th className="px-3 py-2.5">Sector (GICS)</th>
               <th className="px-3 py-2.5">Papan</th>
-              <th className="px-3 py-2.5 text-right">Market Cap</th>
+              <th className="px-3 py-2.5 text-right">Mkt Cap (IDR bn)</th>
               <th className="px-4 py-2.5 text-right">Aksi</th>
             </tr>
           </thead>
@@ -231,8 +252,8 @@ export function QuickTickerHubClient({
               </tr>
             ) : (
               visibleRows.map((c) => (
-                <tr key={c.primaryTicker} className="transition-colors hover:bg-[#F8FAFC]">
-                  <td className="px-4 py-3 whitespace-nowrap">
+                <tr key={c.primaryTicker} className="group transition-colors hover:bg-[#F8FAFC]">
+                  <td className="ieq-sticky-col bg-white px-4 py-3 whitespace-nowrap group-hover:bg-[#F8FAFC]">
                     <Link
                       href={`/companies/${c.primaryTicker}`}
                       className="inline-flex items-center gap-2.5 font-mono text-[12px] font-bold text-[#172B4D] hover:text-[#3973B9]"
@@ -319,7 +340,7 @@ export function QuickTickerHubClient({
           href="/companies"
           className="inline-flex items-center gap-1 font-medium text-[#3973B9] hover:underline"
         >
-          <span>Buka Direktori Lengkap ({totalUniverseCount} Emiten IDX)</span>
+          <span>Buka Direktori Lengkap ({totalUniverseCount.toLocaleString("id-ID")} Emiten · 7 Bursa)</span>
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
 

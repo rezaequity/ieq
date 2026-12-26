@@ -79,7 +79,7 @@ export function TopNav() {
 
           <nav
             aria-label="Primary navigation"
-            className="hidden xl:flex min-w-0 items-center gap-0.5 overflow-x-auto"
+            className="no-scrollbar hidden xl:flex min-w-0 items-center gap-0.5 overflow-x-auto"
           >
             {PRIMARY_NAV.map((item) => {
               const active = isNavActive(item.href);
@@ -87,6 +87,7 @@ export function TopNav() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
                     "shrink-0 rounded px-2.5 py-1.5 text-[12px] font-medium transition-colors whitespace-nowrap",
                     active
@@ -109,7 +110,7 @@ export function TopNav() {
 
           <Link
             href="/admin"
-            title="Full IDX Universe v0.2: 945 emiten aktif BEI. Klik untuk Data Quality & QA Log."
+            title="Multi-Exchange Universe: 1,579 emiten aktif lintas 7 bursa (945 IDX + 634 Global). Klik untuk Data Quality & QA Log."
             className={cn(
               "hidden 2xl:inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap tabular-nums",
               pathname?.startsWith("/admin")
@@ -118,7 +119,7 @@ export function TopNav() {
             )}
           >
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#23856D]" />
-            <span>945 IDX</span>
+            <span>1,579 · 7 Bursa</span>
           </Link>
 
           <Link
@@ -195,47 +196,56 @@ export function TopNav() {
         </div>
       </div>
 
-      {/* Row 2: Adaptive Sub-Navigation Strip (< xl: covers Mobile, Tablet, 125% & 150% browser zoom cleanly!) */}
-      <nav
-        aria-label="Secondary responsive navigation"
-        className="flex items-center gap-1 overflow-x-auto border-t border-white/10 bg-[#142542] px-3 py-1.5 sm:px-4 lg:px-6 xl:hidden"
-      >
-        {PRIMARY_NAV.map((item) => {
-          const active = isNavActive(item.href);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "shrink-0 rounded px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap transition-colors",
-                active
-                  ? "bg-[#294765] text-white"
-                  : "text-slate-200 hover:bg-[#294765]/60 hover:text-white"
-              )}
-            >
-              {item.label}
-            </Link>
-          );
-        })}
-        <Link
-          href="/gics-management"
-          className={cn(
-            "shrink-0 rounded px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap sm:hidden",
-            pathname?.startsWith("/gics-management") ? "bg-[#294765] text-white" : "text-slate-200"
-          )}
+      {/* Row 2: Adaptive Sub-Navigation Strip (< xl: clean scrollbar-free touch rail on Mobile/Tablet/Zoom) */}
+      <div className="relative border-t border-white/10 bg-[#142542] xl:hidden">
+        <nav
+          aria-label="Secondary responsive navigation"
+          className="no-scrollbar flex items-center gap-1 overflow-x-auto px-3 py-1.5 pr-8 sm:px-4 lg:px-6"
         >
-          GICS DB
-        </Link>
-        <Link
-          href="/workspace"
-          className={cn(
-            "shrink-0 rounded px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap sm:hidden",
-            pathname?.startsWith("/workspace") ? "bg-[#294765] text-white" : "text-slate-200"
-          )}
-        >
-          Workspace
-        </Link>
-      </nav>
+          {PRIMARY_NAV.map((item) => {
+            const active = isNavActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "shrink-0 rounded px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap transition-colors",
+                  active
+                    ? "bg-[#294765] text-white"
+                    : "text-slate-200 hover:bg-[#294765]/60 hover:text-white"
+                )}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+          <Link
+            href="/gics-management"
+            aria-current={pathname?.startsWith("/gics-management") ? "page" : undefined}
+            className={cn(
+              "shrink-0 rounded px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap sm:hidden",
+              pathname?.startsWith("/gics-management") ? "bg-[#294765] text-white" : "text-slate-200"
+            )}
+          >
+            GICS DB
+          </Link>
+          <Link
+            href="/workspace"
+            aria-current={pathname?.startsWith("/workspace") ? "page" : undefined}
+            className={cn(
+              "shrink-0 rounded px-2.5 py-1 text-[11.5px] font-medium whitespace-nowrap sm:hidden",
+              pathname?.startsWith("/workspace") ? "bg-[#294765] text-white" : "text-slate-200"
+            )}
+          >
+            Workspace
+          </Link>
+        </nav>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 right-0 bottom-0 w-7 bg-gradient-to-l from-[#142542] to-transparent"
+        />
+      </div>
     </header>
   );
 }

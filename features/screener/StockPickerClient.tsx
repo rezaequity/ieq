@@ -395,12 +395,36 @@ export function StockPickerClient({
           </div>
         </div>
 
-        {/* Template Selector (5 Industry Templates) */}
+        {/* Template Selector (Compact select on Mobile to keep KPIs above fold; wrapped pills on Desktop) */}
         <div className="mt-4 border-t border-[#E2E8F0] pt-4">
-          <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
-            1. Pilih Template Industri (9 Pilar Tanpa Overlap)
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <label
+              htmlFor="stock-picker-template-select"
+              className="text-[11px] font-semibold uppercase tracking-wide text-[#64748B]"
+            >
+              1. Pilih Template Industri (9 Pilar Tanpa Overlap)
+            </label>
+            <span className="text-[10.5px] font-mono text-[#64748B] md:hidden">
+              {templates.length} template
+            </span>
           </div>
-          <div className="flex flex-wrap gap-1.5">
+
+          {/* Mobile compact selector */}
+          <select
+            id="stock-picker-template-select"
+            value={templateCode}
+            onChange={(e) => handleTemplateSelect(e.target.value)}
+            className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-2 text-[12px] font-medium text-[#172B4D] md:hidden"
+          >
+            {templates.map((t) => (
+              <option key={t.code} value={t.code}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+
+          {/* Desktop/Tablet visual pills */}
+          <div className="hidden flex-wrap gap-1.5 md:flex">
             {templates.map((t) => (
               <button
                 key={t.code}
@@ -483,7 +507,7 @@ export function StockPickerClient({
                     }}
                     className="accent-[#172B4D]"
                   />
-                  <span>Kecualikan 11 Pending</span>
+                  <span>Kecualikan Pending GICS</span>
                 </label>
               </>
             )}

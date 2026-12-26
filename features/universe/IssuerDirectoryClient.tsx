@@ -10,6 +10,10 @@ import {
 } from "@/components/ui/Badges";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { GicsTreePicker } from "@/components/ui/GicsTreePicker";
+import {
+  ActiveFilterChipBar,
+  type ActiveFilterChip,
+} from "@/components/ui/InstitutionalPrimitives";
 import { formatRatioDisplayValue } from "@/lib/ratio-registry";
 import { formatNullableNumber, formatNullablePercent } from "@/lib/utils";
 
@@ -321,18 +325,19 @@ export function IssuerDirectoryClient({
       </div>
 
       {/* Filters */}
-      <div className="grid grid-cols-1 gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:grid-cols-2 lg:grid-cols-8">
+      <div className="grid grid-cols-1 gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:grid-cols-2 lg:grid-cols-9">
         <div className="relative lg:col-span-2">
-          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#64748B]" />
+          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#64748B]" aria-hidden="true" />
           <input
-            type="text"
+            type="search"
+            aria-label="Cari ticker, nama emiten, atau sub-industri"
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
               setPage(1);
             }}
             placeholder="Filter ticker, nama emiten, atau sub-industri..."
-            className="h-8 w-full rounded border border-[#CBD5E1] bg-white pl-8 pr-3 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+            className="h-8 w-full rounded border border-[#CBD5E1] bg-white pl-8 pr-3 text-[12px] text-[#17202D] focus:border-[#3973B9]"
           />
         </div>
 
@@ -371,16 +376,18 @@ export function IssuerDirectoryClient({
           <option value="Watchlist">Watchlist (Pemantauan Khusus)</option>
         </select>
 
-        <GicsTreePicker
-          maxDepth="sub_industry"
-          placeholder="All Sectors & Industries"
-          className="w-full min-w-0"
-          value={sector ? { level: "sector", sectorCode: sector } : { level: "all" }}
-          onChange={(sel) => {
-            setSector(sel.sectorCode ?? "");
-            setPage(1);
-          }}
-        />
+        <div className="lg:col-span-2">
+          <GicsTreePicker
+            maxDepth="sub_industry"
+            placeholder="All Sectors & Industries"
+            className="w-full min-w-0"
+            value={sector ? { level: "sector", sectorCode: sector } : { level: "all" }}
+            onChange={(sel) => {
+              setSector(sel.sectorCode ?? "");
+              setPage(1);
+            }}
+          />
+        </div>
 
         <select
           aria-label="Filter by Classification Status"
@@ -429,12 +436,66 @@ export function IssuerDirectoryClient({
         </select>
       </div>
 
+      {/* Active Filter Summary Chips Bar */}
+      <ActiveFilterChipBar
+        chips={[
+          ...(q.trim()
+            ? [{ key: "q", label: "Pencarian", value: q.trim(), onRemove: () => { setQ(""); setPage(1); } }]
+            : []),
+          ...(hasFinancials === "true"
+            ? [{ key: "lk", label: "Fokus", value: "Emiten Ber-LK Lengkap", onRemove: () => { setHasFinancials(""); setPage(1); } }]
+            : []),
+          ...(exchange
+            ? [{ key: "ex", label: "Bursa", value: exchange, onRemove: () => { setExchange(""); setPage(1); } }]
+            : []),
+          ...(board
+            ? [{ key: "bd", label: "Papan", value: board, onRemove: () => { setBoard(""); setPage(1); } }]
+            : []),
+          ...(sector
+            ? [
+                {
+                  key: "sec",
+                  label: "Sektor",
+                  value: sectors.find((s) => s.code === sector)?.name ?? sector,
+                  onRemove: () => { setSector(""); setPage(1); },
+                },
+              ]
+            : []),
+          ...(mappedOnly
+            ? [{ key: "map", label: "GICS", value: mappedOnly === "true" ? "Terpetakan" : "Pending", onRemove: () => { setMappedOnly(""); setPage(1); } }]
+            : []),
+          ...(status
+            ? [{ key: "st", label: "Status", value: status, onRemove: () => { setStatus(""); setPage(1); } }]
+            : []),
+          ...(confidence
+            ? [{ key: "cf", label: "Confidence", value: confidence, onRemove: () => { setConfidence(""); setPage(1); } }]
+            : []),
+          ...(specialCase
+            ? [{ key: "sc", label: "Special Case", value: specialCase === "true" ? "Conglomerate" : "Standard", onRemove: () => { setSpecialCase(""); setPage(1); } }]
+            : []),
+        ] satisfies ActiveFilterChip[]}
+        onResetAll={() => {
+          setQ("");
+          setExchange("");
+          setBoard("");
+          setSector("");
+          setMappedOnly("");
+          setStatus("");
+          setConfidence("");
+          setSpecialCase("");
+          setHasFinancials("");
+          setSort("completeness");
+          setOrder("desc");
+          setPage(1);
+        }}
+      />
+
       {/* Table */}
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-[12px]">
           <thead>
             <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
-              <th className="px-3 py-2">
+              <th className="ieq-sticky-col bg-[#F8FAFC] px-3 py-2">
                 <button type="button" onClick={() => handleSort("ticker")} className="hover:text-[#172B4D]">
                   Ticker {sort === "ticker" ? (order === "asc" ? "↑" : "↓") : ""}
                 </button>
@@ -469,8 +530,8 @@ export function IssuerDirectoryClient({
           </thead>
           <tbody className="divide-y divide-[#E2E8F0]">
             {rows.map((r) => (
-              <tr key={r.companyId} className="hover:bg-[#F5F7FA]/80">
-                <td className="px-3 py-2 font-semibold text-[#172B4D] whitespace-nowrap">
+              <tr key={r.companyId} className="group hover:bg-[#F5F7FA]">
+                <td className="ieq-sticky-col bg-white px-3 py-2 font-semibold text-[#172B4D] whitespace-nowrap group-hover:bg-[#F5F7FA]">
                   <Link
                     href={`/companies/${r.primaryTicker}`}
                     className="inline-flex items-center gap-2 hover:text-[#3973B9]"

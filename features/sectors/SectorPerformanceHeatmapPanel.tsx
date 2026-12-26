@@ -220,6 +220,51 @@ export function SectorPerformanceHeatmapPanel({
           </div>
         </div>
 
+        {/* Explicit Heatmap Scale Legend */}
+        <div
+          aria-label="Legenda warna heatmap"
+          className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-[10.5px] text-[#475569]"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-[#172B4D]">Legenda ({activeOpt.label}):</span>
+            {activeOpt.kind === "return" ? (
+              <>
+                <span className="inline-flex items-center gap-1">
+                  <i className="inline-block h-2.5 w-2.5 rounded-sm border border-[#FCA5A5] bg-[#FEE2E2]" />
+                  Negatif (&lt; 0%)
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <i className="inline-block h-2.5 w-2.5 rounded-sm border border-[#E2E8F0] bg-white" />
+                  Netral (0%)
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <i className="inline-block h-2.5 w-2.5 rounded-sm border border-[#86EFAC] bg-[#DCFCE7]" />
+                  Positif (&gt; 0%)
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="inline-flex items-center gap-1">
+                  <i className="inline-block h-2.5 w-2.5 rounded-sm border border-[#E2E8F0] bg-[#F8FAFC]" />
+                  Rendah
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <i className="inline-block h-2.5 w-2.5 rounded-sm border border-[#93C5FD] bg-[#DBEAFE]" />
+                  Menengah
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <i className="inline-block h-2.5 w-2.5 rounded-sm border border-[#172B4D] bg-[#172B4D]" />
+                  Tinggi (netral — bukan sinyal beli/jual)
+                </span>
+              </>
+            )}
+          </div>
+          <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[#64748B]">
+            <i className="inline-block h-2.5 w-2.5 rounded-sm border border-[#CBD5E1] bg-[#F1F5F9]" />
+            N/A = Data belum tersedia
+          </span>
+        </div>
+
         {visibleSectors.length === 0 ? (
           <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-6 text-center text-[12px] text-[#64748B]">
             Belum ada sektor yang memiliki laporan keuangan lengkap pada filter ini.{" "}
@@ -301,7 +346,7 @@ export function SectorPerformanceHeatmapPanel({
           <table className="w-full border-collapse text-left text-[11.5px]">
             <thead>
               <tr className="border-b border-[#E2E8F0] bg-white text-[10px] font-semibold uppercase text-[#64748B]">
-                <th className="px-3 py-2">Sektor</th>
+                <th className="ieq-sticky-col bg-white px-3 py-2">Sektor</th>
                 <th className="px-2.5 py-2 text-right">Ber-LK</th>
                 <th className="px-2.5 py-2 text-right">1D</th>
                 <th className="px-2.5 py-2 text-right">1W</th>
@@ -334,8 +379,8 @@ export function SectorPerformanceHeatmapPanel({
                   );
                 };
                 return (
-                  <tr key={s.code} className="hover:bg-[#F8FAFC]">
-                    <td className="px-3 py-2 font-semibold text-[#172B4D] whitespace-nowrap">
+                  <tr key={s.code} className="group hover:bg-[#F8FAFC]">
+                    <td className="ieq-sticky-col bg-white px-3 py-2 font-semibold text-[#172B4D] whitespace-nowrap group-hover:bg-[#F8FAFC]">
                       <Link href={`/sectors/${s.code}`} className="hover:text-[#3973B9] hover:underline">
                         <span className="font-mono text-[#3973B9] mr-1.5">{s.code}</span>
                         {s.name}

@@ -139,11 +139,11 @@ export function SectorTileGrid({
         </div>
       </div>
 
-      {/* Mode 1: Photo Cards (5-6 desktop besar, 4-5 desktop, 2-3 tablet, 1-2 mobile) */}
+      {/* Mode 1: Photo Cards (balanced 4-col on 1440px desktop = 4+4+3 with zero 1-card orphan, 6-col on 2xl) */}
       {displayMode === "cards" && (
         <div
           data-testid="sector-grid-cards"
-          className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
+          className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-4 2xl:grid-cols-6"
         >
           {summary.items.map((sector) => {
             const cover = covers[sector.code] ?? null;
@@ -191,14 +191,14 @@ export function SectorTileGrid({
                       aria-hidden="true"
                     />
 
-                    {/* Top overlay: Badge GICS + Arrow */}
+                    {/* Top overlay: Badge GICS + Subtle hover arrow */}
                     <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-1">
-                      <span className="inline-flex items-center rounded-md border border-white/25 bg-[#0F172A]/75 px-1.5 py-0.5 font-mono text-[10.5px] font-bold text-white backdrop-blur-[2px]">
+                      <span className="inline-flex items-center rounded-md border border-white/25 bg-[#0F172A]/80 px-1.5 py-0.5 font-mono text-[10.5px] font-bold text-white backdrop-blur-[2px]">
                         {sector.code}
                       </span>
                       <span
                         aria-hidden="true"
-                        className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-white/90 text-[#172B4D] shadow-2xs transition-colors duration-150 group-hover:bg-[#3973B9] group-hover:text-white motion-reduce:transition-none"
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-white/85 text-[#172B4D] opacity-85 shadow-2xs transition-all duration-150 group-hover:bg-[#3973B9] group-hover:text-white group-hover:opacity-100 motion-reduce:transition-none"
                       >
                         <ArrowUpRight className="h-3.5 w-3.5" />
                       </span>
@@ -242,13 +242,15 @@ export function SectorTileGrid({
                         />
                       </div>
 
-                      {/* Footer: Industri rep/total & Coverage dalam satu baris */}
-                      <div className="mt-2.5 flex items-center justify-between gap-1 border-t border-[#F1F5F9] pt-2 text-[10px] text-[#64748B] tabular-nums sm:text-[10.5px]">
-                        <span className="truncate">
+                      {/* Footer: Industri rep/total & Coverage (zero truncation on 390px mobile) */}
+                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-[#F1F5F9] pt-2 text-[10px] text-[#64748B] tabular-nums sm:text-[10.5px]">
+                        <span className="whitespace-nowrap">
                           {formatTileInteger(sector.representedIndustries)}/
-                          {formatTileInteger(sector.totalIndustries)} industri
+                          {formatTileInteger(sector.totalIndustries)}{" "}
+                          <span className="sm:hidden">ind.</span>
+                          <span className="hidden sm:inline">industri</span>
                         </span>
-                        <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#172B4D]">
+                        <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#172B4D] whitespace-nowrap">
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${getCoverageDotClass(
                               sector.industryCoveragePct

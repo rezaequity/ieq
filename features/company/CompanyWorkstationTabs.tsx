@@ -10,6 +10,7 @@ import {
   PriorityBadge,
 } from "@/components/ui/Badges";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
+import { DataProvenanceStrip } from "@/components/ui/InstitutionalPrimitives";
 import type { ArchetypeMetricPolicy } from "@/lib/archetypes";
 import {
   formatNullableMultiple,
@@ -269,7 +270,37 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
             </div>
           </div>
 
-          <div className="mt-4 rounded border border-[#D69B32]/40 bg-[#FFFBF0] px-3.5 py-2 text-[12px] text-[#7A540E]">
+          <DataProvenanceStrip
+            className="mt-3.5 border-t border-[#F1F5F9] pt-3"
+            items={[
+              { label: "Mata Uang Laporan", value: company.reportingCurrency },
+              {
+                label: "Periode LK Terbaru",
+                value: liveFinancialWorkstation.valuationInputs?.asOfPeriodLabel ?? "Belum tersedia",
+                tone: snapshot?.hasFinancials ? "fresh" : "warn",
+              },
+              {
+                label: "Data Harga EOD",
+                value:
+                  liveFinancialWorkstation.valuationInputs?.sharesOutstanding &&
+                  liveFinancialWorkstation.valuationInputs?.sharesOutstanding > 0
+                    ? "Tersinkron"
+                    : "Belum diunggah (N/A)",
+                tone:
+                  liveFinancialWorkstation.valuationInputs?.sharesOutstanding &&
+                  liveFinancialWorkstation.valuationInputs?.sharesOutstanding > 0
+                    ? "fresh"
+                    : "neutral",
+              },
+              {
+                label: "Klasifikasi GICS",
+                value: `${snapshot?.sectorCode ?? "—"} · ${classification?.classificationStatus ?? "pending"}`,
+                tone: classification?.classificationStatus === "verified" ? "fresh" : "warn",
+              },
+            ]}
+          />
+
+          <div className="mt-3 rounded border border-[#D69B32]/40 bg-[#FFFBF0] px-3.5 py-2 text-[12px] text-[#7A540E]">
             <strong className="font-semibold">Tata Kelola Klasifikasi:</strong>{" "}
             {classification?.officialGicsNote ??
               "Belum ada konfirmasi resmi MSCI/S&P GICS tingkat emiten."}{" "}
@@ -278,42 +309,48 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
         </div>
       </section>
 
-      {/* Sticky Tab Strip (stays accessible while scrolling long financial / valuation panels) */}
-      <div
-        role="tablist"
-        aria-label="Company Intelligence sections"
-        className="sticky top-14 z-30 flex items-center gap-1 overflow-x-auto rounded-md border border-[#E2E8F0] bg-white/95 px-3 shadow-xs backdrop-blur"
-      >
-        <div className="mr-2 hidden sm:flex shrink-0 items-center gap-1.5 border-r border-[#E2E8F0] pr-3 py-2">
-          <CompanyLogo
-            ticker={company.primaryTicker}
-            name={company.officialName}
-            sectorCode={snapshot?.sectorCode}
-            size="xs"
-          />
-          <span className="font-mono text-[11px] font-bold text-[#172B4D]">
-            {company.primaryTicker}
-          </span>
+      {/* Sticky Tab Strip (scrollbar-free horizontal swipe on mobile, stays pinned while scrolling) */}
+      <div className="sticky top-14 z-30 relative overflow-hidden rounded-md border border-[#E2E8F0] bg-white/95 shadow-xs backdrop-blur">
+        <div
+          role="tablist"
+          aria-label="Company Intelligence sections"
+          className="no-scrollbar flex items-center gap-1 overflow-x-auto px-3 pr-8"
+        >
+          <div className="mr-2 hidden sm:flex shrink-0 items-center gap-1.5 border-r border-[#E2E8F0] pr-3 py-2">
+            <CompanyLogo
+              ticker={company.primaryTicker}
+              name={company.officialName}
+              sectorCode={snapshot?.sectorCode}
+              size="xs"
+            />
+            <span className="font-mono text-[11px] font-bold text-[#172B4D]">
+              {company.primaryTicker}
+            </span>
+          </div>
+          {TABS.map((t) => {
+            const active = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                role="tab"
+                type="button"
+                aria-selected={active}
+                onClick={() => setActiveTab(t.id)}
+                className={`border-b-2 px-3 py-2.5 text-[12px] font-semibold whitespace-nowrap transition-colors ${
+                  active
+                    ? "border-[#172B4D] text-[#172B4D]"
+                    : "border-transparent text-[#64748B] hover:text-[#172B4D]"
+                }`}
+              >
+                {t.label}
+              </button>
+            );
+          })}
         </div>
-        {TABS.map((t) => {
-          const active = activeTab === t.id;
-          return (
-            <button
-              key={t.id}
-              role="tab"
-              type="button"
-              aria-selected={active}
-              onClick={() => setActiveTab(t.id)}
-              className={`border-b-2 px-3 py-2.5 text-[12px] font-semibold whitespace-nowrap transition-colors ${
-                active
-                  ? "border-[#172B4D] text-[#172B4D]"
-                  : "border-transparent text-[#64748B] hover:text-[#172B4D]"
-              }`}
-            >
-              {t.label}
-            </button>
-          );
-        })}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 right-0 bottom-0 w-7 bg-gradient-to-l from-white to-transparent sm:hidden"
+        />
       </div>
 
       {/* TAB 1: OVERVIEW */}

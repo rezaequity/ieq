@@ -332,16 +332,16 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
           )}
         </div>
 
-        {/* System Peer Cohort Presets */}
+        {/* System Peer Cohort Presets (Single-row touch scroll on mobile, wrapped on desktop) */}
         {dimension === "company" && directory.presets.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span className="font-semibold text-[#64748B]">System Peer Cohorts:</span>
+          <div className="mt-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 text-[11px] sm:flex-wrap sm:overflow-visible">
+            <span className="shrink-0 font-semibold text-[#64748B]">System Peer Cohorts:</span>
             {directory.presets.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 onClick={() => applyPreset(p.tickers)}
-                className="rounded-full border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-0.5 font-medium text-[#294765] hover:border-[#3973B9] hover:bg-white"
+                className="shrink-0 whitespace-nowrap rounded-full border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-0.5 font-medium text-[#294765] hover:border-[#3973B9] hover:bg-white"
               >
                 {p.name} ({p.tickers.length})
               </button>
@@ -369,13 +369,14 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
           ))}
 
           {selectedIds.length < 8 && (
-            <div className="relative min-w-[240px]">
+            <div className="relative min-w-[220px] flex-1 sm:flex-initial sm:min-w-[240px]">
               <input
-                type="text"
+                type="search"
+                aria-label={`Tambah ${dimension} untuk dibandingkan`}
                 value={pickerQuery}
                 onChange={(e) => setPickerQuery(e.target.value)}
                 placeholder={`Add ${dimension} (${selectedIds.length}/8)...`}
-                className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+                className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[12px] text-[#17202D] focus:border-[#3973B9]"
               />
               {pickerQuery.trim().length > 0 && availableOptions.length > 0 && (
                 <div className="absolute left-0 top-full z-20 mt-1 max-h-56 w-80 overflow-y-auto rounded-md border border-[#CBD5E1] bg-white shadow-lg">
@@ -488,20 +489,28 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
       )}
 
       {/* Comparison Matrix Table */}
-      <section className="overflow-x-auto rounded-md border border-[#E2E8F0] bg-white">
+      <section className="overflow-hidden rounded-md border border-[#E2E8F0] bg-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 text-[12px]">
-          <span className="font-semibold text-[#172B4D]">
-            Aligned Comparison Matrix ({comparison.entities.length} {comparison.dimension} entities)
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-[#172B4D]">
+              Aligned Comparison Matrix ({comparison.entities.length} {comparison.dimension} entities)
+            </span>
+            <span className="text-[10.5px] text-[#64748B]">
+              · <strong className="font-mono text-[#17202D]">0</strong> = Nol aktual ·{" "}
+              <strong className="font-mono text-[#64748B]">—</strong> = Belum tersedia ·{" "}
+              <strong className="font-mono text-[#64748B]">N/A</strong> = Tidak berlaku (archetype)
+            </span>
+          </div>
           <span className="text-[11px] text-[#64748B] tabular-nums">
-            {loading ? "Refreshing..." : `Suppressed cells: ${comparison.meta.suppressedCellCount} · Missing (—): ${comparison.meta.missingCellCount}`}
+            {loading ? "Refreshing..." : `Suppressed: ${comparison.meta.suppressedCellCount} · Missing (—): ${comparison.meta.missingCellCount}`}
           </span>
         </div>
 
+        <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-[12px]">
           <thead>
             <tr className="border-b border-[#E2E8F0] bg-white text-[11px]">
-              <th className="sticky left-0 z-10 min-w-[220px] bg-white px-3 py-3 font-semibold uppercase tracking-wide text-[#64748B]">
+              <th className="ieq-sticky-col min-w-[160px] sm:min-w-[220px] bg-white px-3 py-3 font-semibold uppercase tracking-wide text-[#64748B]">
                 Metric / Dimension
               </th>
               {comparison.entities.map((ent) => (
@@ -563,6 +572,7 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
             ))}
           </tbody>
         </table>
+        </div>
       </section>
     </div>
   );
@@ -590,8 +600,8 @@ function FragmentGroup({
         </td>
       </tr>
       {rows.map((row) => (
-        <tr key={row.rowKey} className="border-b border-[#E2E8F0] hover:bg-[#F8FAFC]">
-          <td className="sticky left-0 bg-white px-3 py-2 font-medium text-[#172B4D]">
+        <tr key={row.rowKey} className="group border-b border-[#E2E8F0] hover:bg-[#F8FAFC]">
+          <td className="ieq-sticky-col bg-white px-3 py-2 font-medium text-[#172B4D] group-hover:bg-[#F8FAFC]">
             {row.label}
             {row.isHigherBetter === 0 && (
               <span className="ml-1.5 text-[10px] font-normal text-[#64748B]">(↓ lower better)</span>

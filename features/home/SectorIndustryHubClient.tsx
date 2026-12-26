@@ -174,18 +174,19 @@ export function SectorIndustryHubClient({
             key={sec.code}
             type="button"
             onClick={() => setExpandedCode(sec.code)}
-            className="group flex items-center justify-between gap-2 rounded border border-[#E2E8F0] bg-white px-3 py-2 text-left transition-colors hover:border-[#3973B9] hover:bg-[#F8FAFC]"
+            aria-label={`Buka sub-industri untuk sektor ${sec.name} (${sec.issuerCount} emiten)`}
+            className="group flex items-center justify-between gap-1.5 rounded border border-[#E2E8F0] bg-white px-2.5 py-2 text-left transition-colors hover:border-[#3973B9] hover:bg-[#F8FAFC]"
           >
-            <div className="min-w-0 truncate text-[12px] font-semibold text-[#172B4D] group-hover:text-[#3973B9]">
+            <div className="min-w-0 text-[12px] font-semibold leading-snug text-[#172B4D] group-hover:text-[#3973B9]">
               {sec.name}{" "}
               <span className="font-mono text-[11px] font-medium text-[#64748B] tabular-nums">
                 ({sec.issuerCount})
               </span>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-medium text-[#64748B] group-hover:text-[#3973B9]">
-              <span>Industri</span>
-              <ChevronDown className="h-3 w-3" />
-            </span>
+            <ChevronDown
+              className="h-3.5 w-3.5 shrink-0 text-[#64748B] group-hover:text-[#3973B9]"
+              aria-hidden="true"
+            />
           </button>
         ))}
       </div>

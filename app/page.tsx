@@ -22,6 +22,7 @@ import {
   getHomepageMacroShowcaseData,
   listSystemPeerGroups,
 } from "@/services/driver-service";
+import { loadLatestFxQuotes } from "@/services/market-data-service";
 import { getHomepageMacroLayout } from "@/services/settings-service";
 import {
   getGicsExplorerTree,
@@ -55,6 +56,7 @@ export default async function HomePage() {
     savedMacroLayout,
     sessionUser,
     tree,
+    fxQuotes,
   ] = await Promise.all([
     getMarketOverview(),
     listSectorsWithStats(),
@@ -69,7 +71,20 @@ export default async function HomePage() {
     getHomepageMacroLayout(),
     getServerSessionUser(),
     getGicsExplorerTree(),
+    loadLatestFxQuotes().catch(() => new Map()),
   ]);
+
+  let latestFxDate: string | null = null;
+  for (const q of fxQuotes.values()) {
+    if (q.rateDate && (!latestFxDate || q.rateDate > latestFxDate)) {
+      latestFxDate = q.rateDate;
+    }
+  }
+  const latestDriverDate = macroShowcase.drivers.reduce<string | null>((acc, d) => {
+    const dt = d.latestDate;
+    if (!dt) return acc;
+    return !acc || dt > acc ? dt : acc;
+  }, null);
 
   const m = overview.metrics;
 
@@ -132,16 +147,37 @@ export default async function HomePage() {
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-[20px] font-semibold tracking-tight text-[#172B4D]">
-              Mulai Riset Saham IDX
+              Equity Research Workspace
             </h1>
             <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F5F7FA] px-3 py-1 text-[11px] font-medium text-[#475569] tabular-nums">
-              <span>{m.identifiedIssuers} Emiten IDX</span>
+              <strong className="font-semibold text-[#172B4D]">
+                {m.identifiedIssuers.toLocaleString("id-ID")} Emiten
+              </strong>
               <span className="text-[#CBD5E1]">·</span>
-              <span>{m.classifiedIssuers} Core GICS</span>
+              <span>7 Bursa (945 IDX)</span>
               <span className="text-[#CBD5E1]">·</span>
-              <span>{m.totalSectors} Sektor</span>
+              <span>{m.classifiedIssuers.toLocaleString("id-ID")} GICS</span>
+              <span className="text-[#CBD5E1]">·</span>
+              <Link
+                href="/companies?hasFinancials=true"
+                className="font-semibold text-[#166534] hover:underline"
+              >
+                {m.issuersWithFinancials} Ber-LK
+              </Link>
               <span className="text-[#CBD5E1]">·</span>
               <span>{macroShowcase.drivers.length} Drivers</span>
+              {latestFxDate && (
+                <>
+                  <span className="text-[#CBD5E1]">·</span>
+                  <span className="font-mono text-[10.5px] text-[#294765]">FX {latestFxDate}</span>
+                </>
+              )}
+              {latestDriverDate && (
+                <>
+                  <span className="text-[#CBD5E1]">·</span>
+                  <span className="font-mono text-[10.5px] text-[#294765]">Makro {latestDriverDate}</span>
+                </>
+              )}
             </div>
           </div>
 
@@ -246,11 +282,13 @@ export default async function HomePage() {
             listingBoard: c.listingBoard,
             marketCapIdrBn: c.marketCapIdrBn,
             specialCaseFlag: c.specialCaseFlag,
+            hasFinancials: c.hasFinancials,
           }))}
           cohorts={cohorts}
           totalUniverseCount={m.identifiedIssuers}
           mappedCoreCount={m.classifiedIssuers}
           mainBoardCount={mainBoardCount}
+          withFinancialsCount={m.issuersWithFinancials}
           pendingCount={m.pendingIssuers}
         />
 

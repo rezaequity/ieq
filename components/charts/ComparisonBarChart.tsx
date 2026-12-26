@@ -4,13 +4,13 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  LabelList,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import { computeResponsiveAxisDomain } from "@/lib/driver-analytics";
 
 interface ComparisonBarChartProps {
   title: string;
@@ -26,6 +26,25 @@ function formatTick(val: number, fmt: string): string {
   return val.toLocaleString("en-US", { maximumFractionDigits: 1 });
 }
 
+function computeBarYDomain(values: number[], valueFormat: string): [number, number] {
+  const minVal = Math.min(...values);
+  const maxVal = Math.max(...values);
+
+  // Bar charts MUST anchor at 0 when values are non-negative so bar heights represent true magnitude
+  if (minVal >= 0) {
+    if (valueFormat === "percent" && maxVal <= 1) {
+      const top = Math.min(1, Math.max(maxVal * 1.25, maxVal + 0.1));
+      return [0, Number(top.toFixed(2))];
+    }
+    const top = maxVal === 0 ? 1 : maxVal * 1.2;
+    return [0, Number(top.toPrecision(3))];
+  }
+
+  const absMax = Math.max(Math.abs(minVal), Math.abs(maxVal));
+  const pad = absMax * 0.18 || 1;
+  return [Number((minVal - pad).toPrecision(3)), Number((maxVal + pad).toPrecision(3))];
+}
+
 export function ComparisonBarChart({ title, valueFormat, data }: ComparisonBarChartProps) {
   const numericPoints = data.filter((d) => typeof d.value === "number" && Number.isFinite(d.value));
   if (numericPoints.length === 0) {
@@ -36,30 +55,36 @@ export function ComparisonBarChart({ title, valueFormat, data }: ComparisonBarCh
     );
   }
 
-  const hasNegative = numericPoints.some((d) => (d.value ?? 0) < 0);
-  const yDomain = computeResponsiveAxisDomain(
-    numericPoints.map((d) => d.value),
-    { paddingRatio: 0.14, clampZeroFloor: !hasNegative }
-  );
+  const rawValues = numericPoints.map((d) => d.value as number);
+  const hasNegative = rawValues.some((v) => v < 0);
+  const yDomain = computeBarYDomain(rawValues, valueFormat);
+
+  const chartData = data.map((d) => ({
+    entity: d.entity,
+    value: d.value ?? 0,
+    displayLabel: d.value !== null && Number.isFinite(d.value) ? formatTick(d.value, valueFormat) : "—",
+    hasValue: d.value !== null,
+  }));
 
   return (
     <div className="rounded-md border border-[#E2E8F0] bg-white p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-[13px] font-semibold text-[#172B4D]">{title}</h3>
-        <span className="text-[11px] text-[#64748B]">
-          {numericPoints.length} of {data.length} entities populated
+        <span className="text-[11px] text-[#64748B] tabular-nums">
+          {numericPoints.length} of {data.length} entities populated · Skala mulai dari 0
         </span>
       </div>
-      <div className="h-[220px] sm:h-[260px] min-w-0 w-full">
+      <div className="h-[220px] sm:h-[250px] min-w-0 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
-            data={data.map((d) => ({ entity: d.entity, value: d.value ?? 0, hasValue: d.value !== null }))}
-            margin={{ top: 8, right: 16, left: data.length > 5 ? 16 : 6, bottom: data.length > 5 ? 36 : 20 }}
+            data={chartData}
+            barCategoryGap="28%"
+            margin={{ top: 20, right: 16, left: 6, bottom: data.length > 5 ? 36 : 16 }}
           >
             <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
             <XAxis
               dataKey="entity"
-              tick={{ fill: "#172B4D", fontSize: 11 }}
+              tick={{ fill: "#172B4D", fontSize: 11, fontWeight: 600 }}
               axisLine={{ stroke: "#CBD5E1" }}
               tickLine={false}
               interval={0}
@@ -84,7 +109,14 @@ export function ComparisonBarChart({ title, valueFormat, data }: ComparisonBarCh
                 fontSize: "12px",
               }}
             />
-            <Bar dataKey="value" fill="#294765" radius={[3, 3, 0, 0]} maxBarSize={48} />
+            <Bar dataKey="value" fill="#294765" radius={[4, 4, 0, 0]} maxBarSize={56}>
+              <LabelList
+                dataKey="displayLabel"
+                position="top"
+                offset={6}
+                style={{ fill: "#172B4D", fontSize: 11, fontWeight: 600 }}
+              />
+            </Bar>
           </BarChart>
         </ResponsiveContainer>
       </div>

@@ -28,6 +28,10 @@ import {
 } from "lucide-react";
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { GicsTreePicker } from "@/components/ui/GicsTreePicker";
+import {
+  ActiveFilterChipBar,
+  type ActiveFilterChip,
+} from "@/components/ui/InstitutionalPrimitives";
 import type { RoleCode } from "@/lib/rbac";
 import { formatByteSize } from "@/lib/logo-optimizer";
 import type {
@@ -598,7 +602,7 @@ export function GicsDatabaseManagerClient({
               {scheduleLabel(summary.syncConfig.schedule, summary.syncConfig.enabled)}
             </span>
           </div>
-          <div className="mt-1 truncate text-[11px] text-[#64748B]" title={summary.syncConfig.nextRunAt ?? ""}>
+          <div className="mt-1 text-[11px] leading-snug text-[#64748B]" title={summary.syncConfig.nextRunAt ?? ""}>
             {summary.syncConfig.nextRunAt
               ? `Berikutnya: ${formatTimestamp(summary.syncConfig.nextRunAt)}`
               : "Pembaruan manual / on-demand"}
@@ -793,13 +797,14 @@ export function GicsDatabaseManagerClient({
         {/* Search & Filter Toolbar */}
         <div className="grid grid-cols-1 gap-2.5 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 md:grid-cols-12">
           <div className="relative md:col-span-3">
-            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#64748B]" />
+            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#64748B]" aria-hidden="true" />
             <input
               type="search"
+              aria-label="Cari nama perusahaan atau ticker di database GICS"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Cari nama perusahaan atau ticker..."
-              className="w-full rounded border border-[#CBD5E1] bg-white py-1.5 pl-8 pr-2.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+              className="w-full rounded border border-[#CBD5E1] bg-white py-1.5 pl-8 pr-2.5 text-[12px] text-[#17202D] focus:border-[#3973B9]"
             />
           </div>
 
@@ -932,12 +937,43 @@ export function GicsDatabaseManagerClient({
           </div>
         </div>
 
+        {/* Active Filter Summary Chips Bar */}
+        <ActiveFilterChipBar
+          chips={[
+            ...(debouncedQ
+              ? [{ key: "q", label: "Pencarian", value: debouncedQ, onRemove: () => { setSearchInput(""); setDebouncedQ(""); setPage(1); } }]
+              : []),
+            ...(sectorFilter !== "ALL"
+              ? [{ key: "sec", label: "Sektor", value: sectorFilter === "PENDING" ? "Pending GICS" : (taxonomy.sectors.find((s) => s.code === sectorFilter)?.name ?? sectorFilter), onRemove: () => { setSectorFilter("ALL"); setIndustryFilter("ALL"); setPage(1); } }]
+              : []),
+            ...(industryFilter !== "ALL"
+              ? [{ key: "ind", label: "Industri", value: industryFilter, onRemove: () => { setIndustryFilter("ALL"); setPage(1); } }]
+              : []),
+            ...(countryFilter !== "ALL"
+              ? [{ key: "ctry", label: "Negara", value: countryFilter, onRemove: () => { setCountryFilter("ALL"); setPage(1); } }]
+              : []),
+            ...(exchangeFilter !== "ALL"
+              ? [{ key: "ex", label: "Bursa", value: exchangeFilter, onRemove: () => { setExchangeFilter("ALL"); setPage(1); } }]
+              : []),
+            ...(statusFilter !== "all"
+              ? [{ key: "st", label: "Aktif", value: statusFilter, onRemove: () => { setStatusFilter("all"); setPage(1); } }]
+              : []),
+            ...(classificationStatusFilter !== "all"
+              ? [{ key: "cls", label: "Klasifikasi", value: classificationStatusFilter.toUpperCase(), onRemove: () => { setClassificationStatusFilter("all"); setPage(1); } }]
+              : []),
+            ...(logoFilter !== "all"
+              ? [{ key: "lg", label: "Logo", value: logoFilter === "missing" ? "Tanpa Logo" : "Berlogo", onRemove: () => { setLogoFilter("all"); setPage(1); } }]
+              : []),
+          ] satisfies ActiveFilterChip[]}
+          onResetAll={resetAllFilters}
+        />
+
         {/* Company Table */}
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-[12px]">
             <thead>
               <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
-                <th className="w-8 px-3 py-2.5">
+                <th className="sticky left-0 z-10 w-9 min-w-[36px] max-w-[36px] bg-[#F8FAFC] px-2.5 py-2.5">
                   <input
                     type="checkbox"
                     aria-label="Pilih semua emiten di halaman ini"
@@ -947,7 +983,7 @@ export function GicsDatabaseManagerClient({
                   />
                 </th>
                 <th className="px-3 py-2.5">Logo</th>
-                <th className="px-3 py-2.5">
+                <th className="sticky left-9 z-10 bg-[#F8FAFC] px-3 py-2.5 shadow-[inset_-1px_0_0_#E2E8F0]">
                   <button
                     type="button"
                     onClick={() => handleSort("ticker")}
@@ -1019,8 +1055,8 @@ export function GicsDatabaseManagerClient({
                 </tr>
               ) : (
                 companies.map((comp) => (
-                  <tr key={comp.companyId} className="align-middle hover:bg-[#F5F7FA]">
-                    <td className="px-3 py-2">
+                  <tr key={comp.companyId} className="group align-middle hover:bg-[#F5F7FA]">
+                    <td className="sticky left-0 z-10 w-9 min-w-[36px] max-w-[36px] bg-white px-2.5 py-2 group-hover:bg-[#F5F7FA]">
                       <input
                         type="checkbox"
                         aria-label={`Pilih ${comp.primaryTicker}`}
@@ -1056,7 +1092,7 @@ export function GicsDatabaseManagerClient({
                     </td>
 
                     {/* Ticker & Exchange */}
-                    <td className="px-3 py-2 whitespace-nowrap">
+                    <td className="sticky left-9 z-10 bg-white px-3 py-2 whitespace-nowrap shadow-[inset_-1px_0_0_#E2E8F0] group-hover:bg-[#F5F7FA]">
                       <Link
                         href={`/companies/${comp.primaryTicker}`}
                         className="font-mono text-[12px] font-bold text-[#172B4D] hover:text-[#3973B9] hover:underline"
@@ -1311,10 +1347,14 @@ export function GicsDatabaseManagerClient({
             )}
 
             <div>
-              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#475569]">
+              <label
+                htmlFor="gics-sync-source-name"
+                className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#475569]"
+              >
                 Nama Sumber Data Resmi / Terkonfigurasi
               </label>
               <input
+                id="gics-sync-source-name"
                 type="text"
                 disabled={!isAdmin}
                 value={syncSourceName}
@@ -1324,10 +1364,14 @@ export function GicsDatabaseManagerClient({
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#475569]">
+              <label
+                htmlFor="gics-sync-source-url"
+                className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-[#475569]"
+              >
                 URL Feed HTTPS Berlisensi (Opsional — JSON / CSV)
               </label>
               <input
+                id="gics-sync-source-url"
                 type="url"
                 disabled={!isAdmin}
                 value={syncSourceUrl}
