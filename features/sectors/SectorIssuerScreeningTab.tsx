@@ -119,9 +119,9 @@ export function SectorIssuerScreeningTab({
       return <ArrowUpDown className="h-3 w-3 text-[#94A3B8]" aria-hidden="true" />;
     }
     return filters.sortDir === "asc" ? (
-      <ArrowUp className="h-3 w-3 text-[#3973B9]" aria-hidden="true" />
+      <ArrowUp className="h-3 w-3 text-[#2563EB]" aria-hidden="true" />
     ) : (
-      <ArrowDown className="h-3 w-3 text-[#3973B9]" aria-hidden="true" />
+      <ArrowDown className="h-3 w-3 text-[#2563EB]" aria-hidden="true" />
     );
   };
 
@@ -130,7 +130,7 @@ export function SectorIssuerScreeningTab({
       {/* Filter Toolbar */}
       <section
         aria-label="Filter screening emiten"
-        className="rounded-lg border border-[#E2E8F0] bg-white p-3.5"
+        className="rounded-lg border border-[#E6ECF5] bg-white p-3.5"
       >
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-6">
           {/* Pencarian */}
@@ -146,7 +146,7 @@ export function SectorIssuerScreeningTab({
               value={filters.q}
               onChange={(e) => updateFilter({ q: e.target.value })}
               placeholder="Cari ticker atau nama perusahaan..."
-              className="w-full rounded-md border border-[#CBD5E1] bg-white py-1.5 pr-3 pl-8 text-[12px] text-[#17202D] placeholder:text-[#94A3B8] focus:border-[#3973B9] focus:outline-none focus:ring-2 focus:ring-[#3973B9]/30"
+              className="w-full rounded-md border border-[#CBD5E1] bg-white py-1.5 pr-3 pl-8 text-[12px] text-[#0B1221] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
             />
           </div>
 
@@ -158,7 +158,7 @@ export function SectorIssuerScreeningTab({
             onChange={(e) =>
               updateFilter({ industryCode: e.target.value, subIndustryCode: "" })
             }
-            className="rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none focus:ring-2 focus:ring-[#3973B9]/30"
+            className="rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
           >
             <option value="">Semua Industri ({industries.length})</option>
             {industries.map((ind) => (
@@ -174,7 +174,7 @@ export function SectorIssuerScreeningTab({
             data-testid="issuer-filter-subindustry"
             value={filters.subIndustryCode}
             onChange={(e) => updateFilter({ subIndustryCode: e.target.value })}
-            className="rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none focus:ring-2 focus:ring-[#3973B9]/30"
+            className="rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
           >
             <option value="">Semua Sub-Industri ({availableSubIndustries.length})</option>
             {availableSubIndustries.map((sub) => (
@@ -189,7 +189,7 @@ export function SectorIssuerScreeningTab({
             aria-label="Filter Confidence"
             value={filters.confidence}
             onChange={(e) => updateFilter({ confidence: e.target.value })}
-            className="rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none focus:ring-2 focus:ring-[#3973B9]/30"
+            className="rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
           >
             <option value="">Semua Confidence</option>
             <option value="high">High</option>
@@ -207,7 +207,7 @@ export function SectorIssuerScreeningTab({
                 hasFinancials: e.target.value as IssuerFilterState["hasFinancials"],
               })
             }
-            className="rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none focus:ring-2 focus:ring-[#3973B9]/30"
+            className="rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
           >
             <option value="all">Semua LK</option>
             <option value="yes">Sudah Ada LK</option>
@@ -220,7 +220,7 @@ export function SectorIssuerScreeningTab({
           <div className="flex flex-wrap items-center gap-2">
             <span data-testid="issuer-result-count" className="text-[#475569] tabular-nums">
               Menampilkan{" "}
-              <strong className="font-semibold text-[#172B4D]">
+              <strong className="font-semibold text-[#0B1221]">
                 {filteredIssuers.length}
               </strong>{" "}
               dari {issuers.length} emiten unik di {sectorName}
@@ -232,7 +232,7 @@ export function SectorIssuerScreeningTab({
               aria-label="Filter Status Klasifikasi"
               value={filters.status}
               onChange={(e) => updateFilter({ status: e.target.value })}
-              className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[11px] text-[#475569]"
+              className="rounded border border-[#E6ECF5] bg-[#F8FAFD] px-2 py-0.5 text-[11px] text-[#475569]"
             >
               <option value="">Status: Semua</option>
               <option value="verified">Verified</option>
@@ -249,7 +249,7 @@ export function SectorIssuerScreeningTab({
                 setPage(1);
                 onChangeFilters(DEFAULT_ISSUER_FILTERS);
               }}
-              className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#475569] hover:bg-[#F5F7FA] hover:text-[#172B4D]"
+              className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#475569] hover:bg-[#F6F8FC] hover:text-[#0B1221]"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               <span>Reset Filter</span>
@@ -264,24 +264,24 @@ export function SectorIssuerScreeningTab({
           data-testid="issuer-compare-bar"
           role="region"
           aria-label="Emiten terpilih untuk dibandingkan"
-          className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-[#3973B9]/40 bg-[#EEF4FB] px-4 py-2.5 text-[12px]"
+          className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-[#2563EB]/40 bg-[#EEF4FB] px-4 py-2.5 text-[12px]"
         >
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-semibold text-[#172B4D]">
+              <span className="font-semibold text-[#0B1221]">
                 Emiten Terpilih ({selectedTickers.length}/4):
               </span>
               {selectedTickers.map((t) => (
                 <span
                   key={t}
-                  className="inline-flex items-center gap-1 rounded-full border border-[#BFDBFE] bg-white px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#172B4D]"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#BFDBFE] bg-white px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#0B1221]"
                 >
                   {t}
                   <button
                     type="button"
                     onClick={() => handleToggleTicker(t)}
                     aria-label={`Hapus ${t} dari pilihan perbandingan`}
-                    className="text-[#64748B] hover:text-[#172B4D]"
+                    className="text-[#64748B] hover:text-[#0B1221]"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -300,7 +300,7 @@ export function SectorIssuerScreeningTab({
               <Link
                 data-testid="compare-selected-issuers-link"
                 href={buildCompareIssuersUrl(selectedTickers, sectorCode)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#172B4D] px-3 py-1.5 text-[11.5px] font-medium text-white hover:bg-[#294765] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#0B1221] px-3 py-1.5 text-[11.5px] font-medium text-white hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
               >
                 <Scale className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Bandingkan Terpilih ({selectedTickers.length})</span>
@@ -317,7 +317,7 @@ export function SectorIssuerScreeningTab({
                 onChangeSelectedTickers([]);
                 setLimitNotice(false);
               }}
-              className="rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[11.5px] font-medium text-[#475569] hover:bg-[#F5F7FA]"
+              className="rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[11.5px] font-medium text-[#475569] hover:bg-[#F6F8FC]"
             >
               Hapus Pilihan
             </button>
@@ -338,9 +338,9 @@ export function SectorIssuerScreeningTab({
       {filteredIssuers.length === 0 ? (
         <div
           data-testid="issuer-empty-state"
-          className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center"
+          className="rounded-lg border border-[#E6ECF5] bg-white p-8 text-center"
         >
-          <p className="text-[13px] font-semibold text-[#172B4D]">
+          <p className="text-[13px] font-semibold text-[#0B1221]">
             Tidak ada emiten yang cocok dengan filter aktif.
           </p>
           <p className="mt-1 text-[11.5px] text-[#64748B]">
@@ -353,24 +353,24 @@ export function SectorIssuerScreeningTab({
                 setPage(1);
                 onChangeFilters(DEFAULT_ISSUER_FILTERS);
               }}
-              className="mt-3 rounded-md bg-[#172B4D] px-3 py-1.5 text-[11.5px] font-medium text-white hover:bg-[#294765]"
+              className="mt-3 rounded-md bg-[#0B1221] px-3 py-1.5 text-[11.5px] font-medium text-white hover:bg-[#1E293B]"
             >
               Tampilkan Semua Emiten Sektor
             </button>
           )}
         </div>
       ) : (
-        <section className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-white">
+        <section className="overflow-hidden rounded-lg border border-[#E6ECF5] bg-white">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[740px] border-collapse text-left text-[12px]">
               <thead>
-                <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+                <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
                   <th className="w-10 px-3 py-2.5 text-center">Pilih</th>
                   <th className="px-3 py-2.5">
                     <button
                       type="button"
                       onClick={() => handleSort("ticker")}
-                      className="inline-flex items-center gap-1 hover:text-[#172B4D]"
+                      className="inline-flex items-center gap-1 hover:text-[#0B1221]"
                     >
                       <span>Emiten</span>
                       <SortIcon col="ticker" />
@@ -380,7 +380,7 @@ export function SectorIssuerScreeningTab({
                     <button
                       type="button"
                       onClick={() => handleSort("subIndustry")}
-                      className="inline-flex items-center gap-1 hover:text-[#172B4D]"
+                      className="inline-flex items-center gap-1 hover:text-[#0B1221]"
                     >
                       <span>Sub-Industri</span>
                       <SortIcon col="subIndustry" />
@@ -391,7 +391,7 @@ export function SectorIssuerScreeningTab({
                     <button
                       type="button"
                       onClick={() => handleSort("status")}
-                      className="inline-flex items-center gap-1 hover:text-[#172B4D]"
+                      className="inline-flex items-center gap-1 hover:text-[#0B1221]"
                     >
                       <span>Status</span>
                       <SortIcon col="status" />
@@ -401,7 +401,7 @@ export function SectorIssuerScreeningTab({
                     <button
                       type="button"
                       onClick={() => handleSort("confidence")}
-                      className="inline-flex items-center gap-1 hover:text-[#172B4D]"
+                      className="inline-flex items-center gap-1 hover:text-[#0B1221]"
                     >
                       <span>Confidence</span>
                       <SortIcon col="confidence" />
@@ -411,14 +411,14 @@ export function SectorIssuerScreeningTab({
                   <th className="px-3 py-2.5 text-right">Profil</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-[#E6ECF5]">
                 {paginatedIssuers.map((c) => {
                   const isChecked = selectedTickers.includes(c.primaryTicker);
                   return (
                     <tr
                       key={c.companyId}
                       className={`transition-colors ${
-                        isChecked ? "bg-[#EEF4FB]/70" : "hover:bg-[#F5F7FA]"
+                        isChecked ? "bg-[#EEF4FB]/70" : "hover:bg-[#F6F8FC]"
                       }`}
                     >
                       <td className="px-3 py-2.5 text-center">
@@ -428,10 +428,10 @@ export function SectorIssuerScreeningTab({
                           onClick={() => handleToggleTicker(c.primaryTicker)}
                           aria-pressed={isChecked}
                           aria-label={`Pilih ${c.primaryTicker} untuk perbandingan`}
-                          className="inline-flex items-center justify-center rounded p-1 text-[#475569] hover:text-[#172B4D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
+                          className="inline-flex items-center justify-center rounded p-1 text-[#475569] hover:text-[#0B1221] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
                         >
                           {isChecked ? (
-                            <CheckSquare className="h-4 w-4 text-[#3973B9]" />
+                            <CheckSquare className="h-4 w-4 text-[#2563EB]" />
                           ) : (
                             <Square className="h-4 w-4 text-[#94A3B8]" />
                           )}
@@ -450,7 +450,7 @@ export function SectorIssuerScreeningTab({
                             size="sm"
                           />
                           <div className="min-w-0">
-                            <div className="font-mono text-[12px] font-bold text-[#172B4D] group-hover:text-[#3973B9] group-hover:underline">
+                            <div className="font-mono text-[12px] font-bold text-[#0B1221] group-hover:text-[#2563EB] group-hover:underline">
                               {c.primaryTicker}
                             </div>
                             <div className="max-w-[220px] truncate text-[11px] text-[#64748B]">
@@ -463,7 +463,7 @@ export function SectorIssuerScreeningTab({
                         {c.subIndustryCode ? (
                           <Link
                             href={`/industries/${c.subIndustryCode}`}
-                            className="text-[11.5px] font-medium text-[#294765] hover:text-[#3973B9] hover:underline"
+                            className="text-[11.5px] font-medium text-[#1E293B] hover:text-[#2563EB] hover:underline"
                           >
                             {c.subIndustryName}
                             <span className="ml-1 font-mono text-[10px] text-[#64748B]">
@@ -489,7 +489,7 @@ export function SectorIssuerScreeningTab({
                             {c.latestPeriodLabel ?? "Tersedia"}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[10.5px] text-[#64748B]">
+                          <span className="inline-flex items-center rounded-full border border-[#E6ECF5] bg-[#F8FAFD] px-2 py-0.5 text-[10.5px] text-[#64748B]">
                             Belum Ada
                           </span>
                         )}
@@ -497,7 +497,7 @@ export function SectorIssuerScreeningTab({
                       <td className="px-3 py-2.5 text-right">
                         <Link
                           href={`/companies/${c.primaryTicker}`}
-                          className="font-medium text-[#3973B9] hover:underline"
+                          className="font-medium text-[#2563EB] hover:underline"
                         >
                           Buka →
                         </Link>
@@ -511,7 +511,7 @@ export function SectorIssuerScreeningTab({
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 text-[11.5px] text-[#475569]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6ECF5] bg-[#F8FAFD] px-4 py-2.5 text-[11.5px] text-[#475569]">
               <span className="tabular-nums">
                 Halaman <strong>{safePage}</strong> dari <strong>{totalPages}</strong> (
                 {filteredIssuers.length} emiten)
@@ -521,7 +521,7 @@ export function SectorIssuerScreeningTab({
                   type="button"
                   disabled={safePage <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 font-medium text-[#172B4D] hover:bg-[#EEF4FB] disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 font-medium text-[#0B1221] hover:bg-[#EEF4FB] disabled:opacity-40"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Sebelumnya</span>
@@ -530,7 +530,7 @@ export function SectorIssuerScreeningTab({
                   type="button"
                   disabled={safePage >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 font-medium text-[#172B4D] hover:bg-[#EEF4FB] disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 font-medium text-[#0B1221] hover:bg-[#EEF4FB] disabled:opacity-40"
                 >
                   <span>Berikutnya</span>
                   <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />

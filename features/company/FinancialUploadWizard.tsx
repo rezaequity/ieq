@@ -381,13 +381,13 @@ export function FinancialUploadWizard({
     >
       <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-[#CBD5E1] bg-white shadow-xl">
         {/* Header */}
-        <div className="flex items-center justify-between bg-[#172B4D] px-4 py-3 text-white">
+        <div className="flex items-center justify-between bg-[#0B1221] px-4 py-3 text-white">
           <div>
             <div className="flex flex-wrap items-center gap-2 text-[14px] font-semibold">
               <span>Unggah Laporan Keuangan (8-Step Wizard)</span>
               {ticker && <span className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-[11px]">IDX:{ticker}</span>}
               {multiPeriodDetected && (
-                <span className="inline-flex items-center gap-1 rounded bg-[#23856D] px-2 py-0.5 text-[10.5px] font-semibold text-white">
+                <span className="inline-flex items-center gap-1 rounded bg-[#059669] px-2 py-0.5 text-[10.5px] font-semibold text-white">
                   <Layers className="h-3 w-3" /> Multi-Periode Terdeteksi ({periodGroups.length} periode)
                 </span>
               )}
@@ -407,7 +407,7 @@ export function FinancialUploadWizard({
         </div>
 
         {/* 8-Step Indicator */}
-        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-[11px]">
+        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-[#E6ECF5] bg-[#F8FAFD] px-4 py-2 text-[11px]">
           {STEPS.map((label, i) => {
             const n = i + 1;
             const active = step === n;
@@ -417,10 +417,10 @@ export function FinancialUploadWizard({
                 key={label}
                 className={`rounded border px-2 py-0.5 whitespace-nowrap font-semibold ${
                   active
-                    ? "border-[#172B4D] bg-[#172B4D] text-white"
+                    ? "border-[#0B1221] bg-[#0B1221] text-white"
                     : done
                       ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]"
-                      : "border-[#E2E8F0] bg-white text-[#64748B]"
+                      : "border-[#E6ECF5] bg-white text-[#64748B]"
                 }`}
               >
                 {label}
@@ -432,7 +432,7 @@ export function FinancialUploadWizard({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4 text-[12px]">
           {errorMsg && (
-            <div className="rounded border border-[#C65353]/40 bg-[#FEF2F2] px-3 py-2 text-[#991B1B]">
+            <div className="rounded border border-[#E11D48]/40 bg-[#FEF2F2] px-3 py-2 text-[#991B1B]">
               {errorMsg}
             </div>
           )}
@@ -448,9 +448,9 @@ export function FinancialUploadWizard({
                   </label>
                   <a
                     href={`/api/v1/database/financials/template?archetype=${encodeURIComponent(archetype)}&mode=${inputMode}`}
-                    className="inline-flex items-center gap-1.5 rounded border border-[#3973B9]/40 bg-[#EFF6FF] px-2.5 py-1 text-[11px] font-semibold text-[#172B4D] hover:bg-[#DBEAFE]"
+                    className="inline-flex items-center gap-1.5 rounded border border-[#2563EB]/40 bg-[#EFF6FF] px-2.5 py-1 text-[11px] font-semibold text-[#0B1221] hover:bg-[#DBEAFE]"
                   >
-                    <Download className="h-3.5 w-3.5 text-[#3973B9]" />
+                    <Download className="h-3.5 w-3.5 text-[#2563EB]" />
                     Unduh Template{" "}
                     {inputMode === "single"
                       ? "1 Kuartal"
@@ -486,16 +486,16 @@ export function FinancialUploadWizard({
                         key={opt.id}
                         type="button"
                         onClick={() => setInputMode(opt.id)}
-                        className={`rounded-md border p-3 text-left transition-all ${
+                        className={`rounded-md border p-3 text-left transition-colors ${
                           active
-                            ? "border-[#172B4D] bg-[#172B4D] text-white shadow-xs"
-                            : "border-[#CBD5E1] bg-white text-[#172B4D] hover:border-[#3973B9] hover:bg-[#F8FAFC]"
+                            ? "border-[#0B1221] bg-[#0B1221] text-white shadow-xs"
+                            : "border-[#CBD5E1] bg-white text-[#0B1221] hover:border-[#2563EB] hover:bg-[#F8FAFD]"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[12px] font-semibold">{opt.title}</span>
                           {active && (
-                            <span className="rounded bg-[#23856D] px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-white">
+                            <span className="rounded bg-[#059669] px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-white">
                               Aktif
                             </span>
                           )}
@@ -510,9 +510,9 @@ export function FinancialUploadWizard({
               </div>
 
               {/* Adaptive Settings Card (Responsive Grid — Zero Horizontal Overflow!) */}
-              <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 space-y-3">
+              <div className="rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-3.5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11.5px] font-semibold text-[#172B4D]">
+                  <span className="text-[11.5px] font-semibold text-[#0B1221]">
                     {inputMode === "single"
                       ? "Pengaturan Emiten, Periode & Satuan (1 Periode)"
                       : inputMode === "multi_wide"
@@ -575,7 +575,7 @@ export function FinancialUploadWizard({
 
                 {/* Row 2: Period fields ONLY shown in 'single' mode (clean 1->2->4 responsive grid) */}
                 {inputMode === "single" && (
-                  <div className="grid grid-cols-1 gap-2.5 border-t border-[#E2E8F0] pt-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="grid grid-cols-1 gap-2.5 border-t border-[#E6ECF5] pt-3 sm:grid-cols-2 lg:grid-cols-4">
                     <div>
                       <label className="block text-[10.5px] font-semibold uppercase text-[#64748B]">Frekuensi</label>
                       <select
@@ -657,11 +657,11 @@ export function FinancialUploadWizard({
                   e.preventDefault();
                   addFiles(e.dataTransfer.files);
                 }}
-                className="rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 text-center"
+                className="rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFD] p-4 text-center"
               >
                 <label className="inline-flex cursor-pointer flex-col items-center gap-1.5">
-                  <FileSpreadsheet className="h-7 w-7 text-[#3973B9]" />
-                  <span className="font-semibold text-[#172B4D]">
+                  <FileSpreadsheet className="h-7 w-7 text-[#2563EB]" />
+                  <span className="font-semibold text-[#0B1221]">
                     {inputMode === "single"
                       ? "Pilih / Drag & Drop File Excel (.xlsx) atau CSV (.csv)"
                       : "Pilih / Drag & Drop 1 atau Beberapa File Excel (.xlsx) / CSV (.csv)"}
@@ -694,7 +694,7 @@ export function FinancialUploadWizard({
                           type="button"
                           onClick={() => setFiles((prev) => prev.filter((_, i) => i !== idx))}
                           aria-label={`Hapus ${f.name}`}
-                          className="text-[#1E40AF] hover:text-[#C65353]"
+                          className="text-[#1E40AF] hover:text-[#E11D48]"
                         >
                           <Trash2 className="h-3 w-3" />
                         </button>
@@ -743,21 +743,21 @@ export function FinancialUploadWizard({
               {/* Multi-Period Detection Banner */}
               <div className="rounded-md border border-[#BFDBFE] bg-[#EFF6FF] p-3 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 font-semibold text-[#172B4D]">
-                    <Layers className="h-4 w-4 text-[#3973B9]" />
+                  <div className="flex items-center gap-2 font-semibold text-[#0B1221]">
+                    <Layers className="h-4 w-4 text-[#2563EB]" />
                     <span>
                       {multiPeriodDetected ? "Multi-Periode Terdeteksi" : "1 Periode Terdeteksi"} · Format{" "}
                       <span className="uppercase font-mono">{detectedFormat}</span>
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-1.5 text-[10.5px]">
-                    <span className="rounded bg-white px-2 py-0.5 font-semibold text-[#172B4D] border border-[#BFDBFE]">
+                    <span className="rounded bg-white px-2 py-0.5 font-semibold text-[#0B1221] border border-[#BFDBFE]">
                       Emiten: {detectedTickers.join(", ")}
                     </span>
-                    <span className="rounded bg-white px-2 py-0.5 font-semibold text-[#172B4D] border border-[#BFDBFE]">
+                    <span className="rounded bg-white px-2 py-0.5 font-semibold text-[#0B1221] border border-[#BFDBFE]">
                       Tahun: {detectedYears.join(", ")}
                     </span>
-                    <span className="rounded bg-white px-2 py-0.5 font-semibold text-[#172B4D] border border-[#BFDBFE]">
+                    <span className="rounded bg-white px-2 py-0.5 font-semibold text-[#0B1221] border border-[#BFDBFE]">
                       Laporan: {detectedStatements.join(" / ")}
                     </span>
                   </div>
@@ -772,7 +772,7 @@ export function FinancialUploadWizard({
                       <div
                         key={grp.periodKey}
                         className={`flex items-center gap-2 rounded border px-2.5 py-1.5 text-[11px] ${
-                          checked ? "border-[#3973B9] bg-white" : "border-[#E2E8F0] bg-[#F8FAFC] opacity-60"
+                          checked ? "border-[#2563EB] bg-white" : "border-[#E6ECF5] bg-[#F8FAFD] opacity-60"
                         }`}
                       >
                         <input
@@ -782,8 +782,8 @@ export function FinancialUploadWizard({
                             setSelectedPeriods((prev) => ({ ...prev, [grp.periodKey]: e.target.checked }))
                           }
                         />
-                        <span className="font-mono font-bold text-[#172B4D]">{grp.ticker}</span>
-                        <span className="font-semibold text-[#294765]">{grp.periodLabel}</span>
+                        <span className="font-mono font-bold text-[#0B1221]">{grp.ticker}</span>
+                        <span className="font-semibold text-[#1E293B]">{grp.periodLabel}</span>
                         <span className="text-[#64748B]">({grp.rows.length} baris)</span>
                         <select
                           value={basisOverrides[grp.periodKey] ?? grp.periodBasis}
@@ -794,7 +794,7 @@ export function FinancialUploadWizard({
                             }))
                           }
                           aria-label={`Basis periode ${grp.periodLabel}`}
-                          className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-1.5 py-0.5 text-[10px]"
+                          className="rounded border border-[#CBD5E1] bg-[#F8FAFD] px-1.5 py-0.5 text-[10px]"
                         >
                           <option value="standalone">Standalone</option>
                           <option value="ytd">YTD</option>
@@ -815,11 +815,11 @@ export function FinancialUploadWizard({
               {/* Deduplicated Account Mapping Table */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <strong className="text-[13px] text-[#172B4D]">
+                  <strong className="text-[13px] text-[#0B1221]">
                     Pemetaan Akun Unik ({mappedUniqueCount}/{uniqueAccounts.length} terpetakan — berlaku untuk semua periode)
                   </strong>
                 </div>
-                <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#172B4D]">
+                <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#0B1221]">
                   <input
                     type="checkbox"
                     checked={saveMappings}
@@ -829,9 +829,9 @@ export function FinancialUploadWizard({
                 </label>
               </div>
 
-              <div className="max-h-[300px] overflow-auto rounded border border-[#E2E8F0]">
+              <div className="max-h-[300px] overflow-auto rounded border border-[#E6ECF5]">
                 <table className="w-full text-left text-[11px]">
-                  <thead className="sticky top-0 bg-[#F8FAFC] text-[#475569]">
+                  <thead className="sticky top-0 bg-[#F8FAFD] text-[#475569]">
                     <tr>
                       <th className="px-2.5 py-2">Lap.</th>
                       <th className="px-2.5 py-2">Akun Sumber</th>
@@ -840,13 +840,13 @@ export function FinancialUploadWizard({
                       <th className="px-2.5 py-2">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
+                  <tbody className="divide-y divide-[#E6ECF5]">
                     {uniqueAccounts.map((acct) => {
                       const chosen = accountMappings[acct.key] ?? "";
                       return (
                         <tr key={acct.key} className={!chosen ? "bg-[#FFFBF0]" : ""}>
-                          <td className="px-2.5 py-1.5 font-mono font-semibold text-[#294765]">{acct.statementType}</td>
-                          <td className="px-2.5 py-1.5 font-medium text-[#172B4D]">{acct.sourceLabel}</td>
+                          <td className="px-2.5 py-1.5 font-mono font-semibold text-[#1E293B]">{acct.statementType}</td>
+                          <td className="px-2.5 py-1.5 font-medium text-[#0B1221]">{acct.sourceLabel}</td>
                           <td className="px-2.5 py-1.5 text-right font-mono text-[#64748B]">{acct.occurrences}×</td>
                           <td className="px-2.5 py-1.5">
                             <select
@@ -890,15 +890,15 @@ export function FinancialUploadWizard({
           {step >= 5 && step <= 7 && (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-                <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
+                <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-2.5">
                   <div className="text-[10px] font-semibold uppercase text-[#64748B]">Periode Dipilih</div>
-                  <div className="mt-1 font-mono text-[17px] font-bold text-[#172B4D]">
+                  <div className="mt-1 font-mono text-[17px] font-bold text-[#0B1221]">
                     {activeGroups.length} / {periodGroups.length}
                   </div>
                 </div>
-                <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
+                <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-2.5">
                   <div className="text-[10px] font-semibold uppercase text-[#64748B]">Emiten / Tahun</div>
-                  <div className="mt-1 font-mono text-[14px] font-bold text-[#172B4D]">
+                  <div className="mt-1 font-mono text-[14px] font-bold text-[#0B1221]">
                     {detectedTickers.length} emiten · {detectedYears.length} thn
                   </div>
                 </div>
@@ -923,9 +923,9 @@ export function FinancialUploadWizard({
               </div>
 
               {/* Grouped Preview Table by Ticker & Period */}
-              <div className="overflow-x-auto rounded border border-[#E2E8F0]">
+              <div className="overflow-x-auto rounded border border-[#E6ECF5]">
                 <table className="w-full text-left text-[11.5px]">
-                  <thead className="bg-[#F8FAFC] text-[#64748B]">
+                  <thead className="bg-[#F8FAFD] text-[#64748B]">
                     <tr>
                       <th className="px-3 py-2">Emiten</th>
                       <th className="px-3 py-2">Periode</th>
@@ -935,13 +935,13 @@ export function FinancialUploadWizard({
                       <th className="px-3 py-2">Status D1</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
+                  <tbody className="divide-y divide-[#E6ECF5]">
                     {activeGroups.map((g) => {
                       const conf = conflictsByPeriod[g.periodKey];
                       const validCnt = g.rows.filter((r) => !r.hasError).length;
                       return (
                         <tr key={g.periodKey}>
-                          <td className="px-3 py-1.5 font-mono font-bold text-[#172B4D]">{g.ticker}</td>
+                          <td className="px-3 py-1.5 font-mono font-bold text-[#0B1221]">{g.ticker}</td>
                           <td className="px-3 py-1.5 font-semibold">{g.periodLabel}</td>
                           <td className="px-3 py-1.5">{basisOverrides[g.periodKey] ?? g.periodBasis}</td>
                           <td className="px-3 py-1.5 font-mono text-[10.5px]">{g.statementTypes.join(", ")}</td>
@@ -990,7 +990,7 @@ export function FinancialUploadWizard({
               )}
 
               {/* Conflict Policy (Skip / Update / Replace) + Audit Options */}
-              <div className="grid grid-cols-1 gap-3 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-3 sm:grid-cols-3">
                 <div>
                   <label className="block text-[11px] font-semibold text-[#475569]">
                     Kebijakan Jika Periode Sudah Ada
@@ -1009,7 +1009,7 @@ export function FinancialUploadWizard({
                   </select>
                 </div>
                 <div className="flex items-center pt-4">
-                  <label className="inline-flex items-center gap-2 font-medium text-[#172B4D]">
+                  <label className="inline-flex items-center gap-2 font-medium text-[#0B1221]">
                     <input type="checkbox" checked={isAudited} onChange={(e) => setIsAudited(e.target.checked)} />
                     Laporan Teraudit (Audited)
                   </label>
@@ -1048,32 +1048,32 @@ export function FinancialUploadWizard({
                   Impor Multi-Periode Selesai ({commitResult.totalPeriods} periode diproses)
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-                  <div className="rounded bg-white p-2.5 text-[#172B4D]">
+                  <div className="rounded bg-white p-2.5 text-[#0B1221]">
                     <div className="text-[10px] text-[#64748B]">Berhasil Baru</div>
-                    <div className="font-mono text-[16px] font-bold text-[#23856D]">{commitResult.insertedPeriods}</div>
+                    <div className="font-mono text-[16px] font-bold text-[#059669]">{commitResult.insertedPeriods}</div>
                   </div>
-                  <div className="rounded bg-white p-2.5 text-[#172B4D]">
+                  <div className="rounded bg-white p-2.5 text-[#0B1221]">
                     <div className="text-[10px] text-[#64748B]">Diperbarui</div>
-                    <div className="font-mono text-[16px] font-bold text-[#3973B9]">{commitResult.updatedPeriods}</div>
+                    <div className="font-mono text-[16px] font-bold text-[#2563EB]">{commitResult.updatedPeriods}</div>
                   </div>
-                  <div className="rounded bg-white p-2.5 text-[#172B4D]">
+                  <div className="rounded bg-white p-2.5 text-[#0B1221]">
                     <div className="text-[10px] text-[#64748B]">Dilewati (Skip)</div>
                     <div className="font-mono text-[16px] font-bold text-[#64748B]">{commitResult.skippedPeriods}</div>
                   </div>
-                  <div className="rounded bg-white p-2.5 text-[#172B4D]">
+                  <div className="rounded bg-white p-2.5 text-[#0B1221]">
                     <div className="text-[10px] text-[#64748B]">Gagal</div>
-                    <div className="font-mono text-[16px] font-bold text-[#C65353]">{commitResult.failedPeriods}</div>
+                    <div className="font-mono text-[16px] font-bold text-[#E11D48]">{commitResult.failedPeriods}</div>
                   </div>
-                  <div className="rounded bg-white p-2.5 text-[#172B4D]">
+                  <div className="rounded bg-white p-2.5 text-[#0B1221]">
                     <div className="text-[10px] text-[#64748B]">Total Rasio</div>
-                    <div className="font-mono text-[16px] font-bold text-[#172B4D]">{commitResult.totalRatiosComputed}</div>
+                    <div className="font-mono text-[16px] font-bold text-[#0B1221]">{commitResult.totalRatiosComputed}</div>
                   </div>
                 </div>
               </div>
 
-              <div className="overflow-x-auto rounded border border-[#E2E8F0]">
+              <div className="overflow-x-auto rounded border border-[#E6ECF5]">
                 <table className="w-full text-left text-[11.5px]">
-                  <thead className="bg-[#F8FAFC] text-[#64748B]">
+                  <thead className="bg-[#F8FAFD] text-[#64748B]">
                     <tr>
                       <th className="px-3 py-2">Emiten</th>
                       <th className="px-3 py-2">Periode</th>
@@ -1083,10 +1083,10 @@ export function FinancialUploadWizard({
                       <th className="px-3 py-2">Keterangan</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
+                  <tbody className="divide-y divide-[#E6ECF5]">
                     {commitResult.perPeriodResults.map((r) => (
                       <tr key={r.periodKey}>
-                        <td className="px-3 py-1.5 font-mono font-bold text-[#172B4D]">{r.ticker}</td>
+                        <td className="px-3 py-1.5 font-mono font-bold text-[#0B1221]">{r.ticker}</td>
                         <td className="px-3 py-1.5 font-semibold">{r.periodLabel}</td>
                         <td className="px-3 py-1.5">
                           <span
@@ -1096,7 +1096,7 @@ export function FinancialUploadWizard({
                                 : r.status === "updated"
                                   ? "border-[#BFDBFE] bg-[#EFF6FF] text-[#1E40AF]"
                                   : r.status === "skipped"
-                                    ? "border-[#CBD5E1] bg-[#F8FAFC] text-[#475569]"
+                                    ? "border-[#CBD5E1] bg-[#F8FAFD] text-[#475569]"
                                     : "border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]"
                             }`}
                           >
@@ -1118,7 +1118,7 @@ export function FinancialUploadWizard({
                   <Link
                     href={`/companies/${encodeURIComponent(detectedTickers[0])}`}
                     onClick={onClose}
-                    className="rounded bg-[#172B4D] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#294765]"
+                    className="rounded bg-[#0B1221] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#1E293B]"
                   >
                     Buka Financials IDX:{detectedTickers[0]} →
                   </Link>
@@ -1126,7 +1126,7 @@ export function FinancialUploadWizard({
                 <Link
                   href="/financial-database"
                   onClick={onClose}
-                  className="rounded border border-[#CBD5E1] bg-white px-4 py-2 text-[12px] font-semibold text-[#172B4D] hover:bg-[#F8FAFC]"
+                  className="rounded border border-[#CBD5E1] bg-white px-4 py-2 text-[12px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD]"
                 >
                   Lihat di Central Database
                 </Link>
@@ -1137,11 +1137,11 @@ export function FinancialUploadWizard({
 
         {/* Footer Actions */}
         {step < 8 && (
-          <div className="flex items-center justify-between border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3">
+          <div className="flex items-center justify-between border-t border-[#E6ECF5] bg-[#F8FAFD] px-4 py-3">
             <button
               type="button"
               onClick={() => (step <= 3 ? onClose() : setStep(step === 4 ? 2 : 4))}
-              className="rounded border border-[#CBD5E1] bg-white px-4 py-1.5 text-[12px] font-semibold text-[#172B4D] hover:bg-[#F1F5F9]"
+              className="rounded border border-[#CBD5E1] bg-white px-4 py-1.5 text-[12px] font-semibold text-[#0B1221] hover:bg-[#F1F5F9]"
             >
               {step <= 3 ? "Batal" : "← Kembali"}
             </button>
@@ -1152,7 +1152,7 @@ export function FinancialUploadWizard({
                   type="button"
                   disabled={busy}
                   onClick={handleStage}
-                  className="inline-flex items-center gap-1.5 rounded bg-[#172B4D] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#294765] disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded bg-[#0B1221] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1E293B] disabled:opacity-50"
                 >
                   <Upload className="h-3.5 w-3.5" />
                   {busy ? "Mendeteksi Periode..." : "Lanjut ke Mapping & Validasi →"}
@@ -1163,7 +1163,7 @@ export function FinancialUploadWizard({
                   type="button"
                   disabled={activeGroups.length === 0}
                   onClick={() => setStep(6)}
-                  className="rounded bg-[#172B4D] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#294765] disabled:opacity-50"
+                  className="rounded bg-[#0B1221] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1E293B] disabled:opacity-50"
                 >
                   Lanjut ke Preview &amp; Validasi ({activeGroups.length} periode) →
                 </button>
@@ -1173,7 +1173,7 @@ export function FinancialUploadWizard({
                   type="button"
                   disabled={busy || activeGroups.length === 0}
                   onClick={handleCommit}
-                  className="rounded bg-[#23856D] px-5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1B6B57] disabled:opacity-50"
+                  className="rounded bg-[#059669] px-5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1B6B57] disabled:opacity-50"
                 >
                   {busy ? "Menyimpan..." : `Setujui & Simpan ${activeGroups.length} Periode`}
                 </button>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { AppSidebarShell } from "@/components/layout/AppSidebarShell";
 import { BrandLogo } from "@/components/ui/BrandLogo";
+import { ToastProvider } from "@/components/ui/UiKit";
 
 export const metadata: Metadata = {
   title: "IEQ Intelligence — Indonesia Equity Research OS",
@@ -27,29 +28,31 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Lewati ke konten utama
         </a>
-        <AppSidebarShell>
-          <main
-            id="main-content"
-            tabIndex={-1}
-            className="mx-auto w-full max-w-[1380px] flex-1 px-4 py-5 outline-none sm:px-6 lg:px-7 lg:py-6"
-          >
-            {children}
-          </main>
-          <footer className="mt-8 border-t border-[#E6ECF5] bg-white/80">
-            <div className="mx-auto flex max-w-[1380px] flex-wrap items-center justify-between gap-3 px-4 py-4 text-[11px] text-[#64748B] sm:px-6 lg:px-7">
-              <div className="flex items-center gap-2">
-                <BrandLogo size={18} />
-                <span>
-                  <strong className="font-display font-bold text-[#0B1221]">IEQ Intelligence</strong>{" "}
-                  · GICS Taxonomy (11 Sectors / 25 Industry Groups / 74 Industries / 163 Sub-Industries)
-                </span>
+        <ToastProvider>
+          <AppSidebarShell>
+            <main
+              id="main-content"
+              tabIndex={-1}
+              className="mx-auto w-full max-w-[1380px] flex-1 px-4 py-5 outline-none sm:px-6 lg:px-7 lg:py-6"
+            >
+              {children}
+            </main>
+            <footer className="mt-8 border-t border-[#E6ECF5] bg-white/80">
+              <div className="mx-auto flex max-w-[1380px] flex-wrap items-center justify-between gap-3 px-4 py-4 text-[11px] text-[#64748B] sm:px-6 lg:px-7">
+                <div className="flex items-center gap-2">
+                  <BrandLogo size={18} />
+                  <span>
+                    <strong className="font-display font-bold text-[#0B1221]">IEQ Intelligence</strong>{" "}
+                    · GICS Taxonomy (11 Sectors / 25 Industry Groups / 74 Industries / 163 Sub-Industries)
+                  </span>
+                </div>
+                <div>
+                  Decision-support research platform only. Provisional GICS mappings are analyst-derived, not official MSCI/S&amp;P assignments.
+                </div>
               </div>
-              <div>
-                Decision-support research platform only. Provisional GICS mappings are analyst-derived, not official MSCI/S&amp;P assignments.
-              </div>
-            </div>
-          </footer>
-        </AppSidebarShell>
+            </footer>
+          </AppSidebarShell>
+        </ToastProvider>
       </body>
     </html>
   );

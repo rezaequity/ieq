@@ -178,23 +178,23 @@ export function EodMarketPricesPanel({
     <div className="space-y-4">
       {/* Header KPI Strip */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+        <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-3">
           <div className="text-[10.5px] font-semibold uppercase text-[#64748B]">Total Observasi EOD</div>
-          <div className="mt-0.5 font-mono text-[20px] font-bold text-[#172B4D] tabular-nums">
+          <div className="mt-0.5 font-mono text-[20px] font-bold text-[#0B1221] tabular-nums">
             {overview?.summary.totalRows ?? 0}
           </div>
           <div className="text-[11px] text-[#64748B]">Tersimpan di market_capitalization</div>
         </div>
-        <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+        <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-3">
           <div className="text-[10.5px] font-semibold uppercase text-[#64748B]">Emiten Tercakup Harga</div>
-          <div className="mt-0.5 font-mono text-[20px] font-bold text-[#23856D] tabular-nums">
+          <div className="mt-0.5 font-mono text-[20px] font-bold text-[#059669] tabular-nums">
             {overview?.summary.coveredCompanies ?? 0}
           </div>
           <div className="text-[11px] text-[#64748B]">Menghidupkan P/E, P/B, EV/EBITDA, Div &amp; FCF Yield</div>
         </div>
-        <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+        <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-3">
           <div className="text-[10.5px] font-semibold uppercase text-[#64748B]">Tanggal Harga Terakhir</div>
-          <div className="mt-0.5 font-mono text-[20px] font-bold text-[#172B4D] tabular-nums">
+          <div className="mt-0.5 font-mono text-[20px] font-bold text-[#0B1221] tabular-nums">
             {overview?.summary.latestDate ?? "Belum ada"}
           </div>
           <div className="text-[11px] text-[#64748B]">Diperlukan &ge;2 tanggal untuk return sektor</div>
@@ -206,13 +206,13 @@ export function EodMarketPricesPanel({
         <div className="rounded-md border border-[#CBD5E1] bg-white p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-[#172B4D]" />
-              <h3 className="text-[13.5px] font-semibold text-[#172B4D]">
+              <TrendingUp className="h-4 w-4 text-[#0B1221]" />
+              <h3 className="text-[13.5px] font-semibold text-[#0B1221]">
                 Impor Harga Pasar EOD (CSV / Input Manual)
               </h3>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFC] p-0.5 text-[11px]">
+              <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFD] p-0.5 text-[11px]">
                 <button
                   type="button"
                   onClick={() => {
@@ -220,7 +220,7 @@ export function EodMarketPricesPanel({
                     setPreview(null);
                   }}
                   className={`rounded px-2.5 py-1 font-semibold ${
-                    entryMode === "csv" ? "bg-[#172B4D] text-white" : "text-[#475569]"
+                    entryMode === "csv" ? "bg-[#0B1221] text-white" : "text-[#475569]"
                   }`}
                 >
                   Impor CSV
@@ -232,7 +232,7 @@ export function EodMarketPricesPanel({
                     setPreview(null);
                   }}
                   className={`rounded px-2.5 py-1 font-semibold ${
-                    entryMode === "manual" ? "bg-[#172B4D] text-white" : "text-[#475569]"
+                    entryMode === "manual" ? "bg-[#0B1221] text-white" : "text-[#475569]"
                   }`}
                 >
                   Input Manual
@@ -240,7 +240,7 @@ export function EodMarketPricesPanel({
               </div>
               <a
                 href="/api/v1/database/market-prices?template=1"
-                className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#172B4D] hover:bg-[#F8FAFC]"
+                className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD]"
               >
                 <Download className="h-3 w-3" /> Unduh Template CSV
               </a>
@@ -264,7 +264,7 @@ export function EodMarketPricesPanel({
                   type="file"
                   accept=".csv,text/csv"
                   onChange={handleFileSelect}
-                  className="w-full rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2 py-1 text-[11.5px]"
+                  className="w-full rounded border border-[#CBD5E1] bg-[#F8FAFD] px-2 py-1 text-[11.5px]"
                 />
               </label>
             )}
@@ -281,7 +281,7 @@ export function EodMarketPricesPanel({
               placeholder={
                 "ticker,as_of_date,close_price,shares_outstanding,market_cap,currency,source_name\nAADI,2026-12-24,8450,7786891760,65799235372000,IDR,IDX Official EOD"
               }
-              className="w-full rounded border border-[#CBD5E1] bg-[#FAFCFF] p-2.5 font-mono text-[11px] text-[#17202D]"
+              className="w-full rounded border border-[#CBD5E1] bg-[#FAFCFF] p-2.5 font-mono text-[11px] text-[#0B1221]"
             />
           ) : (
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-6 text-[12px]">
@@ -358,7 +358,7 @@ export function EodMarketPricesPanel({
               type="button"
               disabled={busy}
               onClick={() => void runStage("preview")}
-              className="inline-flex items-center gap-1.5 rounded border border-[#172B4D] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#172B4D] hover:bg-[#F8FAFC] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded border border-[#0B1221] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD] disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
               Preview &amp; Validasi
@@ -367,7 +367,7 @@ export function EodMarketPricesPanel({
               type="button"
               disabled={busy || !preview || preview.summary.acceptedRows === 0}
               onClick={() => void runStage("commit")}
-              className="inline-flex items-center gap-1.5 rounded bg-[#23856D] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1B6B57] disabled:opacity-45"
+              className="inline-flex items-center gap-1.5 rounded bg-[#059669] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1B6B57] disabled:opacity-45"
             >
               <Upload className="h-3.5 w-3.5" />
               Simpan &amp; Hitung Ulang Rasio ({preview?.summary.acceptedRows ?? 0} diterima)
@@ -389,9 +389,9 @@ export function EodMarketPricesPanel({
 
           {/* Validation Preview Table */}
           {preview && preview.rows.length > 0 && (
-            <div className="space-y-2 border-t border-[#E2E8F0] pt-3">
+            <div className="space-y-2 border-t border-[#E6ECF5] pt-3">
               <div className="flex flex-wrap items-center gap-2 text-[11.5px]">
-                <span className="font-semibold text-[#172B4D]">Hasil Validasi:</span>
+                <span className="font-semibold text-[#0B1221]">Hasil Validasi:</span>
                 <span className="rounded bg-[#ECFDF5] px-2 py-0.5 font-mono font-semibold text-[#166534]">
                   {preview.summary.acceptedRows} Diterima
                 </span>
@@ -399,10 +399,10 @@ export function EodMarketPricesPanel({
                   {preview.summary.rejectedRows} Ditolak
                 </span>
               </div>
-              <div className="max-h-60 overflow-auto rounded border border-[#E2E8F0]">
+              <div className="max-h-60 overflow-auto rounded border border-[#E6ECF5]">
                 <table className="w-full border-collapse text-left text-[11px]">
-                  <thead className="bg-[#F8FAFC] text-[10px] uppercase text-[#64748B]">
-                    <tr className="border-b border-[#E2E8F0]">
+                  <thead className="bg-[#F8FAFD] text-[10px] uppercase text-[#64748B]">
+                    <tr className="border-b border-[#E6ECF5]">
                       <th className="px-2.5 py-1.5">Baris</th>
                       <th className="px-2.5 py-1.5">Ticker</th>
                       <th className="px-2.5 py-1.5">Tanggal</th>
@@ -411,11 +411,11 @@ export function EodMarketPricesPanel({
                       <th className="px-2.5 py-1.5">Status &amp; Catatan</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
+                  <tbody className="divide-y divide-[#E6ECF5]">
                     {preview.rows.map((r) => (
                       <tr key={`${r.rowNumber}-${r.tickerNormalized}-${r.asOfDate}`}>
                         <td className="px-2.5 py-1.5 font-mono text-[#64748B]">{r.rowNumber}</td>
-                        <td className="px-2.5 py-1.5 font-mono font-semibold text-[#172B4D]">
+                        <td className="px-2.5 py-1.5 font-mono font-semibold text-[#0B1221]">
                           {r.tickerNormalized} ({r.currencyNormalized})
                         </td>
                         <td className="px-2.5 py-1.5 font-mono">{r.asOfDate}</td>
@@ -443,15 +443,15 @@ export function EodMarketPricesPanel({
           )}
         </div>
       ) : (
-        <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-[12px] text-[#475569]">
+        <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-3 text-[12px] text-[#475569]">
           Masuk sebagai <strong>Researcher</strong> atau <strong>Admin</strong> untuk mengimpor harga pasar EOD dan memicu perhitungan ulang rasio valuasi.
         </div>
       )}
 
       {/* Recent Stored EOD Prices Table */}
-      <div className="rounded-md border border-[#E2E8F0] bg-white overflow-hidden">
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5">
-          <h4 className="text-[12.5px] font-semibold text-[#172B4D]">
+      <div className="rounded-xl border border-[#E6ECF5] bg-white overflow-hidden">
+        <div className="flex items-center justify-between border-b border-[#E6ECF5] bg-[#F8FAFD] px-4 py-2.5">
+          <h4 className="text-[12.5px] font-semibold text-[#0B1221]">
             Observasi Harga Pasar EOD Tersimpan ({overview?.recentPrices.length ?? 0} terbaru)
           </h4>
         </div>
@@ -464,7 +464,7 @@ export function EodMarketPricesPanel({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-[11.5px]">
-              <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10px] uppercase text-[#64748B]">
+              <thead className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[10px] uppercase text-[#64748B]">
                 <tr>
                   <th className="px-3 py-2">Emiten</th>
                   <th className="px-3 py-2">Tanggal</th>
@@ -477,13 +477,13 @@ export function EodMarketPricesPanel({
                   <th className="px-3 py-2 text-right">FCF Yield</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-[#E6ECF5]">
                 {overview.recentPrices.map((p) => (
-                  <tr key={p.id} className="hover:bg-[#F8FAFC]">
+                  <tr key={p.id} className="hover:bg-[#F8FAFD]">
                     <td className="px-3 py-2">
                       <Link
                         href={`/companies/${encodeURIComponent(p.ticker)}`}
-                        className="font-mono font-bold text-[#3973B9] hover:underline"
+                        className="font-mono font-bold text-[#2563EB] hover:underline"
                       >
                         {p.ticker}
                       </Link>
@@ -491,7 +491,7 @@ export function EodMarketPricesPanel({
                         {p.officialName}
                       </div>
                     </td>
-                    <td className="px-3 py-2 font-mono text-[#172B4D]">{p.asOfDate}</td>
+                    <td className="px-3 py-2 font-mono text-[#0B1221]">{p.asOfDate}</td>
                     <td className="px-3 py-2 text-right font-mono tabular-nums">
                       {p.closePrice !== null ? `${p.closePrice.toLocaleString("en-US")} ${p.currency}` : "N/A"}
                     </td>

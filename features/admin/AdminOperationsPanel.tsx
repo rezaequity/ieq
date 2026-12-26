@@ -68,24 +68,24 @@ export function AdminOperationsPanel({
 
   if (!userRole || userRole === "viewer") {
     return (
-      <section className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-5">
-        <div className="flex items-center gap-2 text-[#172B4D]">
-          <Lock className="h-4 w-4 text-[#3973B9]" />
+      <section className="rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-5">
+        <div className="flex items-center gap-2 text-[#0B1221]">
+          <Lock className="h-4 w-4 text-[#2563EB]" />
           <h2 className="text-[14px] font-semibold">
             Operasi Admin &amp; Governance (RBAC Terproteksi)
           </h2>
         </div>
         <p className="mt-1.5 text-[12px] text-[#64748B]">
           Pengaturan tampilan default homepage (Opsi A–F Driver Makro), upload artefak .xlsx/.csv ke Cloudflare R2, pengajuan &amp; persetujuan transisi klasifikasi GICS, serta log audit hanya tersedia untuk akun ber-role{" "}
-          <span className="font-mono font-semibold text-[#172B4D]">researcher</span> atau{" "}
-          <span className="font-mono font-semibold text-[#172B4D]">admin</span>.
-          {" "}(Saat ini default tersimpan: <strong className="text-[#172B4D]">Opsi {savedMacroLayout}</strong>.)
+          <span className="font-mono font-semibold text-[#0B1221]">researcher</span> atau{" "}
+          <span className="font-mono font-semibold text-[#0B1221]">admin</span>.
+          {" "}(Saat ini default tersimpan: <strong className="text-[#0B1221]">Opsi {savedMacroLayout}</strong>.)
         </p>
         {!userRole && (
           <div className="mt-3">
             <Link
               href="/auth/sign-in"
-              className="inline-block rounded bg-[#172B4D] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#294765]"
+              className="inline-block rounded bg-[#0B1221] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#1E293B]"
             >
               Sign In
             </Link>
@@ -212,17 +212,17 @@ export function AdminOperationsPanel({
   return (
     <div className="space-y-5">
       {feedback && (
-        <div className="rounded border border-[#3973B9]/40 bg-[#F0F6FC] px-4 py-2.5 text-[12px] text-[#172B4D]">
+        <div className="rounded border border-[#2563EB]/40 bg-[#F0F6FC] px-4 py-2.5 text-[12px] text-[#0B1221]">
           {feedback}
         </div>
       )}
 
       {/* Homepage Macro Drivers Layout Setting (Admin Persisted) */}
       {userRole === "admin" && (
-        <section className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-3">
+        <section className="rounded-xl border border-[#E6ECF5] bg-white p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-[#172B4D]">
-              <LayoutTemplate className="h-4 w-4 text-[#3973B9]" />
+            <div className="flex items-center gap-2 text-[#0B1221]">
+              <LayoutTemplate className="h-4 w-4 text-[#2563EB]" />
               <h2 className="text-[14px] font-semibold">
                 Pengaturan Tampilan Default Homepage — Driver Makro (Opsi A–F)
               </h2>
@@ -244,14 +244,14 @@ export function AdminOperationsPanel({
                   onClick={() => setMacroLayout(opt.id)}
                   className={`rounded-md border p-3 text-left transition-colors ${
                     active
-                      ? "border-[#3973B9] bg-[#EFF6FF]"
-                      : "border-[#E2E8F0] bg-white hover:border-[#3973B9]"
+                      ? "border-[#2563EB] bg-[#EFF6FF]"
+                      : "border-[#E6ECF5] bg-white hover:border-[#2563EB]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[12px] font-semibold text-[#172B4D]">{opt.title}</span>
+                    <span className="text-[12px] font-semibold text-[#0B1221]">{opt.title}</span>
                     {opt.recommended && (
-                      <span className="rounded bg-[#172B4D] px-1.5 py-0.5 text-[9px] font-semibold uppercase text-white">
+                      <span className="rounded bg-[#0B1221] px-1.5 py-0.5 text-[9px] font-semibold uppercase text-white">
                         Rekomendasi
                       </span>
                     )}
@@ -264,7 +264,7 @@ export function AdminOperationsPanel({
           <div className="flex items-center justify-end gap-2 pt-1">
             <Link
               href="/"
-              className="rounded border border-[#CBD5E1] px-3 py-1.5 text-[12px] font-medium text-[#172B4D] hover:bg-[#F5F7FA]"
+              className="rounded border border-[#CBD5E1] px-3 py-1.5 text-[12px] font-medium text-[#0B1221] hover:bg-[#F6F8FC]"
             >
               Preview di Homepage
             </Link>
@@ -272,7 +272,7 @@ export function AdminOperationsPanel({
               type="button"
               disabled={busy || macroLayout === savedMacroLayout}
               onClick={handleSaveMacroLayout}
-              className="inline-flex items-center gap-1.5 rounded bg-[#172B4D] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#294765] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded bg-[#0B1221] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1E293B] disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5" />
               <span>Simpan Default (Opsi {macroLayout})</span>
@@ -283,9 +283,9 @@ export function AdminOperationsPanel({
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* Classification Review Workflow */}
-        <section className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-3">
-          <div className="flex items-center gap-2 text-[#172B4D]">
-            <ShieldCheck className="h-4 w-4 text-[#3973B9]" />
+        <section className="rounded-xl border border-[#E6ECF5] bg-white p-4 space-y-3">
+          <div className="flex items-center gap-2 text-[#0B1221]">
+            <ShieldCheck className="h-4 w-4 text-[#2563EB]" />
             <h2 className="text-[14px] font-semibold">Workflow Persetujuan Klasifikasi GICS</h2>
           </div>
 
@@ -318,20 +318,20 @@ export function AdminOperationsPanel({
             <button
               type="submit"
               disabled={busy}
-              className="rounded bg-[#172B4D] px-3 py-1.5 font-medium text-white hover:bg-[#294765]"
+              className="rounded bg-[#0B1221] px-3 py-1.5 font-medium text-white hover:bg-[#1E293B]"
             >
               Ajukan Review Klasifikasi
             </button>
           </form>
 
-          <div className="divide-y divide-[#F1F5F9] border-t border-[#E2E8F0] pt-2 text-[12px]">
+          <div className="divide-y divide-[#F1F5F9] border-t border-[#E6ECF5] pt-2 text-[12px]">
             {reviews.slice(0, 6).map((rev) => (
               <div key={rev.id} className="py-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono font-bold text-[#172B4D]">
+                  <span className="font-mono font-bold text-[#0B1221]">
                     {rev.primaryTicker} → {rev.proposedSubIndustryCode ?? "Pending"}
                   </span>
-                  <span className="rounded bg-[#F5F7FA] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#294765]">
+                  <span className="rounded bg-[#F6F8FC] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#1E293B]">
                     {rev.reviewDecision}
                   </span>
                 </div>
@@ -341,14 +341,14 @@ export function AdminOperationsPanel({
                     <button
                       type="button"
                       onClick={() => handleDecision(rev.id, "approved")}
-                      className="inline-flex items-center gap-1 rounded bg-[#23856D] px-2 py-0.5 text-[11px] font-medium text-white"
+                      className="inline-flex items-center gap-1 rounded bg-[#059669] px-2 py-0.5 text-[11px] font-medium text-white"
                     >
                       <CheckCircle2 className="h-3 w-3" /> Approve &amp; Apply
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDecision(rev.id, "rejected")}
-                      className="inline-flex items-center gap-1 rounded bg-[#C65353] px-2 py-0.5 text-[11px] font-medium text-white"
+                      className="inline-flex items-center gap-1 rounded bg-[#E11D48] px-2 py-0.5 text-[11px] font-medium text-white"
                     >
                       <XCircle className="h-3 w-3" /> Reject
                     </button>
@@ -361,9 +361,9 @@ export function AdminOperationsPanel({
 
         {/* R2 Upload + Audit Logs (Admin Only) */}
         {userRole === "admin" && (
-          <section className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-3">
-            <div className="flex items-center gap-2 text-[#172B4D]">
-              <FileUp className="h-4 w-4 text-[#3973B9]" />
+          <section className="rounded-xl border border-[#E6ECF5] bg-white p-4 space-y-3">
+            <div className="flex items-center gap-2 text-[#0B1221]">
+              <FileUp className="h-4 w-4 text-[#2563EB]" />
               <h2 className="text-[14px] font-semibold">Upload Artefak Riset ke Cloudflare R2</h2>
             </div>
 
@@ -388,14 +388,14 @@ export function AdminOperationsPanel({
               <button
                 type="submit"
                 disabled={busy || !file}
-                className="rounded bg-[#3973B9] px-3 py-1.5 font-medium text-white hover:bg-[#294765] disabled:opacity-50"
+                className="rounded bg-[#2563EB] px-3 py-1.5 font-medium text-white hover:bg-[#1E293B] disabled:opacity-50"
               >
                 Upload &amp; Verifikasi SHA-256 ke R2
               </button>
             </form>
 
-            <div className="border-t border-[#E2E8F0] pt-2 text-[11px]">
-              <div className="font-semibold text-[#172B4D]">Recent Ingestion Runs ({runs.length})</div>
+            <div className="border-t border-[#E6ECF5] pt-2 text-[11px]">
+              <div className="font-semibold text-[#0B1221]">Recent Ingestion Runs ({runs.length})</div>
               <ul className="mt-1 space-y-1 text-[#64748B]">
                 {runs.slice(0, 5).map((r) => (
                   <li key={r.id} className="flex justify-between font-mono">
@@ -406,8 +406,8 @@ export function AdminOperationsPanel({
               </ul>
             </div>
 
-            <div className="border-t border-[#E2E8F0] pt-2 text-[11px]">
-              <div className="font-semibold text-[#172B4D]">Immutable Audit Logs ({initialAuditLogs.length})</div>
+            <div className="border-t border-[#E6ECF5] pt-2 text-[11px]">
+              <div className="font-semibold text-[#0B1221]">Immutable Audit Logs ({initialAuditLogs.length})</div>
               <ul className="mt-1 space-y-1 text-[#64748B]">
                 {initialAuditLogs.slice(0, 5).map((a) => (
                   <li key={a.id} className="flex justify-between font-mono">

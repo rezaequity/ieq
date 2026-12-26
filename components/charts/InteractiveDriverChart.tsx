@@ -217,10 +217,10 @@ export function InteractiveDriverChart({
                 }}
                 className={`rounded border px-2 py-1 text-[11px] font-medium transition-colors ${
                   active
-                    ? "border-[#172B4D] bg-[#172B4D] text-white"
+                    ? "border-[#0B1221] bg-[#0B1221] text-white"
                     : allowed
-                      ? "border-[#CBD5E1] bg-white text-[#475569] hover:border-[#3973B9] hover:text-[#172B4D]"
-                      : "cursor-not-allowed border-[#E2E8F0] bg-[#F8FAFC] text-[#94A3B8]"
+                      ? "border-[#CBD5E1] bg-white text-[#475569] hover:border-[#2563EB] hover:text-[#0B1221]"
+                      : "cursor-not-allowed border-[#E6ECF5] bg-[#F8FAFD] text-[#94A3B8]"
                 }`}
               >
                 {CHART_LABELS[ct]}
@@ -237,8 +237,8 @@ export function InteractiveDriverChart({
               onClick={() => onRangeChange(r)}
               className={`rounded border px-2 py-1 text-[11px] font-medium tabular-nums transition-colors ${
                 range === r
-                  ? "border-[#3973B9] bg-[#EBF2FA] text-[#172B4D]"
-                  : "border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#CBD5E1]"
+                  ? "border-[#2563EB] bg-[#EBF2FA] text-[#0B1221]"
+                  : "border-[#E6ECF5] bg-white text-[#64748B] hover:border-[#CBD5E1]"
               }`}
             >
               {r === "ALL" ? "Semua" : r === "CUSTOM" ? "Kustom" : r}
@@ -249,7 +249,7 @@ export function InteractiveDriverChart({
 
       {/* Custom Date Range Picker */}
       {range === "CUSTOM" && (
-        <div className="flex flex-wrap items-center gap-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-[11px]">
+        <div className="flex flex-wrap items-center gap-2 rounded border border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2 text-[11px]">
           <Calendar className="h-3.5 w-3.5 text-[#64748B]" />
           <label className="text-[#475569]">Dari:</label>
           <input
@@ -270,7 +270,7 @@ export function InteractiveDriverChart({
 
       {/* Optional Series Comparison Bar (Multi-Line / Scatter) */}
       {comparableSeries.length > 0 && validPoints.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-[11px]">
+        <div className="flex flex-wrap items-center gap-2 rounded border border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2 text-[11px]">
           <span className="font-semibold text-[#475569]">Bandingkan Seri:</span>
           <select
             aria-label="Pilih variabel pembanding"
@@ -281,7 +281,7 @@ export function InteractiveDriverChart({
               if (!next) setCompareMode("none");
               else if (compareMode === "none") setCompareMode("multiline");
             }}
-            className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] text-[#17202D]"
+            className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] text-[#0B1221]"
           >
             <option value="">— Hanya seri tunggal —</option>
             {comparableSeries
@@ -299,7 +299,7 @@ export function InteractiveDriverChart({
                 onClick={() => setCompareMode("multiline")}
                 className={`rounded border px-2 py-0.5 font-medium ${
                   compareMode === "multiline"
-                    ? "border-[#172B4D] bg-[#172B4D] text-white"
+                    ? "border-[#0B1221] bg-[#0B1221] text-white"
                     : "border-[#CBD5E1] bg-white text-[#475569]"
                 }`}
               >
@@ -310,7 +310,7 @@ export function InteractiveDriverChart({
                 onClick={() => setCompareMode("scatter")}
                 className={`rounded border px-2 py-0.5 font-medium ${
                   compareMode === "scatter"
-                    ? "border-[#172B4D] bg-[#172B4D] text-white"
+                    ? "border-[#0B1221] bg-[#0B1221] text-white"
                     : "border-[#CBD5E1] bg-white text-[#475569]"
                 }`}
               >
@@ -335,19 +335,19 @@ export function InteractiveDriverChart({
 
       {/* Empty State (Zero Fabrication) */}
       {validPoints.length === 0 ? (
-        <div className="rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-5 text-center">
-          <div className="text-[13px] font-semibold text-[#172B4D]">
+        <div className="rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFD] p-5 text-center">
+          <div className="text-[13px] font-semibold text-[#0B1221]">
             Belum Ada Observasi Historis Aktual ({driverCode})
           </div>
           <p className="mx-auto mt-1 max-w-md text-[11px] leading-relaxed text-[#64748B]">
             Sesuai prinsip integritas data <em>Zero Fabrication</em>, grafik tidak menampilkan kurva buatan. Visual default seri ini adalah{" "}
-            <strong className="text-[#172B4D]">{CHART_LABELS[compat.defaultType]}</strong> ({unit} · {frequency}).
+            <strong className="text-[#0B1221]">{CHART_LABELS[compat.defaultType]}</strong> ({unit} · {frequency}).
           </p>
           {canEdit && onOpenInput ? (
             <button
               type="button"
               onClick={onOpenInput}
-              className="mt-3 inline-flex items-center gap-1.5 rounded bg-[#172B4D] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#294765]"
+              className="mt-3 inline-flex items-center gap-1.5 rounded bg-[#0B1221] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1E293B]"
             >
               <PlusCircle className="h-3.5 w-3.5" />
               Input Observasi Aktual
@@ -360,7 +360,7 @@ export function InteractiveDriverChart({
         </div>
       ) : compareMode === "scatter" && scatterData ? (
         !scatterData.eligible ? (
-          <div className="flex items-start gap-2 rounded border border-[#D69B32]/40 bg-[#FFFBF0] p-3 text-[11px] text-[#8F6412]">
+          <div className="flex items-start gap-2 rounded border border-[#D97706]/40 bg-[#FFFBF0] p-3 text-[11px] text-[#8F6412]">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{scatterData.reason}</span>
           </div>
@@ -369,7 +369,7 @@ export function InteractiveDriverChart({
             <div className={`${chartHeight} w-full`}>
               <ResponsiveContainer width="100%" height="100%">
                 <ScatterChart margin={{ top: 10, right: 16, left: 4, bottom: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF5" />
                   <XAxis
                     type="number"
                     dataKey="x"
@@ -398,7 +398,7 @@ export function InteractiveDriverChart({
                       return pt?.date ? `Tanggal: ${pt.date}` : "";
                     }}
                   />
-                  <Scatter name={`${driverName} vs ${compareSeriesObj?.driverName}`} data={scatterData.points} fill="#3973B9" />
+                  <Scatter name={`${driverName} vs ${compareSeriesObj?.driverName}`} data={scatterData.points} fill="#2563EB" />
                 </ScatterChart>
               </ResponsiveContainer>
             </div>
@@ -409,21 +409,21 @@ export function InteractiveDriverChart({
         )
       ) : compareMode === "multiline" && multiLineData ? (
         !multiLineData.eligible ? (
-          <div className="flex items-start gap-2 rounded border border-[#D69B32]/40 bg-[#FFFBF0] p-3 text-[11px] text-[#8F6412]">
+          <div className="flex items-start gap-2 rounded border border-[#D97706]/40 bg-[#FFFBF0] p-3 text-[11px] text-[#8F6412]">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{multiLineData.reason}</span>
           </div>
         ) : (
           <div className="space-y-2">
             {multiLineData.normalized && (
-              <div className="rounded border border-[#3973B9]/30 bg-[#EBF2FA] px-2.5 py-1 text-[10px] text-[#172B4D]">
+              <div className="rounded border border-[#2563EB]/30 bg-[#EBF2FA] px-2.5 py-1 text-[10px] text-[#0B1221]">
                 Satuan berbeda ({unit} vs {compareSeriesObj?.unit}) — dinormalisasi ke <strong>Indeks Basis 100</strong> pada tanggal dasar <strong>{multiLineData.baseDate}</strong>.
               </div>
             )}
             <div className={`${chartHeight} min-w-0 w-full`}>
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={multiLineData.points} margin={{ top: 8, right: 14, left: 2, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF5" />
                   <XAxis dataKey="observationDate" minTickGap={24} tick={{ fill: "#64748B", fontSize: 10 }} />
                   <YAxis
                     domain={multiYDomain}
@@ -437,7 +437,7 @@ export function InteractiveDriverChart({
                     type="monotone"
                     dataKey="valueA"
                     name={multiLineData.normalized ? `${driverName} (Idx 100)` : `${driverName} (${unit})`}
-                    stroke="#172B4D"
+                    stroke="#0B1221"
                     strokeWidth={2}
                     connectNulls={false}
                     dot={{ r: 2.5 }}
@@ -450,7 +450,7 @@ export function InteractiveDriverChart({
                         ? `${compareSeriesObj?.driverName} (Idx 100)`
                         : `${compareSeriesObj?.driverName} (${compareSeriesObj?.unit})`
                     }
-                    stroke="#23856D"
+                    stroke="#059669"
                     strokeWidth={2}
                     connectNulls={false}
                     dot={{ r: 2.5 }}
@@ -461,19 +461,19 @@ export function InteractiveDriverChart({
           </div>
         )
       ) : activeChart === "timeline" ? (
-        <div className="max-h-64 space-y-2 overflow-y-auto rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+        <div className="max-h-64 space-y-2 overflow-y-auto rounded border border-[#E6ECF5] bg-[#F8FAFD] p-3">
           {filteredObs.map((pt) => (
             <div
               key={`${pt.observationDate}-${pt.revisionNo ?? 1}`}
-              className="flex items-start justify-between gap-3 rounded border border-[#E2E8F0] bg-white px-3 py-2 text-[11px]"
+              className="flex items-start justify-between gap-3 rounded border border-[#E6ECF5] bg-white px-3 py-2 text-[11px]"
             >
               <div>
-                <div className="font-mono font-semibold text-[#172B4D]">{pt.observationDate}</div>
+                <div className="font-mono font-semibold text-[#0B1221]">{pt.observationDate}</div>
                 <div className="text-[#64748B]">
                   {pt.revisionReason || pt.sourceName || sourceLabel || "Peristiwa kebijakan tercatat"}
                 </div>
               </div>
-              <div className="text-right font-mono font-semibold text-[#3973B9] tabular-nums whitespace-nowrap">
+              <div className="text-right font-mono font-semibold text-[#2563EB] tabular-nums whitespace-nowrap">
                 {pt.value !== null ? `${formatNullableNumber(pt.value, { decimals: 2 })} ${unit}` : "Event"}
               </div>
             </div>
@@ -482,9 +482,9 @@ export function InteractiveDriverChart({
       ) : (
         <div className="space-y-2">
           {/* Latest Value & Period Change Strip */}
-          <div className="flex flex-wrap items-baseline justify-between gap-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-[11px]">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 rounded border border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2 text-[11px]">
             <div className="flex items-baseline gap-2 tabular-nums">
-              <span className="text-[16px] font-bold text-[#172B4D]">
+              <span className="text-[16px] font-bold text-[#0B1221]">
                 {formatNullableNumber(changeStats.latestValue, { decimals: 2 })} {unit}
               </span>
               <span className="text-[#64748B]">per {changeStats.latestDate}</span>
@@ -493,7 +493,7 @@ export function InteractiveDriverChart({
               {changeStats.absoluteChange !== null ? (
                 <span
                   className={`font-semibold ${
-                    changeStats.absoluteChange >= 0 ? "text-[#23856D]" : "text-[#C65353]"
+                    changeStats.absoluteChange >= 0 ? "text-[#059669]" : "text-[#E11D48]"
                   }`}
                 >
                   {changeStats.absoluteChange >= 0 ? "+" : ""}
@@ -512,7 +512,7 @@ export function InteractiveDriverChart({
             <ResponsiveContainer width="100%" height="100%">
               {activeChart === "bar" ? (
                 <BarChart data={filteredObs} margin={{ top: 8, right: 14, left: 2, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF5" />
                   <XAxis dataKey="observationDate" minTickGap={24} tick={{ fill: "#64748B", fontSize: 10 }} />
                   <YAxis
                     domain={barYDomain}
@@ -525,11 +525,11 @@ export function InteractiveDriverChart({
                     formatter={(val) => [`${val} ${unit}`, driverName]}
                     contentStyle={{ fontSize: "11px", borderRadius: "6px" }}
                   />
-                  <Bar dataKey="value" fill="#3973B9" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="value" fill="#2563EB" radius={[3, 3, 0, 0]} />
                 </BarChart>
               ) : activeChart === "area" ? (
                 <AreaChart data={filteredObs} margin={{ top: 8, right: 14, left: 2, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF5" />
                   <XAxis dataKey="observationDate" minTickGap={24} tick={{ fill: "#64748B", fontSize: 10 }} />
                   <YAxis
                     domain={singleYDomain}
@@ -545,8 +545,8 @@ export function InteractiveDriverChart({
                   <Area
                     type="monotone"
                     dataKey="value"
-                    stroke="#172B4D"
-                    fill="#3973B9"
+                    stroke="#0B1221"
+                    fill="#2563EB"
                     fillOpacity={0.14}
                     strokeWidth={2}
                     connectNulls={false}
@@ -554,7 +554,7 @@ export function InteractiveDriverChart({
                 </AreaChart>
               ) : (
                 <LineChart data={filteredObs} margin={{ top: 8, right: 14, left: 2, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF5" />
                   <XAxis dataKey="observationDate" minTickGap={24} tick={{ fill: "#64748B", fontSize: 10 }} />
                   <YAxis
                     domain={singleYDomain}
@@ -570,10 +570,10 @@ export function InteractiveDriverChart({
                   <Line
                     type={activeChart === "step" ? "stepAfter" : "monotone"}
                     dataKey="value"
-                    stroke="#172B4D"
+                    stroke="#0B1221"
                     strokeWidth={2}
                     connectNulls={false}
-                    dot={{ r: 2.5, fill: "#3973B9" }}
+                    dot={{ r: 2.5, fill: "#2563EB" }}
                     activeDot={{ r: 5 }}
                   />
                 </LineChart>

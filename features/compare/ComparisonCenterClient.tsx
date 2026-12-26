@@ -247,20 +247,20 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
   return (
     <div className="space-y-5">
       {/* Header */}
-      <section className="rounded-md border border-[#E2E8F0] bg-white p-5">
+      <section className="rounded-xl border border-[#E6ECF5] bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-[20px] font-semibold tracking-tight text-[#172B4D]">
+            <h1 className="text-[20px] font-semibold tracking-tight text-[#0B1221]">
               Comparison Center — Sektor, Industri &amp; Emiten IDX
             </h1>
             <p className="mt-1 text-[12px] text-[#64748B]">
-              Perbandingan berdampingan dengan penyelarasan periode, proteksi accounting archetype (bank vs non-finansial), dan pelaporan data kosong secara transparan (<span className="font-mono font-semibold text-[#172B4D]">—</span>).
+              Perbandingan berdampingan dengan penyelarasan periode, proteksi accounting archetype (bank vs non-finansial), dan pelaporan data kosong secara transparan (<span className="font-mono font-semibold text-[#0B1221]">—</span>).
             </p>
           </div>
           <button
             type="button"
             onClick={exportCsv}
-            className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-medium text-[#172B4D] hover:bg-[#F5F7FA]"
+            className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-medium text-[#0B1221] hover:bg-[#F6F8FC]"
           >
             <Download className="h-3.5 w-3.5" />
             Export CSV
@@ -268,8 +268,8 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
         </div>
 
         {/* Dimension Switcher + Controls */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] pt-4">
-          <div className="inline-flex rounded-md border border-[#CBD5E1] bg-[#F8FAFC] p-0.5 text-[12px]">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E6ECF5] pt-4">
+          <div className="inline-flex rounded-md border border-[#CBD5E1] bg-[#F8FAFD] p-0.5 text-[12px]">
             {(
               [
                 { id: "company", label: "Company vs Company" },
@@ -283,8 +283,8 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
                 onClick={() => handleDimensionChange(tab.id)}
                 className={`rounded px-3 py-1.5 font-medium transition-colors ${
                   dimension === tab.id
-                    ? "bg-[#172B4D] text-white"
-                    : "text-[#64748B] hover:text-[#172B4D]"
+                    ? "bg-[#0B1221] text-white"
+                    : "text-[#64748B] hover:text-[#0B1221]"
                 }`}
               >
                 {tab.label}
@@ -294,7 +294,7 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
 
           {dimension === "company" && (
             <div className="flex flex-wrap items-center gap-2 text-[11px]">
-              <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFC] p-0.5">
+              <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFD] p-0.5">
                 {(["annual", "quarterly", "ttm"] as const).map((f) => (
                   <button
                     key={f}
@@ -304,14 +304,14 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
                       void runCompare(dimension, selectedIds, f, currency);
                     }}
                     className={`rounded px-2.5 py-1 font-medium uppercase ${
-                      frequency === f ? "bg-[#294765] text-white" : "text-[#64748B] hover:text-[#172B4D]"
+                      frequency === f ? "bg-[#1E293B] text-white" : "text-[#64748B] hover:text-[#0B1221]"
                     }`}
                   >
                     {f}
                   </button>
                 ))}
               </div>
-              <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFC] p-0.5">
+              <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFD] p-0.5">
                 {(["reported", "USD", "IDR"] as const).map((c) => (
                   <button
                     key={c}
@@ -321,7 +321,7 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
                       void runCompare(dimension, selectedIds, frequency, c);
                     }}
                     className={`rounded px-2.5 py-1 font-medium ${
-                      currency === c ? "bg-[#3973B9] text-white" : "text-[#64748B] hover:text-[#172B4D]"
+                      currency === c ? "bg-[#2563EB] text-white" : "text-[#64748B] hover:text-[#0B1221]"
                     }`}
                   >
                     {c === "reported" ? "Original" : c}
@@ -341,7 +341,7 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
                 key={p.id}
                 type="button"
                 onClick={() => applyPreset(p.tickers)}
-                className="shrink-0 whitespace-nowrap rounded-full border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-0.5 font-medium text-[#294765] hover:border-[#3973B9] hover:bg-white"
+                className="shrink-0 whitespace-nowrap rounded-full border border-[#CBD5E1] bg-[#F8FAFD] px-2.5 py-0.5 font-medium text-[#1E293B] hover:border-[#2563EB] hover:bg-white"
               >
                 {p.name} ({p.tickers.length})
               </button>
@@ -354,7 +354,7 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
           {selectedIds.map((id) => (
             <span
               key={id}
-              className="inline-flex items-center gap-1.5 rounded border border-[#294765]/30 bg-[#F5F7FA] px-2.5 py-1 text-[12px] font-semibold text-[#172B4D]"
+              className="inline-flex items-center gap-1.5 rounded border border-[#1E293B]/30 bg-[#F6F8FC] px-2.5 py-1 text-[12px] font-semibold text-[#0B1221]"
             >
               {id}
               <button
@@ -376,7 +376,7 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
                 value={pickerQuery}
                 onChange={(e) => setPickerQuery(e.target.value)}
                 placeholder={`Add ${dimension} (${selectedIds.length}/8)...`}
-                className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[12px] text-[#17202D] focus:border-[#3973B9]"
+                className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[12px] text-[#0B1221] focus:border-[#2563EB]"
               />
               {pickerQuery.trim().length > 0 && availableOptions.length > 0 && (
                 <div className="absolute left-0 top-full z-20 mt-1 max-h-56 w-80 overflow-y-auto rounded-md border border-[#CBD5E1] bg-white shadow-lg">
@@ -385,9 +385,9 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
                       key={opt.id}
                       type="button"
                       onClick={() => addEntity(opt.id)}
-                      className="flex w-full items-center justify-between px-3 py-2 text-left text-[12px] hover:bg-[#F5F7FA]"
+                      className="flex w-full items-center justify-between px-3 py-2 text-left text-[12px] hover:bg-[#F6F8FC]"
                     >
-                      <span className="truncate font-medium text-[#172B4D]">{opt.label}</span>
+                      <span className="truncate font-medium text-[#0B1221]">{opt.label}</span>
                       <span className="ml-2 shrink-0 text-[10px] text-[#64748B]">
                         <Plus className="inline h-3 w-3" /> {opt.meta}
                       </span>
@@ -423,9 +423,9 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
 
       {/* Multi-Currency FX Metadata Bar */}
       {dimension === "company" && comparison.meta.fxMeta && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#CBD5E1] bg-[#F8FAFC] px-4 py-2 text-[11px] text-[#475569]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#CBD5E1] bg-[#F8FAFD] px-4 py-2 text-[11px] text-[#475569]">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-[#172B4D]">
+            <span className="font-semibold text-[#0B1221]">
               Mata Uang Tampilan:{" "}
               {comparison.meta.fxMeta.displayCurrency === "reported"
                 ? "Original (Sesuai Laporan)"
@@ -470,8 +470,8 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
                 onClick={() => setActiveChartKey(c.rowKey)}
                 className={`rounded px-2.5 py-1 font-medium ${
                   activeChartKey === c.rowKey
-                    ? "bg-[#172B4D] text-white"
-                    : "border border-[#E2E8F0] bg-white text-[#64748B] hover:text-[#172B4D]"
+                    ? "bg-[#0B1221] text-white"
+                    : "border border-[#E6ECF5] bg-white text-[#64748B] hover:text-[#0B1221]"
                 }`}
               >
                 {c.label}
@@ -489,14 +489,14 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
       )}
 
       {/* Comparison Matrix Table */}
-      <section className="overflow-hidden rounded-md border border-[#E2E8F0] bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 text-[12px]">
+      <section className="overflow-hidden rounded-xl border border-[#E6ECF5] bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6ECF5] bg-[#F8FAFD] px-4 py-2.5 text-[12px]">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-[#172B4D]">
+            <span className="font-semibold text-[#0B1221]">
               Aligned Comparison Matrix ({comparison.entities.length} {comparison.dimension} entities)
             </span>
             <span className="text-[10.5px] text-[#64748B]">
-              · <strong className="font-mono text-[#17202D]">0</strong> = Nol aktual ·{" "}
+              · <strong className="font-mono text-[#0B1221]">0</strong> = Nol aktual ·{" "}
               <strong className="font-mono text-[#64748B]">—</strong> = Belum tersedia ·{" "}
               <strong className="font-mono text-[#64748B]">N/A</strong> = Tidak berlaku (archetype)
             </span>
@@ -509,7 +509,7 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
         <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-[12px]">
           <thead>
-            <tr className="border-b border-[#E2E8F0] bg-white text-[11px]">
+            <tr className="border-b border-[#E6ECF5] bg-white text-[11px]">
               <th className="ieq-sticky-col min-w-[160px] sm:min-w-[220px] bg-white px-3 py-3 font-semibold uppercase tracking-wide text-[#64748B]">
                 Metric / Dimension
               </th>
@@ -524,7 +524,7 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
                         size="xs"
                       />
                     )}
-                    <Link href={ent.href} className="font-semibold text-[#172B4D] hover:text-[#3973B9] hover:underline">
+                    <Link href={ent.href} className="font-semibold text-[#0B1221] hover:text-[#2563EB] hover:underline">
                       {ent.code}
                     </Link>
                   </div>
@@ -532,13 +532,13 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
                     {ent.name}
                   </div>
                   {ent.archetype && (
-                    <div className="mt-0.5 text-[10px] font-mono text-[#294765]">
+                    <div className="mt-0.5 text-[10px] font-mono text-[#1E293B]">
                       {ent.archetype} · {ent.latestPeriodLabel ?? "No filings"}
                     </div>
                   )}
                 </th>
               ))}
-              <th className="min-w-[115px] border-l border-[#E2E8F0] bg-[#F8FAFC] px-3 py-3 text-right font-semibold uppercase tracking-wide text-[#294765]">
+              <th className="min-w-[115px] border-l border-[#E6ECF5] bg-[#F8FAFD] px-3 py-3 text-right font-semibold uppercase tracking-wide text-[#1E293B]">
                 <div>Peer Median</div>
                 <div className="text-[9.5px] font-normal normal-case text-[#64748B]">
                   (n observasi valid)
@@ -547,7 +547,7 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
               {comparison.dimension === "company" && (
                 <th
                   data-testid="compare-industry-benchmark-col"
-                  className="min-w-[130px] border-l border-[#E2E8F0] bg-[#EEF4FB]/70 px-3 py-3 text-right font-semibold uppercase tracking-wide text-[#172B4D]"
+                  className="min-w-[130px] border-l border-[#E6ECF5] bg-[#EEF4FB]/70 px-3 py-3 text-right font-semibold uppercase tracking-wide text-[#0B1221]"
                 >
                   <div>Median Industri</div>
                   <div className="text-[9.5px] font-normal normal-case text-[#475569]">
@@ -591,17 +591,17 @@ function FragmentGroup({
 }) {
   return (
     <>
-      <tr className="border-y border-[#E2E8F0] bg-[#F5F7FA]">
+      <tr className="border-y border-[#E6ECF5] bg-[#F6F8FC]">
         <td
           colSpan={entityCount + (showIndustryBenchmark ? 3 : 2)}
-          className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#294765]"
+          className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#1E293B]"
         >
           {category}
         </td>
       </tr>
       {rows.map((row) => (
-        <tr key={row.rowKey} className="group border-b border-[#E2E8F0] hover:bg-[#F8FAFC]">
-          <td className="ieq-sticky-col bg-white px-3 py-2 font-medium text-[#172B4D] group-hover:bg-[#F8FAFC]">
+        <tr key={row.rowKey} className="group border-b border-[#E6ECF5] hover:bg-[#F8FAFD]">
+          <td className="ieq-sticky-col bg-white px-3 py-2 font-medium text-[#0B1221] group-hover:bg-[#F8FAFD]">
             {row.label}
             {row.isHigherBetter === 0 && (
               <span className="ml-1.5 text-[10px] font-normal text-[#64748B]">(↓ lower better)</span>
@@ -613,7 +613,7 @@ function FragmentGroup({
               title={cell.note}
               className={`px-3 py-2 align-top ${
                 row.valueFormat === "text"
-                  ? "text-left text-[11px] leading-relaxed text-[#17202D]"
+                  ? "text-left text-[11px] leading-relaxed text-[#0B1221]"
                   : "text-right tabular-nums"
               }`}
             >
@@ -624,13 +624,13 @@ function FragmentGroup({
               ) : cell.status === "missing" ? (
                 <span className="text-[#94A3B8]">—</span>
               ) : (
-                <span className="font-medium text-[#17202D]">
+                <span className="font-medium text-[#0B1221]">
                   {formatCellValue(cell.value, row.valueFormat)}
                 </span>
               )}
             </td>
           ))}
-          <td className="border-l border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-right font-semibold tabular-nums text-[#294765]">
+          <td className="border-l border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2 text-right font-semibold tabular-nums text-[#1E293B]">
             <div>
               {row.peerMedian !== null ? formatCellValue(row.peerMedian, row.valueFormat) : "—"}
             </div>
@@ -641,7 +641,7 @@ function FragmentGroup({
             )}
           </td>
           {showIndustryBenchmark && (
-            <td className="border-l border-[#E2E8F0] bg-[#EEF4FB]/40 px-3 py-2 text-right tabular-nums">
+            <td className="border-l border-[#E6ECF5] bg-[#EEF4FB]/40 px-3 py-2 text-right tabular-nums">
               {row.valueFormat === "text" ? (
                 <span className="text-[#94A3B8]">—</span>
               ) : row.industryComparable === false ? (
@@ -650,7 +650,7 @@ function FragmentGroup({
                 </span>
               ) : row.industryMedian !== null && row.industryMedian !== undefined ? (
                 <div>
-                  <div className="font-semibold text-[#172B4D]">
+                  <div className="font-semibold text-[#0B1221]">
                     {formatCellValue(row.industryMedian, row.valueFormat)}
                   </div>
                   <div className="text-[10px] text-[#64748B]">

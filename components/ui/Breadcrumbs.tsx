@@ -13,13 +13,13 @@ export function Breadcrumbs({ items }: { items: BreadcrumbItem[] }) {
         const isLast = idx === items.length - 1;
         return (
           <span key={`${item.label}-${idx}`} className="inline-flex items-center gap-1">
-            {idx > 0 && <ChevronRight className="h-3.5 w-3.5 text-[#94A3B8]" />}
+            {idx > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#94A3B8]" aria-hidden="true" />}
             {item.href && !isLast ? (
-              <Link href={item.href} className="transition-colors hover:text-[#172B4D] hover:underline">
+              <Link href={item.href} className="transition-colors hover:text-[#2563EB] hover:underline">
                 {item.label}
               </Link>
             ) : (
-              <span className="font-semibold text-[#172B4D]">{item.label}</span>
+              <span className="font-semibold text-[#0B1221]">{item.label}</span>
             )}
           </span>
         );

@@ -80,7 +80,7 @@ export function DriverRebalanceModal({ isAdmin, onClose, onApplied }: Props) {
     >
       <div className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-[#CBD5E1] bg-white shadow-xl">
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b border-[#E2E8F0] bg-[#172B4D] px-5 py-3.5 text-white">
+        <div className="flex items-center justify-between gap-3 border-b border-[#E6ECF5] bg-[#0B1221] px-5 py-3.5 text-white">
           <div>
             <div className="flex items-center gap-2 text-[15px] font-semibold">
               <GitCompare className="h-4 w-4 text-[#93C5FD]" />
@@ -116,16 +116,16 @@ export function DriverRebalanceModal({ isAdmin, onClose, onApplied }: Props) {
 
           {loading || !preview ? (
             <div className="space-y-2 py-8 text-center text-[12px] text-[#64748B]">
-              <RefreshCw className="mx-auto h-5 w-5 animate-spin text-[#3973B9]" />
+              <RefreshCw className="mx-auto h-5 w-5 animate-spin text-[#2563EB]" />
               Menyusun pratinjau diff, laporan konflik, dan uji korelasi Pearson dari D1...
             </div>
           ) : (
             <>
               {/* KPI Summary Strip */}
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-6">
-                <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
+                <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-2.5">
                   <div className="text-[10px] font-semibold uppercase text-[#64748B]">Master Baru</div>
-                  <div className="mt-0.5 font-mono text-[18px] font-bold text-[#172B4D]">
+                  <div className="mt-0.5 font-mono text-[18px] font-bold text-[#0B1221]">
                     +{preview.summary.newMasterDriversToAdd}
                   </div>
                   <div className="text-[10px] text-[#64748B]">Total: {preview.summary.totalMasterAfter}</div>
@@ -168,9 +168,9 @@ export function DriverRebalanceModal({ isAdmin, onClose, onApplied }: Props) {
               </div>
 
               {/* Integrity Badges */}
-              <div className="flex flex-wrap items-center gap-2 rounded border border-[#E2E8F0] bg-[#FAFCFF] px-3 py-2 text-[11px]">
-                <ShieldCheck className="h-4 w-4 text-[#23856D]" />
-                <span className="font-semibold text-[#172B4D]">Uji Integritas:</span>
+              <div className="flex flex-wrap items-center gap-2 rounded border border-[#E6ECF5] bg-[#FAFCFF] px-3 py-2 text-[11px]">
+                <ShieldCheck className="h-4 w-4 text-[#059669]" />
+                <span className="font-semibold text-[#0B1221]">Uji Integritas:</span>
                 <span className="rounded bg-[#ECFDF5] px-2 py-0.5 font-medium text-[#065F46]">
                   11/11 Sektor Tercakup: {preview.integrityChecks.allElevenSectorsCovered ? "OK" : "GAGAL"}
                 </span>
@@ -186,7 +186,7 @@ export function DriverRebalanceModal({ isAdmin, onClose, onApplied }: Props) {
               </div>
 
               {/* Tabs */}
-              <div className="flex gap-1 border-b border-[#E2E8F0]">
+              <div className="flex gap-1 border-b border-[#E6ECF5]">
                 {(
                   [
                     ["sectors", `Pratinjau 11 Sektor`],
@@ -200,8 +200,8 @@ export function DriverRebalanceModal({ isAdmin, onClose, onApplied }: Props) {
                     onClick={() => setTab(k)}
                     className={`border-b-2 px-3 py-2 text-[12px] font-semibold transition-colors ${
                       tab === k
-                        ? "border-[#172B4D] text-[#172B4D]"
-                        : "border-transparent text-[#64748B] hover:text-[#172B4D]"
+                        ? "border-[#0B1221] text-[#0B1221]"
+                        : "border-transparent text-[#64748B] hover:text-[#0B1221]"
                     }`}
                   >
                     {lbl}
@@ -212,13 +212,13 @@ export function DriverRebalanceModal({ isAdmin, onClose, onApplied }: Props) {
               {tab === "sectors" && (
                 <div className="space-y-2.5">
                   {preview.perSector.map((sec) => (
-                    <div key={sec.sectorCode} className="rounded border border-[#E2E8F0] p-3 text-[11.5px]">
+                    <div key={sec.sectorCode} className="rounded border border-[#E6ECF5] p-3 text-[11.5px]">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <strong className="text-[13px] text-[#172B4D]">
+                        <strong className="text-[13px] text-[#0B1221]">
                           {sec.sectorCode} · {sec.sectorName}
                         </strong>
                         <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10.5px]">
-                          <span className="rounded bg-[#F1F5F9] px-1.5 py-0.5 text-[#172B4D]">
+                          <span className="rounded bg-[#F1F5F9] px-1.5 py-0.5 text-[#0B1221]">
                             Target: {sec.targetCounts.primary}P / {sec.targetCounts.secondary}S / {sec.targetCounts.contextual}C
                           </span>
                           <span className="rounded bg-[#ECFDF5] px-1.5 py-0.5 text-[#065F46]">
@@ -274,7 +274,7 @@ export function DriverRebalanceModal({ isAdmin, onClose, onApplied }: Props) {
                       className={`flex items-start gap-2 rounded border p-2.5 ${
                         c.severity === "warning"
                           ? "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]"
-                          : "border-[#E2E8F0] bg-[#F8FAFC] text-[#334155]"
+                          : "border-[#E6ECF5] bg-[#F8FAFD] text-[#334155]"
                       }`}
                     >
                       <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -290,14 +290,14 @@ export function DriverRebalanceModal({ isAdmin, onClose, onApplied }: Props) {
               {tab === "correlations" && (
                 <div className="space-y-2 text-[11.5px]">
                   {preview.highCorrelations.length === 0 ? (
-                    <p className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-center text-[#64748B]">
+                    <p className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-4 text-center text-[#64748B]">
                       Tidak ada pasangan seri dengan korelasi |r| ≥ 0.85 pada observasi aktual yang tumpang tindih.
                     </p>
                   ) : (
-                    <div className="overflow-x-auto rounded border border-[#E2E8F0]">
+                    <div className="overflow-x-auto rounded border border-[#E6ECF5]">
                       <table className="w-full border-collapse text-left text-[11.5px]">
-                        <thead className="bg-[#F8FAFC] text-[10.5px] uppercase text-[#64748B]">
-                          <tr className="border-b border-[#E2E8F0]">
+                        <thead className="bg-[#F8FAFD] text-[10.5px] uppercase text-[#64748B]">
+                          <tr className="border-b border-[#E6ECF5]">
                             <th className="px-3 py-2">Pasangan Driver</th>
                             <th className="px-3 py-2 text-right">Pearson r</th>
                             <th className="px-3 py-2 text-right">Overlap (bln)</th>
@@ -305,10 +305,10 @@ export function DriverRebalanceModal({ isAdmin, onClose, onApplied }: Props) {
                             <th className="px-3 py-2">Catatan Risiko Bobot Ganda</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#E2E8F0]">
+                        <tbody className="divide-y divide-[#E6ECF5]">
                           {preview.highCorrelations.map((c, idx) => (
                             <tr key={idx}>
-                              <td className="px-3 py-2 font-mono font-semibold text-[#172B4D]">
+                              <td className="px-3 py-2 font-mono font-semibold text-[#0B1221]">
                                 {c.driverA} ↔ {c.driverB}
                               </td>
                               <td className="px-3 py-2 text-right font-mono font-bold text-[#B91C1C]">
@@ -317,7 +317,7 @@ export function DriverRebalanceModal({ isAdmin, onClose, onApplied }: Props) {
                               <td className="px-3 py-2 text-right font-mono text-[#475569]">
                                 {c.overlappingPoints}
                               </td>
-                              <td className="px-3 py-2 font-mono text-[#294765]">
+                              <td className="px-3 py-2 font-mono text-[#1E293B]">
                                 {c.sharedSectors.length > 0 ? c.sharedSectors.join(", ") : "Lintas sektor"}
                               </td>
                               <td className="px-3 py-2 text-[#475569]">{c.warning}</td>
@@ -334,7 +334,7 @@ export function DriverRebalanceModal({ isAdmin, onClose, onApplied }: Props) {
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6ECF5] bg-[#F8FAFD] px-5 py-3">
           <div className="text-[11px] text-[#64748B]">
             Bobot 60/30/10 (Primary/Secondary/Contextual) bersifat hipotesis awal — uji korelasi sebelum digunakan pada skor.
           </div>
@@ -351,7 +351,7 @@ export function DriverRebalanceModal({ isAdmin, onClose, onApplied }: Props) {
                 type="button"
                 disabled={loading || applying || !preview}
                 onClick={handleApply}
-                className="inline-flex items-center gap-1.5 rounded bg-[#172B4D] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#294765] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded bg-[#0B1221] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1E293B] disabled:opacity-50"
               >
                 {applying ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
                 {applying ? "Menerapkan..." : "Terapkan Rebalancing Blueprint"}

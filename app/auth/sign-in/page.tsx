@@ -45,47 +45,47 @@ export default function SignInPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md rounded-md border border-[#E2E8F0] bg-white p-6">
+    <div className="mx-auto max-w-md rounded-xl border border-[#E6ECF5] bg-white p-6">
       <div className="flex items-center gap-2.5">
         <BrandLogo size={32} />
         <div>
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#3973B9]">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#2563EB]">
             Better Auth · RBAC Access
           </div>
-          <h1 className="text-[17px] font-semibold text-[#172B4D]">
+          <h1 className="text-[17px] font-semibold text-[#0B1221]">
             {mode === "signin" ? "Masuk ke Indonesia Equity Intelligence" : "Buat Akun Riset / Investor"}
           </h1>
         </div>
       </div>
       <p className="mt-2 text-[12px] text-[#64748B]">
-        Tidak ada password default hardcoded. Akun baru otomatis dimulai dengan role <code className="font-mono text-[#172B4D]">viewer</code> dengan isolasi penuh untuk Watchlist, Catatan Riset, dan Valuasi pribadi.
+        Tidak ada password default hardcoded. Akun baru otomatis dimulai dengan role <code className="font-mono text-[#0B1221]">viewer</code> dengan isolasi penuh untuk Watchlist, Catatan Riset, dan Valuasi pribadi.
       </p>
 
       <form onSubmit={handleSubmit} className="mt-4 space-y-3 text-[12px]">
         {mode === "signup" && (
           <div>
-            <label className="block font-medium text-[#17202D]">Full Name</label>
+            <label className="block font-medium text-[#0B1221]">Full Name</label>
             <input
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="mt-1 h-9 w-full rounded border border-[#CBD5E1] px-3 focus:border-[#3973B9] focus:outline-none"
+              className="mt-1 h-9 w-full rounded border border-[#CBD5E1] px-3 focus:border-[#2563EB] focus:outline-none"
             />
           </div>
         )}
         <div>
-          <label className="block font-medium text-[#17202D]">Email Address</label>
+          <label className="block font-medium text-[#0B1221]">Email Address</label>
           <input
             type="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 h-9 w-full rounded border border-[#CBD5E1] px-3 focus:border-[#3973B9] focus:outline-none"
+            className="mt-1 h-9 w-full rounded border border-[#CBD5E1] px-3 focus:border-[#2563EB] focus:outline-none"
           />
         </div>
         <div>
-          <label className="block font-medium text-[#17202D]">
+          <label className="block font-medium text-[#0B1221]">
             {mode === "signup" ? "Password (min 8 chars)" : "Password"}
           </label>
           <input
@@ -94,12 +94,12 @@ export default function SignInPage() {
             minLength={mode === "signup" ? 8 : 1}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 h-9 w-full rounded border border-[#CBD5E1] px-3 focus:border-[#3973B9] focus:outline-none"
+            className="mt-1 h-9 w-full rounded border border-[#CBD5E1] px-3 focus:border-[#2563EB] focus:outline-none"
           />
         </div>
 
         {message && (
-          <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-[12px] text-[#294765]">
+          <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2 text-[12px] text-[#1E293B]">
             {message}
           </div>
         )}
@@ -107,21 +107,21 @@ export default function SignInPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="h-9 w-full rounded bg-[#172B4D] font-medium text-white hover:bg-[#294765] disabled:opacity-50"
+          className="h-9 w-full rounded bg-[#0B1221] font-medium text-white hover:bg-[#1E293B] disabled:opacity-50"
         >
           {submitting ? "Please wait..." : mode === "signin" ? "Sign In" : "Create Account"}
         </button>
       </form>
 
-      <div className="mt-4 flex items-center justify-between border-t border-[#E2E8F0] pt-3 text-[12px]">
+      <div className="mt-4 flex items-center justify-between border-t border-[#E6ECF5] pt-3 text-[12px]">
         <button
           type="button"
           onClick={() => setMode((m) => (m === "signin" ? "signup" : "signin"))}
-          className="font-medium text-[#3973B9] hover:underline"
+          className="font-medium text-[#2563EB] hover:underline"
         >
           {mode === "signin" ? "Need an account? Sign up" : "Already registered? Sign in"}
         </button>
-        <Link href="/" className="text-[#64748B] hover:text-[#172B4D]">
+        <Link href="/" className="text-[#64748B] hover:text-[#0B1221]">
           Back to Home
         </Link>
       </div>

@@ -19,7 +19,7 @@ export function BrandLogo({ size = 28 }: { size?: number }) {
       <path d="M6.5 14.5L15.8 9.8L23.4 5.8" stroke="#60A5FA" strokeWidth="1.4" strokeLinecap="round" strokeOpacity="0.85" />
       <defs>
         <linearGradient id="ieq-grad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#3973B9" />
+          <stop stopColor="#2563EB" />
           <stop offset="1" stopColor="#1D3E68" />
         </linearGradient>
       </defs>

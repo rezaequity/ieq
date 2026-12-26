@@ -35,7 +35,7 @@ function formatDriverNumber(val: number | null, unit: string): string {
 function DriverSparklineSvg({ points }: { points: { date: string; value: number }[] }) {
   if (points.length < 2) {
     return (
-      <div className="flex h-10 items-center justify-center rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-2 text-[10px] text-[#64748B]">
+      <div className="flex h-10 items-center justify-center rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFD] px-2 text-[10px] text-[#64748B]">
         Belum ada histori
       </div>
     );
@@ -56,7 +56,7 @@ function DriverSparklineSvg({ points }: { points: { date: string; value: number 
   });
 
   const delta = values[values.length - 1] - values[0];
-  const stroke = delta > 0 ? "#23856D" : delta < 0 ? "#C65353" : "#3973B9";
+  const stroke = delta > 0 ? "#059669" : delta < 0 ? "#E11D48" : "#2563EB";
 
   return (
     <svg
@@ -94,7 +94,7 @@ export function SectorDriversTab({
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-[15px] font-semibold text-[#172B4D]">
+            <h2 className="text-[15px] font-semibold text-[#0B1221]">
               Driver Makro &amp; Struktural Sektor ({drivers.length})
             </h2>
             <p className="text-[11.5px] text-[#64748B]">
@@ -103,14 +103,14 @@ export function SectorDriversTab({
           </div>
           <Link
             href={`/drivers?sector=${encodeURIComponent(sectorCode)}`}
-            className="text-[12px] font-medium text-[#3973B9] hover:underline"
+            className="text-[12px] font-medium text-[#2563EB] hover:underline"
           >
             Buka Repositori Driver Lengkap →
           </Link>
         </div>
 
         {drivers.length === 0 ? (
-          <div className="rounded-lg border border-[#E2E8F0] bg-white p-6 text-center text-[12px] text-[#64748B]">
+          <div className="rounded-lg border border-[#E6ECF5] bg-white p-6 text-center text-[12px] text-[#64748B]">
             Belum ada driver makro yang ditautkan ke sektor {sectorName}.
           </div>
         ) : (
@@ -118,13 +118,13 @@ export function SectorDriversTab({
             {drivers.map((d) => (
               <article
                 key={d.driverCode}
-                className="flex flex-col justify-between rounded-lg border border-[#E2E8F0] bg-white p-4 transition-colors hover:border-[#3973B9]"
+                className="flex flex-col justify-between rounded-lg border border-[#E6ECF5] bg-white p-4 transition-colors hover:border-[#2563EB]"
               >
                 <div>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#294765]">
+                        <span className="rounded bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#1E293B]">
                           L{d.layer}
                         </span>
                         <span className="text-[10.5px] font-medium text-[#64748B]">
@@ -140,7 +140,7 @@ export function SectorDriversTab({
                       </div>
                       <Link
                         href={`/drivers/${d.driverCode}`}
-                        className="mt-1 inline-block text-[13.5px] font-semibold text-[#172B4D] hover:text-[#3973B9] hover:underline"
+                        className="mt-1 inline-block text-[13.5px] font-semibold text-[#0B1221] hover:text-[#2563EB] hover:underline"
                       >
                         {d.driverName}
                       </Link>
@@ -150,12 +150,12 @@ export function SectorDriversTab({
                   </div>
 
                   {/* Latest Observation Row */}
-                  <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-2 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 tabular-nums">
+                  <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-2 rounded-md border border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2 tabular-nums">
                     <div>
                       <span className="text-[10px] font-semibold uppercase text-[#64748B]">
                         Observasi Terakhir
                       </span>
-                      <div className="text-[15px] font-bold text-[#172B4D]">
+                      <div className="text-[15px] font-bold text-[#0B1221]">
                         {formatDriverNumber(d.latestValue, d.unit)}{" "}
                         {d.latestValue !== null && d.unit && !d.unit.includes("%") && (
                           <span className="text-[11px] font-normal text-[#64748B]">
@@ -201,7 +201,7 @@ export function SectorDriversTab({
                         );
                       })}
                       {d.subIndustryScope && (
-                        <span className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-0.5 font-medium text-[#475569]">
+                        <span className="rounded border border-[#E6ECF5] bg-[#F8FAFD] px-1.5 py-0.5 font-medium text-[#475569]">
                           Sub: {d.subIndustryScope}
                         </span>
                       )}
@@ -213,7 +213,7 @@ export function SectorDriversTab({
                   <span>
                     {d.targetMetricText ? `Target: ${d.targetMetricText}` : `Frekuensi: ${d.frequency}`}
                   </span>
-                  <span className="inline-flex items-center gap-1 font-medium text-[#294765]">
+                  <span className="inline-flex items-center gap-1 font-medium text-[#1E293B]">
                     <Clock className="h-3 w-3" aria-hidden="true" />
                     {d.lagText ?? `${d.observationCount} obs. tersimpan`}
                   </span>
@@ -225,8 +225,8 @@ export function SectorDriversTab({
       </section>
 
       {/* Jalur Transmisi */}
-      <section className="rounded-lg border border-[#E2E8F0] bg-white p-4">
-        <h2 className="text-[14px] font-semibold text-[#172B4D]">
+      <section className="rounded-lg border border-[#E6ECF5] bg-white p-4">
+        <h2 className="text-[14px] font-semibold text-[#0B1221]">
           Jalur Transmisi Makro ke Laba &amp; Metrik ({transmissions.length})
         </h2>
         <p className="mt-0.5 text-[11.5px] text-[#64748B]">
@@ -234,7 +234,7 @@ export function SectorDriversTab({
         </p>
 
         {transmissions.length === 0 ? (
-          <p className="mt-3 rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 text-[12px] text-[#64748B]">
+          <p className="mt-3 rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFD] p-4 text-[12px] text-[#64748B]">
             Belum ada jalur transmisi tingkat sektor yang dipetakan untuk {sectorName}.
           </p>
         ) : (
@@ -242,12 +242,12 @@ export function SectorDriversTab({
             {transmissions.map((t) => (
               <div
                 key={String(t.id)}
-                className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-[12px]"
+                className="rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-3 text-[12px]"
               >
-                <div className="flex flex-wrap items-center gap-1.5 font-semibold text-[#172B4D]">
+                <div className="flex flex-wrap items-center gap-1.5 font-semibold text-[#0B1221]">
                   <Link
                     href={`/drivers/${t.sourceDriverCode}`}
-                    className="text-[#3973B9] hover:underline"
+                    className="text-[#2563EB] hover:underline"
                   >
                     {t.sourceDriverName}
                   </Link>
@@ -266,7 +266,7 @@ export function SectorDriversTab({
                       {directionLabel(t.direction)}
                     </span>
                     {t.typicalLagQuarters !== null && (
-                      <span className="font-semibold text-[#172B4D]">
+                      <span className="font-semibold text-[#0B1221]">
                         Lag {t.typicalLagQuarters}Q
                       </span>
                     )}
@@ -298,10 +298,10 @@ export function SectorFundamentalsTab({
   return (
     <div className="space-y-5">
       {/* Banner Periode & Coverage LK */}
-      <section className="rounded-lg border border-[#E2E8F0] bg-white p-4">
+      <section className="rounded-lg border border-[#E6ECF5] bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-[15px] font-semibold text-[#172B4D]">
+            <h2 className="text-[15px] font-semibold text-[#0B1221]">
               Ringkasan Median Rasio Fundamental — {sectorName}
             </h2>
             <p className="mt-0.5 text-[11.5px] text-[#64748B]">
@@ -309,11 +309,11 @@ export function SectorFundamentalsTab({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-[11.5px] tabular-nums">
-            <span className="rounded-md border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1 text-[#172B4D]">
+            <span className="rounded-md border border-[#CBD5E1] bg-[#F8FAFD] px-2.5 py-1 text-[#0B1221]">
               Periode Acuan:{" "}
               <strong>{fundamentals.dominantPeriodLabel ?? "Belum ada periode LK"}</strong>
             </span>
-            <span className="rounded-md border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1 text-[#172B4D]">
+            <span className="rounded-md border border-[#CBD5E1] bg-[#F8FAFD] px-2.5 py-1 text-[#0B1221]">
               Coverage LK:{" "}
               <strong>
                 {fundamentals.issuersWithFinancials}/{fundamentals.totalIssuers} (
@@ -338,12 +338,12 @@ export function SectorFundamentalsTab({
         {fundamentals.issuersWithFinancials === 0 && (
           <div
             data-testid="fundamentals-empty-banner"
-            className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#CBD5E1] bg-[#F8FAFC] px-4 py-3 text-[12px]"
+            className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#CBD5E1] bg-[#F8FAFD] px-4 py-3 text-[12px]"
           >
             <div className="flex items-start gap-2.5">
-              <Database className="mt-0.5 h-4 w-4 shrink-0 text-[#3973B9]" aria-hidden="true" />
+              <Database className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" aria-hidden="true" />
               <div>
-                <div className="font-semibold text-[#172B4D]">
+                <div className="font-semibold text-[#0B1221]">
                   Data Laporan Keuangan belum tersedia untuk emiten di {sectorName}
                 </div>
                 <p className="mt-0.5 text-[11.5px] text-[#64748B]">
@@ -353,7 +353,7 @@ export function SectorFundamentalsTab({
             </div>
             <Link
               href="/financial-database"
-              className="shrink-0 rounded-md bg-[#172B4D] px-3 py-1.5 text-[11.5px] font-medium text-white hover:bg-[#294765]"
+              className="shrink-0 rounded-md bg-[#0B1221] px-3 py-1.5 text-[11.5px] font-medium text-white hover:bg-[#1E293B]"
             >
               Buka Database LK →
             </Link>
@@ -361,10 +361,10 @@ export function SectorFundamentalsTab({
         )}
 
         {/* Tabel Median Rasio */}
-        <div className="mt-4 overflow-x-auto rounded-md border border-[#E2E8F0]">
+        <div className="mt-4 overflow-x-auto rounded-md border border-[#E6ECF5]">
           <table className="w-full min-w-[600px] border-collapse text-left text-[12px]">
             <thead>
-              <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+              <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
                 <th className="px-4 py-2.5">Rasio</th>
                 <th className="px-4 py-2.5">Kategori</th>
                 <th className="px-4 py-2.5 text-right">Median Sektor</th>
@@ -373,12 +373,12 @@ export function SectorFundamentalsTab({
                 <th className="px-4 py-2.5">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody className="divide-y divide-[#E6ECF5]">
               {fundamentals.ratios.map((r) => (
                 <tr key={r.metricCode} className="hover:bg-[#FAFBFD]">
-                  <td className="px-4 py-2.5 font-semibold text-[#172B4D]">{r.label}</td>
+                  <td className="px-4 py-2.5 font-semibold text-[#0B1221]">{r.label}</td>
                   <td className="px-4 py-2.5 text-[#64748B]">{r.category}</td>
-                  <td className="px-4 py-2.5 text-right font-bold text-[#17202D] tabular-nums">
+                  <td className="px-4 py-2.5 text-right font-bold text-[#0B1221] tabular-nums">
                     {r.suppressed ? (
                       <span className="font-normal text-[#94A3B8]">—</span>
                     ) : (
@@ -442,11 +442,11 @@ export function MarketDataReadinessCard({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-2.5">
-          <div className="rounded-md bg-[#EEF4FB] p-2 text-[#3973B9]">
+          <div className="rounded-md bg-[#EEF4FB] p-2 text-[#2563EB]">
             <TrendingUp className="h-4 w-4" aria-hidden="true" />
           </div>
           <div>
-            <h3 className="text-[13.5px] font-semibold text-[#172B4D]">
+            <h3 className="text-[13.5px] font-semibold text-[#0B1221]">
               Performa Sektor vs IHSG &amp; Valuasi Berbasis Harga — Menunggu Integrasi Feed Pasar
             </h3>
             <p className="mt-0.5 text-[11.5px] leading-relaxed text-[#64748B]">
@@ -455,13 +455,13 @@ export function MarketDataReadinessCard({
             </p>
           </div>
         </div>
-        <span className="shrink-0 rounded-full border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#475569]">
+        <span className="shrink-0 rounded-full border border-[#CBD5E1] bg-[#F8FAFD] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#475569]">
           Menunggu Feed Harga
         </span>
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4 text-[11px]">
-        <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
+        <div className="rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-2.5">
           <div className="text-[10px] font-semibold uppercase text-[#64748B]">
             Return 1D / 1W / 1M / YTD / 1Y
           </div>
@@ -470,7 +470,7 @@ export function MarketDataReadinessCard({
             {readiness.hasBenchmarkIndex ? "Aktif" : "Butuh indeks sektoral & IHSG"}
           </div>
         </div>
-        <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
+        <div className="rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-2.5">
           <div className="text-[10px] font-semibold uppercase text-[#64748B]">
             Valuasi Median P/E
           </div>
@@ -479,7 +479,7 @@ export function MarketDataReadinessCard({
             {readiness.hasPriceFeed ? "Sebagian" : "Butuh harga penutupan & EPS"}
           </div>
         </div>
-        <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
+        <div className="rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-2.5">
           <div className="text-[10px] font-semibold uppercase text-[#64748B]">
             Valuasi Median P/B
           </div>
@@ -488,7 +488,7 @@ export function MarketDataReadinessCard({
             {readiness.hasPriceFeed ? "Sebagian" : "Butuh harga penutupan & BVPS"}
           </div>
         </div>
-        <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
+        <div className="rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-2.5">
           <div className="text-[10px] font-semibold uppercase text-[#64748B]">
             Bobot Kapitalisasi Pasar
           </div>

@@ -158,10 +158,10 @@ export function SectorWorkstationClient({
               aria-selected={isActive}
               data-testid={`workstation-tab-${tab.id}`}
               onClick={() => handleTabChange(tab.id)}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-2 text-[12px] font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] ${
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-2 text-[12px] font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
                 isActive
-                  ? "bg-[#172B4D] text-white shadow-2xs"
-                  : "text-[#475569] hover:bg-[#F5F7FA] hover:text-[#172B4D]"
+                  ? "bg-[#0B1221] text-white shadow-2xs"
+                  : "text-[#475569] hover:bg-[#F6F8FC] hover:text-[#0B1221]"
               }`}
             >
               <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -185,10 +185,10 @@ export function SectorWorkstationClient({
         <div className="space-y-5">
           {data.sector.idxMarketNotes && (
             <section className="rounded-lg border border-[#CBD5E1] bg-white p-4">
-              <h2 className="text-[13px] font-semibold uppercase tracking-wide text-[#294765]">
+              <h2 className="text-[13px] font-semibold uppercase tracking-wide text-[#1E293B]">
                 Konteks Struktur Pasar IDX — {data.sector.name}
               </h2>
-              <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#17202D]">
+              <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#0B1221]">
                 {data.sector.idxMarketNotes}
               </p>
             </section>
@@ -211,8 +211,8 @@ export function SectorWorkstationClient({
             </div>
 
             <aside className="space-y-4">
-              <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
-                <h2 className="text-[14px] font-semibold text-[#172B4D]">
+              <div className="rounded-lg border border-[#E6ECF5] bg-white p-4">
+                <h2 className="text-[14px] font-semibold text-[#0B1221]">
                   Katalis Utama Sektor ({data.catalysts.length})
                 </h2>
                 <div className="mt-2.5 space-y-2 text-[12px]">
@@ -224,9 +224,9 @@ export function SectorWorkstationClient({
                     data.catalysts.map((c) => (
                       <div
                         key={c.id}
-                        className="rounded-md border border-[#23856D]/25 bg-[#23856D]/5 p-2.5"
+                        className="rounded-md border border-[#059669]/25 bg-[#059669]/5 p-2.5"
                       >
-                        <div className="font-semibold text-[#172B4D]">{c.title}</div>
+                        <div className="font-semibold text-[#0B1221]">{c.title}</div>
                         {c.description && (
                           <p className="mt-1 text-[11px] leading-relaxed text-[#475569]">
                             {c.description}
@@ -238,8 +238,8 @@ export function SectorWorkstationClient({
                 </div>
               </div>
 
-              <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
-                <h2 className="text-[14px] font-semibold text-[#172B4D]">
+              <div className="rounded-lg border border-[#E6ECF5] bg-white p-4">
+                <h2 className="text-[14px] font-semibold text-[#0B1221]">
                   Risiko Utama Sektor ({data.risks.length})
                 </h2>
                 <div className="mt-2.5 space-y-2 text-[12px]">
@@ -251,10 +251,10 @@ export function SectorWorkstationClient({
                     data.risks.map((r) => (
                       <div
                         key={r.id}
-                        className="rounded-md border border-[#E2E8F0] bg-[#FFFDF9] p-2.5"
+                        className="rounded-md border border-[#E6ECF5] bg-[#FFFDF9] p-2.5"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-[#172B4D]">{r.title}</span>
+                          <span className="font-semibold text-[#0B1221]">{r.title}</span>
                           <PriorityBadge priority={r.severity} />
                         </div>
                         {r.description && (
@@ -263,7 +263,7 @@ export function SectorWorkstationClient({
                           </p>
                         )}
                         {r.mitigantNote && (
-                          <p className="mt-1 text-[11px] text-[#294765]">
+                          <p className="mt-1 text-[11px] text-[#1E293B]">
                             <strong>Fokus Riset:</strong> {r.mitigantNote}
                           </p>
                         )}

@@ -372,7 +372,7 @@ export function CompanyResearchManagerModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/60 p-3 sm:p-5 backdrop-blur-xs">
       <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-[#CBD5E1] bg-white shadow-xl">
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-[#172B4D] px-4 py-3 text-white">
+        <div className="flex items-center justify-between border-b border-[#E6ECF5] bg-[#0B1221] px-4 py-3 text-white">
           <div>
             <div className="text-[14px] font-semibold">
               Kelola Data Riset Perusahaan — IDX:{ticker} ({companyName})
@@ -392,10 +392,10 @@ export function CompanyResearchManagerModal({
         </div>
 
         {/* 5-Step Workflow Strip */}
-        <div className="hidden sm:flex items-center justify-between border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-[11px] text-[#475569]">
+        <div className="hidden sm:flex items-center justify-between border-b border-[#E6ECF5] bg-[#F8FAFD] px-4 py-2 text-[11px] text-[#475569]">
           {["1. Emiten Terpilih", "2. Pilih Dataset", "3. Input / Upload", "4. Validasi & Preview", "5. Simpan & Audit"].map(
             (step, i) => (
-              <span key={step} className={`font-medium ${i <= 2 ? "text-[#172B4D]" : "text-[#64748B]"}`}>
+              <span key={step} className={`font-medium ${i <= 2 ? "text-[#0B1221]" : "text-[#64748B]"}`}>
                 {step}
               </span>
             )
@@ -403,7 +403,7 @@ export function CompanyResearchManagerModal({
         </div>
 
         {/* Dataset Tabs */}
-        <div className="flex items-center gap-1 overflow-x-auto border-b border-[#E2E8F0] bg-white px-4 pt-2">
+        <div className="flex items-center gap-1 overflow-x-auto border-b border-[#E6ECF5] bg-white px-4 pt-2">
           {(
             [
               ["assets", "Aset & Lokasi"],
@@ -422,8 +422,8 @@ export function CompanyResearchManagerModal({
               }}
               className={`border-b-2 px-3 py-2 text-[12px] font-semibold whitespace-nowrap ${
                 tab === id
-                  ? "border-[#172B4D] text-[#172B4D]"
-                  : "border-transparent text-[#64748B] hover:text-[#172B4D]"
+                  ? "border-[#0B1221] text-[#0B1221]"
+                  : "border-transparent text-[#64748B] hover:text-[#0B1221]"
               }`}
             >
               {label}
@@ -434,12 +434,12 @@ export function CompanyResearchManagerModal({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {errorMsg && (
-            <div className="rounded border border-[#C65353]/40 bg-[#FEF2F2] px-3 py-2 text-[12px] text-[#991B1B]">
+            <div className="rounded border border-[#E11D48]/40 bg-[#FEF2F2] px-3 py-2 text-[12px] text-[#991B1B]">
               {errorMsg}
             </div>
           )}
           {successMsg && (
-            <div className="flex items-center gap-2 rounded border border-[#23856D]/40 bg-[#ECFDF5] px-3 py-2 text-[12px] text-[#065F46]">
+            <div className="flex items-center gap-2 rounded border border-[#059669]/40 bg-[#ECFDF5] px-3 py-2 text-[12px] text-[#065F46]">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>{successMsg}</span>
             </div>
@@ -625,7 +625,7 @@ export function CompanyResearchManagerModal({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="w-full rounded bg-[#172B4D] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#294765] disabled:opacity-50"
+                  className="w-full rounded bg-[#0B1221] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#1E293B] disabled:opacity-50"
                 >
                   {saving ? "Menyimpan..." : "Simpan Aset Perusahaan"}
                 </button>
@@ -829,7 +829,7 @@ export function CompanyResearchManagerModal({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded bg-[#172B4D] px-5 py-2 text-[12px] font-semibold text-white hover:bg-[#294765] disabled:opacity-50"
+                  className="rounded bg-[#0B1221] px-5 py-2 text-[12px] font-semibold text-white hover:bg-[#1E293B] disabled:opacity-50"
                 >
                   {saving ? "Menyimpan..." : "Simpan Izin / Lisensi"}
                 </button>
@@ -914,10 +914,10 @@ export function CompanyResearchManagerModal({
                   className="mt-1 w-full rounded border border-[#CBD5E1] px-2.5 py-1.5"
                 />
               </div>
-              <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-3 sm:col-span-2">
+              <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFD] p-3 sm:col-span-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="inline-flex cursor-pointer items-center gap-2 text-[12px] font-semibold text-[#172B4D]">
-                    <ImagePlus className="h-4 w-4 text-[#3973B9]" />
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-[12px] font-semibold text-[#0B1221]">
+                    <ImagePlus className="h-4 w-4 text-[#2563EB]" />
                     <span>Upload Foto Produk / Brand ke R2 (PNG/JPG/WebP/SVG, otomatis dikompresi)</span>
                     <input
                       type="file"
@@ -938,7 +938,7 @@ export function CompanyResearchManagerModal({
                   </select>
                 </div>
                 {mediaFile && (
-                  <div className="mt-1.5 text-[11px] text-[#23856D]">
+                  <div className="mt-1.5 text-[11px] text-[#059669]">
                     File terpilih: <strong>{mediaFile.name}</strong> ({(mediaFile.size / 1024).toFixed(1)} KB)
                   </div>
                 )}
@@ -956,7 +956,7 @@ export function CompanyResearchManagerModal({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded bg-[#172B4D] px-5 py-2 text-[12px] font-semibold text-white hover:bg-[#294765] disabled:opacity-50"
+                  className="rounded bg-[#0B1221] px-5 py-2 text-[12px] font-semibold text-white hover:bg-[#1E293B] disabled:opacity-50"
                 >
                   {saving ? "Menyimpan..." : "Simpan Produk / Brand"}
                 </button>
@@ -1006,15 +1006,15 @@ export function CompanyResearchManagerModal({
                       },
                     ])
                   }
-                  className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#172B4D] hover:bg-[#F8FAFC]"
+                  className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD]"
                 >
                   <Plus className="h-3.5 w-3.5" /> Tambah Baris KPI
                 </button>
               </div>
 
-              <div className="overflow-x-auto rounded border border-[#E2E8F0]">
+              <div className="overflow-x-auto rounded border border-[#E6ECF5]">
                 <table className="w-full text-left text-[11px]">
-                  <thead className="bg-[#F8FAFC] text-[#475569]">
+                  <thead className="bg-[#F8FAFD] text-[#475569]">
                     <tr>
                       <th className="px-2 py-2">Kode KPI</th>
                       <th className="px-2 py-2">Label KPI</th>
@@ -1025,7 +1025,7 @@ export function CompanyResearchManagerModal({
                       <th className="px-2 py-2 w-8" />
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
+                  <tbody className="divide-y divide-[#E6ECF5]">
                     {kpiRows.map((row, idx) => (
                       <tr key={idx}>
                         <td className="p-1.5">
@@ -1102,7 +1102,7 @@ export function CompanyResearchManagerModal({
                           <button
                             type="button"
                             onClick={() => setKpiRows((prev) => prev.filter((_, i) => i !== idx))}
-                            className="text-[#94A3B8] hover:text-[#C65353]"
+                            className="text-[#94A3B8] hover:text-[#E11D48]"
                             aria-label="Hapus baris"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -1119,7 +1119,7 @@ export function CompanyResearchManagerModal({
                   type="button"
                   disabled={saving}
                   onClick={() => handleSaveKpis("dry_run")}
-                  className="rounded border border-[#CBD5E1] bg-white px-4 py-1.5 text-[12px] font-semibold text-[#172B4D] hover:bg-[#F8FAFC]"
+                  className="rounded border border-[#CBD5E1] bg-white px-4 py-1.5 text-[12px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD]"
                 >
                   Dry-Run Validasi
                 </button>
@@ -1127,7 +1127,7 @@ export function CompanyResearchManagerModal({
                   type="button"
                   disabled={saving}
                   onClick={() => handleSaveKpis("commit")}
-                  className="rounded bg-[#172B4D] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#294765]"
+                  className="rounded bg-[#0B1221] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1E293B]"
                 >
                   {saving ? "Menyimpan..." : "Simpan Observasi KPI"}
                 </button>
@@ -1176,10 +1176,10 @@ export function CompanyResearchManagerModal({
                 </div>
               </div>
 
-              <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 text-center">
+              <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFD] p-4 text-center">
                 <label className="inline-flex cursor-pointer flex-col items-center gap-1.5">
-                  <FileSpreadsheet className="h-6 w-6 text-[#3973B9]" />
-                  <span className="font-semibold text-[#172B4D]">
+                  <FileSpreadsheet className="h-6 w-6 text-[#2563EB]" />
+                  <span className="font-semibold text-[#0B1221]">
                     {importFile ? `File terpilih: ${importFile.name}` : "Pilih File .CSV atau .XLSX (Excel)"}
                   </span>
                   <span className="text-[11px] text-[#64748B]">
@@ -1209,13 +1209,13 @@ export function CompanyResearchManagerModal({
               />
 
               {importPreview && (
-                <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-[11px] space-y-2">
-                  <div className="flex flex-wrap gap-4 font-semibold text-[#172B4D]">
+                <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-3 text-[11px] space-y-2">
+                  <div className="flex flex-wrap gap-4 font-semibold text-[#0B1221]">
                     <span>Total Baris: {importPreview.totalRows}</span>
-                    <span className="text-[#23856D]">Baru: {importPreview.insertedRows}</span>
-                    <span className="text-[#3973B9]">Revisi: {importPreview.revisedRows}</span>
+                    <span className="text-[#059669]">Baru: {importPreview.insertedRows}</span>
+                    <span className="text-[#2563EB]">Revisi: {importPreview.revisedRows}</span>
                     <span className="text-[#64748B]">Skip: {importPreview.skippedRows}</span>
-                    <span className="text-[#C65353]">Error: {importPreview.failedRows}</span>
+                    <span className="text-[#E11D48]">Error: {importPreview.failedRows}</span>
                   </div>
                   {importPreview.parseErrors && importPreview.parseErrors.length > 0 && (
                     <ul className="list-disc pl-4 text-[#991B1B]">
@@ -1234,7 +1234,7 @@ export function CompanyResearchManagerModal({
                   type="button"
                   disabled={saving}
                   onClick={() => handleBulkImport("dry_run")}
-                  className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-4 py-1.5 font-semibold text-[#172B4D] hover:bg-[#F8FAFC]"
+                  className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-4 py-1.5 font-semibold text-[#0B1221] hover:bg-[#F8FAFD]"
                 >
                   Dry-Run Preview
                 </button>
@@ -1242,7 +1242,7 @@ export function CompanyResearchManagerModal({
                   type="button"
                   disabled={saving}
                   onClick={() => handleBulkImport("commit")}
-                  className="inline-flex items-center gap-1.5 rounded bg-[#172B4D] px-4 py-1.5 font-semibold text-white hover:bg-[#294765]"
+                  className="inline-flex items-center gap-1.5 rounded bg-[#0B1221] px-4 py-1.5 font-semibold text-white hover:bg-[#1E293B]"
                 >
                   <Upload className="h-3.5 w-3.5" />
                   {saving ? "Mengimpor..." : "Commit Import ke D1"}

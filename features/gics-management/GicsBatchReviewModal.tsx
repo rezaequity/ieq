@@ -79,11 +79,11 @@ export function GicsBatchReviewModal({
       aria-labelledby="batch-review-title"
     >
       <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-lg border border-[#CBD5E1] bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-[#E6ECF5] px-5 py-3.5">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-[#23856D]" />
+            <ShieldCheck className="h-5 w-5 text-[#059669]" />
             <div>
-              <h3 id="batch-review-title" className="text-[15px] font-semibold text-[#172B4D]">
+              <h3 id="batch-review-title" className="text-[15px] font-semibold text-[#0B1221]">
                 Batch Review Klasifikasi GICS ({selectedCompanies.length} Emiten Terpilih)
               </h3>
               <p className="text-[11px] text-[#64748B]">
@@ -95,7 +95,7 @@ export function GicsBatchReviewModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog"
-            className="rounded p-1 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#172B4D]"
+            className="rounded p-1 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0B1221]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -103,8 +103,8 @@ export function GicsBatchReviewModal({
 
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-4">
           {missingSubIndustryCount > 0 && decision === "verified" && (
-            <div className="flex items-start gap-2 rounded-md border border-[#D69B32]/40 bg-[#FFFBF0] px-3.5 py-2.5 text-[11px] text-[#7A540E]">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D69B32]" />
+            <div className="flex items-start gap-2 rounded-md border border-[#D97706]/40 bg-[#FFFBF0] px-3.5 py-2.5 text-[11px] text-[#7A540E]">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
               <span>
                 <strong>Perlindungan Integritas Bukti:</strong> {missingSubIndustryCount} dari{" "}
                 {selectedCompanies.length} emiten belum memiliki pemetaan Sub-Industri GICS sehingga
@@ -115,10 +115,10 @@ export function GicsBatchReviewModal({
           )}
 
           {/* Selected Companies Preview Table */}
-          <div className="max-h-52 overflow-y-auto rounded-md border border-[#E2E8F0]">
+          <div className="max-h-52 overflow-y-auto rounded-md border border-[#E6ECF5]">
             <table className="w-full border-collapse text-left text-[11px]">
-              <thead className="sticky top-0 bg-[#F8FAFC] text-[10px] font-semibold uppercase text-[#64748B]">
-                <tr className="border-b border-[#E2E8F0]">
+              <thead className="sticky top-0 bg-[#F8FAFD] text-[10px] font-semibold uppercase text-[#64748B]">
+                <tr className="border-b border-[#E6ECF5]">
                   <th className="px-3 py-2">Ticker</th>
                   <th className="px-3 py-2">Nama Perusahaan</th>
                   <th className="px-3 py-2">Sub-Industri Saat Ini</th>
@@ -131,10 +131,10 @@ export function GicsBatchReviewModal({
                   const hasSub = Boolean(c.subIndustryCode);
                   return (
                     <tr key={c.companyId}>
-                      <td className="px-3 py-1.5 font-mono font-bold text-[#172B4D]">
+                      <td className="px-3 py-1.5 font-mono font-bold text-[#0B1221]">
                         {c.primaryTicker}
                       </td>
-                      <td className="px-3 py-1.5 text-[#17202D] max-w-[180px] truncate">
+                      <td className="px-3 py-1.5 text-[#0B1221] max-w-[180px] truncate">
                         {c.officialName}
                       </td>
                       <td className="px-3 py-1.5 text-[#475569] max-w-[200px] truncate">
@@ -167,7 +167,7 @@ export function GicsBatchReviewModal({
               <select
                 value={decision}
                 onChange={(e) => setDecision(e.target.value as "verified" | "provisional")}
-                className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#17202D]"
+                className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#0B1221]"
               >
                 <option value="verified">Verified (Terverifikasi dengan Bukti Resmi)</option>
                 <option value="provisional">Provisional (Pertahankan Sementara)</option>
@@ -178,7 +178,7 @@ export function GicsBatchReviewModal({
               <select
                 value={confidenceLevel}
                 onChange={(e) => setConfidenceLevel(e.target.value as "high" | "medium" | "low")}
-                className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#17202D]"
+                className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#0B1221]"
               >
                 <option value="high">High — Bukti Laporan Tahunan / Segmen Pendapatan Jelas</option>
                 <option value="medium">Medium — Profil IDX / Sumber Sekunder Valid</option>
@@ -196,7 +196,7 @@ export function GicsBatchReviewModal({
               value={sourceReference}
               onChange={(e) => setSourceReference(e.target.value)}
               placeholder="Mis. IDX Annual Report FY2025 + MSCI GICS Methodology Apr-2026"
-              className="mt-1 w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#17202D]"
+              className="mt-1 w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#0B1221]"
             />
           </label>
 
@@ -207,28 +207,28 @@ export function GicsBatchReviewModal({
               value={reviewerNotes}
               onChange={(e) => setReviewerNotes(e.target.value)}
               placeholder="Mis. Dominasi pendapatan >60% sesuai definisi sub-industri GICS..."
-              className="mt-1 w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#17202D]"
+              className="mt-1 w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#0B1221]"
             />
           </label>
 
           {error && (
-            <div className="rounded border border-[#C65353]/40 bg-[#FFF5F5] px-3 py-2 text-[12px] text-[#A83838]">
+            <div className="rounded border border-[#E11D48]/40 bg-[#FFF5F5] px-3 py-2 text-[12px] text-[#A83838]">
               {error}
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 border-t border-[#E2E8F0] pt-3">
+          <div className="flex items-center justify-end gap-2 border-t border-[#E6ECF5] pt-3">
             <button
               type="button"
               onClick={onClose}
-              className="rounded border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#475569] hover:bg-[#F8FAFC]"
+              className="rounded border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#475569] hover:bg-[#F8FAFD]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-1.5 rounded bg-[#23856D] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1B6B57] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded bg-[#059669] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1B6B57] disabled:opacity-50"
             >
               <ShieldCheck className="h-3.5 w-3.5" />
               {submitting

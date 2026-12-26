@@ -122,15 +122,15 @@ interface Props {
 
 function statusPillClass(status: string): string {
   if (status === "operating" || status === "active") {
-    return "border-[#23856D]/30 bg-[#ECFDF5] text-[#065F46]";
+    return "border-[#059669]/30 bg-[#ECFDF5] text-[#065F46]";
   }
   if (status === "development" || status === "renewal" || status === "pilot" || status === "pending") {
-    return "border-[#D69B32]/40 bg-[#FFFBF0] text-[#92400E]";
+    return "border-[#D97706]/40 bg-[#FFFBF0] text-[#92400E]";
   }
   if (status === "expired" || status === "suspended" || status === "inactive" || status === "discontinued") {
-    return "border-[#C65353]/30 bg-[#FEF2F2] text-[#991B1B]";
+    return "border-[#E11D48]/30 bg-[#FEF2F2] text-[#991B1B]";
   }
-  return "border-[#CBD5E1] bg-[#F8FAFC] text-[#475569]";
+  return "border-[#CBD5E1] bg-[#F8FAFD] text-[#475569]";
 }
 
 export function SectorBusinessAssetsPanel({
@@ -209,7 +209,7 @@ export function SectorBusinessAssetsPanel({
   return (
     <div className="space-y-4">
       {/* Sector Module Banner + Multi-Module Switcher */}
-      <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
+      <section className="rounded-xl border border-[#E6ECF5] bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -219,7 +219,7 @@ export function SectorBusinessAssetsPanel({
               >
                 GICS {cfg.sectorCode} · {cfg.shortLabel}
               </span>
-              <h2 className="text-[15px] font-semibold text-[#172B4D]">{cfg.titleId}</h2>
+              <h2 className="text-[15px] font-semibold text-[#0B1221]">{cfg.titleId}</h2>
             </div>
             <p className="mt-1 text-[12px] text-[#64748B]">
               Workstation bisnis adaptif sektor — menampilkan aset fisik, perizinan, produk/brand, KPI operasional, dan
@@ -229,7 +229,7 @@ export function SectorBusinessAssetsPanel({
 
           <div className="flex flex-wrap items-center gap-2">
             {data.activeModules.length > 1 && (
-              <div className="flex flex-wrap items-center gap-1 rounded border border-[#E2E8F0] bg-[#F8FAFC] p-1">
+              <div className="flex flex-wrap items-center gap-1 rounded border border-[#E6ECF5] bg-[#F8FAFD] p-1">
                 {data.activeModules.map((modKey) => {
                   const m = SECTOR_MODULE_CONFIGS[modKey];
                   if (!m) return null;
@@ -240,7 +240,7 @@ export function SectorBusinessAssetsPanel({
                       type="button"
                       onClick={() => setSelectedModule(modKey)}
                       className={`rounded px-2 py-1 text-[11px] font-semibold transition-colors ${
-                        active ? "bg-[#172B4D] text-white" : "text-[#475569] hover:text-[#172B4D]"
+                        active ? "bg-[#0B1221] text-white" : "text-[#475569] hover:text-[#0B1221]"
                       }`}
                     >
                       {m.shortLabel}
@@ -254,7 +254,7 @@ export function SectorBusinessAssetsPanel({
               <button
                 type="button"
                 onClick={() => onOpenManager("assets")}
-                className="inline-flex items-center gap-1.5 rounded bg-[#172B4D] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#294765]"
+                className="inline-flex items-center gap-1.5 rounded bg-[#0B1221] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1E293B]"
               >
                 <Database className="h-3.5 w-3.5" />
                 Kelola Data Perusahaan
@@ -270,13 +270,13 @@ export function SectorBusinessAssetsPanel({
               <Link
                 key={macro.driverCode}
                 href={`/drivers/${encodeURIComponent(macro.driverCode)}`}
-                className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 transition-colors hover:border-[#3973B9]"
+                className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-2.5 transition-colors hover:border-[#2563EB]"
               >
                 <div className="truncate text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
                   {macro.driverName}
                 </div>
                 <div className="mt-1 flex items-baseline justify-between gap-1">
-                  <span className="font-mono text-[14px] font-bold text-[#172B4D] tabular-nums">
+                  <span className="font-mono text-[14px] font-bold text-[#0B1221] tabular-nums">
                     {macro.latestValue !== null
                       ? `${macro.latestValue.toLocaleString("id-ID", { maximumFractionDigits: 2 })}`
                       : "Belum ada"}
@@ -293,11 +293,11 @@ export function SectorBusinessAssetsPanel({
       </section>
 
       {/* SECTION 1: INTERACTIVE ASSET MAP & SYNCHRONIZED LIST */}
-      <section className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-3">
+      <section className="rounded-xl border border-[#E6ECF5] bg-white p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-[#3973B9]" />
-            <h3 className="text-[14px] font-semibold text-[#172B4D]">
+            <MapPin className="h-4 w-4 text-[#2563EB]" />
+            <h3 className="text-[14px] font-semibold text-[#0B1221]">
               {cfg.assetSectionTitle} ({data.assets.length})
             </h3>
           </div>
@@ -305,7 +305,7 @@ export function SectorBusinessAssetsPanel({
             <button
               type="button"
               onClick={() => onOpenManager("assets")}
-              className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#172B4D] hover:bg-[#F8FAFC]"
+              className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD]"
             >
               <Plus className="h-3 w-3" /> Tambah Aset
             </button>
@@ -323,22 +323,22 @@ export function SectorBusinessAssetsPanel({
 
           <div className="lg:col-span-5 flex flex-col">
             {data.assets.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-5 text-center text-[12px] text-[#64748B]">
+              <div className="flex flex-1 flex-col items-center justify-center rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFD] p-5 text-center text-[12px] text-[#64748B]">
                 <Building2 className="h-6 w-6 text-[#94A3B8]" />
-                <div className="mt-2 font-semibold text-[#172B4D]">Belum ada data aset tercatat</div>
+                <div className="mt-2 font-semibold text-[#0B1221]">Belum ada data aset tercatat</div>
                 <p className="mt-1 max-w-xs text-[11px] leading-relaxed">{cfg.emptyHint}</p>
                 {canEdit && (
                   <button
                     type="button"
                     onClick={() => onOpenManager("assets")}
-                    className="mt-3 rounded bg-[#172B4D] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#294765]"
+                    className="mt-3 rounded bg-[#0B1221] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1E293B]"
                   >
                     + Tambah Aset Pertama
                   </button>
                 )}
               </div>
             ) : (
-              <div className="max-h-[340px] divide-y divide-[#E2E8F0] overflow-y-auto rounded-md border border-[#E2E8F0]">
+              <div className="max-h-[340px] divide-y divide-[#E6ECF5] overflow-y-auto rounded-md border border-[#E6ECF5]">
                 {data.assets.map((asset) => {
                   const active = asset.id === selectedAssetId;
                   return (
@@ -346,12 +346,12 @@ export function SectorBusinessAssetsPanel({
                       key={asset.id}
                       onClick={() => setSelectedAssetId(asset.id)}
                       className={`cursor-pointer p-3 text-[12px] transition-colors ${
-                        active ? "bg-[#EFF6FF]" : "bg-white hover:bg-[#F8FAFC]"
+                        active ? "bg-[#EFF6FF]" : "bg-white hover:bg-[#F8FAFD]"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="font-semibold text-[#172B4D]">{asset.assetName}</div>
+                          <div className="font-semibold text-[#0B1221]">{asset.assetName}</div>
                           <div className="mt-0.5 text-[11px] text-[#64748B]">
                             {asset.assetType}
                             {asset.commodityOrFocus ? ` · ${asset.commodityOrFocus}` : ""}
@@ -369,7 +369,7 @@ export function SectorBusinessAssetsPanel({
                                 e.stopPropagation();
                                 archiveItem("assets", asset.id);
                               }}
-                              className="text-[#94A3B8] hover:text-[#C65353]"
+                              className="text-[#94A3B8] hover:text-[#E11D48]"
                               aria-label="Arsipkan aset"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -407,11 +407,11 @@ export function SectorBusinessAssetsPanel({
       </section>
 
       {/* SECTION 2: PERMITS & LICENSES REGISTER */}
-      <section className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-3">
+      <section className="rounded-xl border border-[#E6ECF5] bg-white p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <FileCheck2 className="h-4 w-4 text-[#23856D]" />
-            <h3 className="text-[14px] font-semibold text-[#172B4D]">
+            <FileCheck2 className="h-4 w-4 text-[#059669]" />
+            <h3 className="text-[14px] font-semibold text-[#0B1221]">
               {cfg.permitSectionTitle} ({data.permits.length})
             </h3>
           </div>
@@ -419,7 +419,7 @@ export function SectorBusinessAssetsPanel({
             <button
               type="button"
               onClick={() => onOpenManager("permits")}
-              className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#172B4D] hover:bg-[#F8FAFC]"
+              className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD]"
             >
               <Plus className="h-3 w-3" /> Tambah Izin
             </button>
@@ -427,7 +427,7 @@ export function SectorBusinessAssetsPanel({
         </div>
 
         {data.permits.length === 0 ? (
-          <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 text-[12px] text-[#64748B]">
+          <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFD] p-4 text-[12px] text-[#64748B]">
             Belum ada data perizinan / lisensi regulasi tercatat untuk IDX:{ticker}. Semua data izin hanya ditampilkan
             dari sumber resmi terverifikasi (zero-fabrication).
           </div>
@@ -435,7 +435,7 @@ export function SectorBusinessAssetsPanel({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-[12px]">
               <thead>
-                <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase text-[#64748B]">
+                <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[11px] font-semibold uppercase text-[#64748B]">
                   <th className="px-3 py-2">Jenis Izin</th>
                   <th className="px-3 py-2">Nomor SK / Lisensi</th>
                   <th className="px-3 py-2">Instansi / Pemegang</th>
@@ -445,11 +445,11 @@ export function SectorBusinessAssetsPanel({
                   {canEdit && <th className="px-2 py-2 w-8" />}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-[#E6ECF5]">
                 {data.permits.map((p) => (
                   <tr key={p.id}>
-                    <td className="px-3 py-2 font-medium text-[#172B4D]">{p.permitType}</td>
-                    <td className="px-3 py-2 font-mono text-[11px] text-[#294765]">{p.permitNumber}</td>
+                    <td className="px-3 py-2 font-medium text-[#0B1221]">{p.permitType}</td>
+                    <td className="px-3 py-2 font-mono text-[11px] text-[#1E293B]">{p.permitNumber}</td>
                     <td className="px-3 py-2 text-[#475569]">
                       <div>{p.issuingAuthority ?? "—"}</div>
                       {p.holderEntity && <div className="text-[10px] text-[#64748B]">{p.holderEntity}</div>}
@@ -469,7 +469,7 @@ export function SectorBusinessAssetsPanel({
                           type="button"
                           disabled={busyId === p.id}
                           onClick={() => archiveItem("permits", p.id)}
-                          className="text-[#94A3B8] hover:text-[#C65353]"
+                          className="text-[#94A3B8] hover:text-[#E11D48]"
                           aria-label="Arsipkan izin"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -485,11 +485,11 @@ export function SectorBusinessAssetsPanel({
       </section>
 
       {/* SECTION 3: PRODUCTS, BRANDS & SERVICES GALLERY */}
-      <section className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-3">
+      <section className="rounded-xl border border-[#E6ECF5] bg-white p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Package className="h-4 w-4 text-[#D69B32]" />
-            <h3 className="text-[14px] font-semibold text-[#172B4D]">
+            <Package className="h-4 w-4 text-[#D97706]" />
+            <h3 className="text-[14px] font-semibold text-[#0B1221]">
               {cfg.productSectionTitle} ({data.products.length})
             </h3>
           </div>
@@ -497,7 +497,7 @@ export function SectorBusinessAssetsPanel({
             <button
               type="button"
               onClick={() => onOpenManager("products")}
-              className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#172B4D] hover:bg-[#F8FAFC]"
+              className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD]"
             >
               <Plus className="h-3 w-3" /> Tambah Produk / Brand
             </button>
@@ -505,7 +505,7 @@ export function SectorBusinessAssetsPanel({
         </div>
 
         {data.products.length === 0 ? (
-          <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 text-[12px] text-[#64748B]">
+          <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFD] p-4 text-[12px] text-[#64748B]">
             Belum ada katalog produk, brand, atau lini layanan tercatat untuk IDX:{ticker}.
           </div>
         ) : (
@@ -513,10 +513,10 @@ export function SectorBusinessAssetsPanel({
             {data.products.map((prod) => (
               <div
                 key={prod.id}
-                className="flex flex-col overflow-hidden rounded-md border border-[#E2E8F0] bg-[#F8FAFC]"
+                className="flex flex-col overflow-hidden rounded-md border border-[#E6ECF5] bg-[#F8FAFD]"
               >
                 {prod.primaryMediaId ? (
-                  <div className="flex h-28 items-center justify-center bg-white border-b border-[#E2E8F0] p-2">
+                  <div className="flex h-28 items-center justify-center bg-white border-b border-[#E6ECF5] p-2">
                     <img
                       src={`/api/v1/media/${encodeURIComponent(prod.primaryMediaId)}`}
                       alt={prod.productName}
@@ -524,8 +524,8 @@ export function SectorBusinessAssetsPanel({
                     />
                   </div>
                 ) : (
-                  <div className="flex h-20 items-center justify-between border-b border-[#E2E8F0] bg-white px-3">
-                    <span className="rounded bg-[#EFF6FF] px-2 py-1 text-[10px] font-semibold text-[#172B4D]">
+                  <div className="flex h-20 items-center justify-between border-b border-[#E6ECF5] bg-white px-3">
+                    <span className="rounded bg-[#EFF6FF] px-2 py-1 text-[10px] font-semibold text-[#0B1221]">
                       {prod.category}
                     </span>
                     <Package className="h-5 w-5 text-[#94A3B8]" />
@@ -534,13 +534,13 @@ export function SectorBusinessAssetsPanel({
                 <div className="flex flex-1 flex-col justify-between p-3 text-[12px]">
                   <div>
                     <div className="flex items-start justify-between gap-1">
-                      <div className="font-semibold text-[#172B4D]">{prod.productName}</div>
+                      <div className="font-semibold text-[#0B1221]">{prod.productName}</div>
                       {canEdit && (
                         <button
                           type="button"
                           disabled={busyId === prod.id}
                           onClick={() => archiveItem("products", prod.id)}
-                          className="text-[#94A3B8] hover:text-[#C65353]"
+                          className="text-[#94A3B8] hover:text-[#E11D48]"
                           aria-label="Arsipkan produk"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -548,16 +548,16 @@ export function SectorBusinessAssetsPanel({
                       )}
                     </div>
                     {prod.brandName && (
-                      <div className="text-[11px] font-medium text-[#3973B9]">{prod.brandName}</div>
+                      <div className="text-[11px] font-medium text-[#2563EB]">{prod.brandName}</div>
                     )}
                     {prod.description && (
                       <p className="mt-1 line-clamp-2 text-[11px] text-[#64748B]">{prod.description}</p>
                     )}
                   </div>
-                  <div className="mt-2.5 flex items-center justify-between border-t border-[#E2E8F0] pt-2 text-[10px] text-[#64748B]">
+                  <div className="mt-2.5 flex items-center justify-between border-t border-[#E6ECF5] pt-2 text-[10px] text-[#64748B]">
                     <span>{prod.targetMarket ?? prod.category}</span>
                     {prod.revenueSharePct !== null && (
-                      <span className="font-mono font-semibold text-[#172B4D]">
+                      <span className="font-mono font-semibold text-[#0B1221]">
                         {prod.revenueSharePct.toFixed(1)}% rev
                       </span>
                     )}
@@ -570,11 +570,11 @@ export function SectorBusinessAssetsPanel({
       </section>
 
       {/* SECTION 4: SECTOR OPERATING KPIs & RESPONSIVE TREND CHART */}
-      <section className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-3">
+      <section className="rounded-xl border border-[#E6ECF5] bg-white p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-[#172B4D]" />
-            <h3 className="text-[14px] font-semibold text-[#172B4D]">
+            <Activity className="h-4 w-4 text-[#0B1221]" />
+            <h3 className="text-[14px] font-semibold text-[#0B1221]">
               {cfg.kpiSectionTitle} ({metricGroups.length} seri)
             </h3>
           </div>
@@ -583,14 +583,14 @@ export function SectorBusinessAssetsPanel({
               <button
                 type="button"
                 onClick={() => onOpenManager("kpis")}
-                className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#172B4D] hover:bg-[#F8FAFC]"
+                className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD]"
               >
                 <Plus className="h-3 w-3" /> Input KPI
               </button>
               <button
                 type="button"
                 onClick={() => onOpenManager("import")}
-                className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#3973B9] hover:bg-[#F8FAFC]"
+                className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#2563EB] hover:bg-[#F8FAFD]"
               >
                 Import CSV/Excel
               </button>
@@ -599,16 +599,16 @@ export function SectorBusinessAssetsPanel({
         </div>
 
         {metricGroups.length === 0 ? (
-          <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 space-y-2 text-[12px] text-[#64748B]">
+          <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFD] p-4 space-y-2 text-[12px] text-[#64748B]">
             <div>
               Belum ada observasi KPI operasional tercatat untuk IDX:{ticker}. KPI yang direkomendasikan untuk sektor{" "}
-              <strong className="text-[#172B4D]">{cfg.shortLabel}</strong>:
+              <strong className="text-[#0B1221]">{cfg.shortLabel}</strong>:
             </div>
             <div className="flex flex-wrap gap-1.5">
               {cfg.recommendedKpis.map((k) => (
                 <span
                   key={k.code}
-                  className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 font-mono text-[10px] text-[#294765]"
+                  className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 font-mono text-[10px] text-[#1E293B]"
                 >
                   {k.label} ({k.unit})
                 </span>
@@ -629,13 +629,13 @@ export function SectorBusinessAssetsPanel({
                     onClick={() => setSelectedMetricCode(grp.metricCode)}
                     className={`rounded-md border p-3 text-left transition-colors ${
                       isSelected
-                        ? "border-[#172B4D] bg-[#EFF6FF]"
-                        : "border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#94A3B8]"
+                        ? "border-[#0B1221] bg-[#EFF6FF]"
+                        : "border-[#E6ECF5] bg-[#F8FAFD] hover:border-[#94A3B8]"
                     }`}
                   >
                     <div className="truncate text-[11px] font-semibold text-[#475569]">{grp.metricLabel}</div>
                     <div className="mt-1 flex items-baseline gap-1">
-                      <span className="font-mono text-[16px] font-bold text-[#172B4D] tabular-nums">
+                      <span className="font-mono text-[16px] font-bold text-[#0B1221] tabular-nums">
                         {latest.value.toLocaleString("id-ID", { maximumFractionDigits: 2 })}
                       </span>
                       <span className="font-mono text-[10px] text-[#64748B]">{grp.unit}</span>
@@ -650,11 +650,11 @@ export function SectorBusinessAssetsPanel({
             </div>
 
             {/* Responsive Recharts Trend Chart */}
-            <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3 lg:col-span-7">
+            <div className="rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-3 lg:col-span-7">
               {activeMetric && (
                 <>
                   <div className="mb-2 flex items-center justify-between text-[12px]">
-                    <span className="font-semibold text-[#172B4D]">
+                    <span className="font-semibold text-[#0B1221]">
                       {activeMetric.metricLabel} ({activeMetric.unit})
                     </span>
                     <span className="text-[11px] text-[#64748B]">
@@ -664,7 +664,7 @@ export function SectorBusinessAssetsPanel({
                   <div className="h-[220px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={activeMetric.points} margin={{ top: 8, right: 16, left: 4, bottom: 4 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                        <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF5" />
                         <XAxis dataKey="periodLabel" tick={{ fontSize: 11, fill: "#64748B" }} />
                         <YAxis
                           domain={yDomain}
@@ -681,9 +681,9 @@ export function SectorBusinessAssetsPanel({
                         <Line
                           type="monotone"
                           dataKey="value"
-                          stroke="#172B4D"
+                          stroke="#0B1221"
                           strokeWidth={2.2}
-                          dot={{ r: 4, fill: "#3973B9", strokeWidth: 1.5, stroke: "#FFFFFF" }}
+                          dot={{ r: 4, fill: "#2563EB", strokeWidth: 1.5, stroke: "#FFFFFF" }}
                           activeDot={{ r: 6 }}
                         />
                       </LineChart>

@@ -234,10 +234,10 @@ export function GicsTreePicker({
   const treeContent = (
     <div className="flex flex-col max-h-[75vh] sm:max-h-[min(420px,62vh)]">
       {/* Header & Search */}
-      <div className="border-b border-[#E2E8F0] bg-[#FAFCFF] p-3 space-y-2">
+      <div className="border-b border-[#E6ECF5] bg-[#FAFCFF] p-3 space-y-2">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <div className="text-[12.5px] font-semibold text-[#172B4D]">GICS 4-Level Tree Explorer</div>
+            <div className="text-[12.5px] font-semibold text-[#0B1221]">GICS 4-Level Tree Explorer</div>
             <div className="text-[10.5px] text-[#64748B]">
               Klik level mana saja ({maxDepth === "sector" ? "Sektor" : "Sektor / Industri / Sub-Industri"})
             </div>
@@ -246,7 +246,7 @@ export function GicsTreePicker({
             type="button"
             onClick={() => setOpen(false)}
             aria-label="Tutup GICS Explorer"
-            className="rounded p-1 text-[#64748B] hover:bg-[#E2E8F0] hover:text-[#172B4D]"
+            className="rounded p-1 text-[#64748B] hover:bg-[#E6ECF5] hover:text-[#0B1221]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -259,24 +259,24 @@ export function GicsTreePicker({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Cari kode atau nama sektor / industri / sub-industri..."
-            className="w-full rounded border border-[#CBD5E1] bg-white py-1.5 pl-8 pr-3 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+            className="w-full rounded border border-[#CBD5E1] bg-white py-1.5 pl-8 pr-3 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
           />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <label className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-[#172B4D]">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-[#0B1221]">
             <input
               type="checkbox"
               checked={representedOnly}
               onChange={(e) => setRepresentedOnly(e.target.checked)}
-              className="accent-[#172B4D]"
+              className="accent-[#0B1221]"
             />
             <span>
               Hanya yang ada emitennya
               {tree ? ` (${tree.representedSubIndustries}/${tree.totalSubIndustries})` : ""}
             </span>
           </label>
-          <div className="flex items-center gap-2 font-semibold text-[#3973B9]">
+          <div className="flex items-center gap-2 font-semibold text-[#2563EB]">
             {depthRank > 1 && (
               <>
                 <button type="button" onClick={expandAll} className="hover:underline">
@@ -300,8 +300,8 @@ export function GicsTreePicker({
           onClick={() => selectAndClose({ level: "all" })}
           className={`flex w-full items-center justify-between rounded px-2.5 py-2 text-left transition-colors ${
             value.level === "all"
-              ? "bg-[#EFF6FF] font-semibold text-[#172B4D] border border-[#BFDBFE]"
-              : "text-[#17202D] hover:bg-[#F8FAFC]"
+              ? "bg-[#EFF6FF] font-semibold text-[#0B1221] border border-[#BFDBFE]"
+              : "text-[#0B1221] hover:bg-[#F8FAFD]"
           }`}
         >
           <span>Semua Sektor &amp; Industri GICS</span>
@@ -346,8 +346,8 @@ export function GicsTreePicker({
                 <div
                   className={`flex items-center justify-between rounded px-1.5 py-1.5 ${
                     secSelected
-                      ? "bg-[#EFF6FF] font-semibold text-[#172B4D] border border-[#BFDBFE]"
-                      : "hover:bg-[#F8FAFC]"
+                      ? "bg-[#EFF6FF] font-semibold text-[#0B1221] border border-[#BFDBFE]"
+                      : "hover:bg-[#F8FAFD]"
                   }`}
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-1">
@@ -356,7 +356,7 @@ export function GicsTreePicker({
                         type="button"
                         onClick={() => toggleExpand(sec.code)}
                         aria-label={`Toggle ${sec.name}`}
-                        className="rounded p-1 text-[#64748B] hover:bg-[#E2E8F0]"
+                        className="rounded p-1 text-[#64748B] hover:bg-[#E6ECF5]"
                       >
                         {secOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
                       </button>
@@ -374,8 +374,8 @@ export function GicsTreePicker({
                       }
                       className="flex min-w-0 flex-1 items-center gap-1.5 py-0.5 text-left"
                     >
-                      <span className="font-mono text-[11px] font-bold text-[#3973B9]">{sec.code}</span>
-                      <span className="truncate font-semibold text-[#172B4D]">{sec.name}</span>
+                      <span className="font-mono text-[11px] font-bold text-[#2563EB]">{sec.code}</span>
+                      <span className="truncate font-semibold text-[#0B1221]">{sec.name}</span>
                     </button>
                   </div>
                   <span className="ml-2 shrink-0 rounded-full bg-[#F1F5F9] px-2 py-0.5 font-mono text-[10.5px] text-[#475569]">
@@ -385,7 +385,7 @@ export function GicsTreePicker({
 
                 {/* Level 2: Industry Groups -> Level 3: Industries */}
                 {depthRank > 1 && secOpen && (
-                  <div className="ml-4 border-l border-[#E2E8F0] pl-2 space-y-0.5">
+                  <div className="ml-4 border-l border-[#E6ECF5] pl-2 space-y-0.5">
                     {sec.industryGroups.map((grp) => {
                       const grpOpen = isSearching || Boolean(expanded[grp.code]) || sec.industryGroups.length === 1;
                       const grpSelected = value.level === "industry_group" && value.industryGroupCode === grp.code;
@@ -393,7 +393,7 @@ export function GicsTreePicker({
                         <div key={grp.code}>
                           <div
                             className={`flex items-center justify-between rounded px-1.5 py-1 ${
-                              grpSelected ? "bg-[#EFF6FF] font-semibold text-[#172B4D]" : "hover:bg-[#F8FAFC]"
+                              grpSelected ? "bg-[#EFF6FF] font-semibold text-[#0B1221]" : "hover:bg-[#F8FAFD]"
                             }`}
                           >
                             <div className="flex min-w-0 flex-1 items-center gap-1">
@@ -401,7 +401,7 @@ export function GicsTreePicker({
                                 <button
                                   type="button"
                                   onClick={() => toggleExpand(grp.code)}
-                                  className="rounded p-0.5 text-[#64748B] hover:bg-[#E2E8F0]"
+                                  className="rounded p-0.5 text-[#64748B] hover:bg-[#E6ECF5]"
                                 >
                                   {grpOpen ? (
                                     <ChevronDown className="h-3 w-3" />
@@ -435,7 +435,7 @@ export function GicsTreePicker({
 
                           {/* Level 3: Industries */}
                           {depthRank > 2 && grpOpen && (
-                            <div className="ml-3.5 border-l border-[#E2E8F0] pl-2 space-y-0.5">
+                            <div className="ml-3.5 border-l border-[#E6ECF5] pl-2 space-y-0.5">
                               {grp.industries.map((ind) => {
                                 const indOpen = isSearching || Boolean(expanded[ind.code]);
                                 const indSelected = value.level === "industry" && value.industryCode === ind.code;
@@ -444,8 +444,8 @@ export function GicsTreePicker({
                                     <div
                                       className={`flex items-center justify-between rounded px-1.5 py-1 ${
                                         indSelected
-                                          ? "bg-[#EFF6FF] font-semibold text-[#172B4D] border border-[#BFDBFE]"
-                                          : "hover:bg-[#F8FAFC]"
+                                          ? "bg-[#EFF6FF] font-semibold text-[#0B1221] border border-[#BFDBFE]"
+                                          : "hover:bg-[#F8FAFD]"
                                       }`}
                                     >
                                       <div className="flex min-w-0 flex-1 items-center gap-1">
@@ -453,7 +453,7 @@ export function GicsTreePicker({
                                           <button
                                             type="button"
                                             onClick={() => toggleExpand(ind.code)}
-                                            className="rounded p-0.5 text-[#64748B] hover:bg-[#E2E8F0]"
+                                            className="rounded p-0.5 text-[#64748B] hover:bg-[#E6ECF5]"
                                           >
                                             {indOpen ? (
                                               <ChevronDown className="h-3 w-3" />
@@ -477,10 +477,10 @@ export function GicsTreePicker({
                                           }
                                           className="flex min-w-0 flex-1 items-center gap-1.5 py-0.5 text-left text-[11.5px]"
                                         >
-                                          <span className="font-mono text-[10.5px] font-semibold text-[#294765]">
+                                          <span className="font-mono text-[10.5px] font-semibold text-[#1E293B]">
                                             {ind.code}
                                           </span>
-                                          <span className="truncate text-[#17202D]">{ind.name}</span>
+                                          <span className="truncate text-[#0B1221]">{ind.name}</span>
                                         </button>
                                       </div>
                                       <span className="ml-2 shrink-0 rounded bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[10px] text-[#475569]">
@@ -490,7 +490,7 @@ export function GicsTreePicker({
 
                                     {/* Level 4: Sub-Industries */}
                                     {depthRank > 3 && indOpen && ind.subIndustries.length > 0 && (
-                                      <div className="ml-3.5 border-l border-[#E2E8F0] pl-2 space-y-0.5">
+                                      <div className="ml-3.5 border-l border-[#E6ECF5] pl-2 space-y-0.5">
                                         {ind.subIndustries.map((sub) => {
                                           const subSelected =
                                             value.level === "sub_industry" && value.subIndustryCode === sub.code;
@@ -510,8 +510,8 @@ export function GicsTreePicker({
                                               }
                                               className={`flex w-full items-center justify-between rounded px-2 py-1 text-left text-[11px] ${
                                                 subSelected
-                                                  ? "bg-[#EFF6FF] font-semibold text-[#172B4D] border border-[#BFDBFE]"
-                                                  : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#172B4D]"
+                                                  ? "bg-[#EFF6FF] font-semibold text-[#0B1221] border border-[#BFDBFE]"
+                                                  : "text-[#475569] hover:bg-[#F8FAFD] hover:text-[#0B1221]"
                                               }`}
                                             >
                                               <span className="flex min-w-0 items-center gap-1.5">
@@ -543,18 +543,18 @@ export function GicsTreePicker({
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between border-t border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-[11px]">
+      <div className="flex items-center justify-between border-t border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2 text-[11px]">
         <button
           type="button"
           onClick={() => selectAndClose({ level: "all" })}
-          className="font-semibold text-[#64748B] hover:text-[#172B4D]"
+          className="font-semibold text-[#64748B] hover:text-[#0B1221]"
         >
           Reset Filter
         </button>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="rounded bg-[#172B4D] px-3 py-1 font-semibold text-white hover:bg-[#294765]"
+          className="rounded bg-[#0B1221] px-3 py-1 font-semibold text-white hover:bg-[#1E293B]"
         >
           Tutup
         </button>
@@ -575,12 +575,12 @@ export function GicsTreePicker({
             compact ? "px-2.5 py-1 text-[11px]" : "px-2.5 py-1.5 text-[12px]"
           } ${
             isFiltered
-              ? "border-[#3973B9] bg-[#EFF6FF] font-semibold text-[#172B4D]"
-              : "border-[#CBD5E1] bg-white text-[#17202D] hover:border-[#94A3B8]"
+              ? "border-[#2563EB] bg-[#EFF6FF] font-semibold text-[#0B1221]"
+              : "border-[#CBD5E1] bg-white text-[#0B1221] hover:border-[#94A3B8]"
           }`}
         >
           <span className="flex min-w-0 items-center gap-1.5">
-            <FolderTree className={`h-3.5 w-3.5 shrink-0 ${isFiltered ? "text-[#3973B9]" : "text-[#64748B]"}`} />
+            <FolderTree className={`h-3.5 w-3.5 shrink-0 ${isFiltered ? "text-[#2563EB]" : "text-[#64748B]"}`} />
             <span className="truncate">{activeLabel}</span>
           </span>
           <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-[#64748B] transition-transform ${open ? "rotate-180" : ""}`} />
@@ -590,7 +590,7 @@ export function GicsTreePicker({
             type="button"
             onClick={() => onChange({ level: "all" })}
             aria-label="Hapus filter GICS"
-            className="ml-1 rounded border border-[#CBD5E1] bg-white p-1.5 text-[#64748B] hover:border-[#C65353] hover:text-[#C65353]"
+            className="ml-1 rounded border border-[#CBD5E1] bg-white p-1.5 text-[#64748B] hover:border-[#E11D48] hover:text-[#E11D48]"
           >
             <X className="h-3 w-3" />
           </button>

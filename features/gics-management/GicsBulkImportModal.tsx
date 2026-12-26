@@ -187,11 +187,11 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
       aria-labelledby="gics-import-modal-title"
     >
       <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-[#CBD5E1] bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-[#F8FAFC] px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-[#E6ECF5] bg-[#F8FAFD] px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <FileSpreadsheet className="h-5 w-5 text-[#23856D]" />
+            <FileSpreadsheet className="h-5 w-5 text-[#059669]" />
             <div>
-              <h2 id="gics-import-modal-title" className="text-[15px] font-semibold text-[#172B4D]">
+              <h2 id="gics-import-modal-title" className="text-[15px] font-semibold text-[#0B1221]">
                 Import Massal Database GICS (CSV &amp; Excel .xlsx)
               </h2>
               <p className="text-[11px] text-[#64748B]">
@@ -203,7 +203,7 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
             type="button"
             onClick={onClose}
             aria-label="Tutup modal"
-            className="rounded p-1 text-[#64748B] hover:bg-[#E2E8F0] hover:text-[#172B4D]"
+            className="rounded p-1 text-[#64748B] hover:bg-[#E6ECF5] hover:text-[#0B1221]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -211,7 +211,7 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
 
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
           {error && (
-            <div className="flex items-start gap-2 rounded border border-[#C65353]/40 bg-[#FFF5F5] px-3 py-2 text-[12px] text-[#A83838]">
+            <div className="flex items-start gap-2 rounded border border-[#E11D48]/40 bg-[#FFF5F5] px-3 py-2 text-[12px] text-[#A83838]">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -220,8 +220,8 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
           {/* Multi-Exchange Target & Index Selector + Official Templates */}
           <div className="rounded-lg border border-[#BFDBFE] bg-[#EEF4FB]/60 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#172B4D]">
-                <Globe2 className="h-4 w-4 text-[#3973B9]" aria-hidden="true" />
+              <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#0B1221]">
+                <Globe2 className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
                 <span>Target Bursa &amp; Indeks Utama (Auto-ISIN Dedup + Crosswalk GICS)</span>
               </div>
               <span className="text-[10.5px] text-[#475569]">
@@ -240,7 +240,7 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
                   data-testid="import-target-exchange"
                   value={targetExchange}
                   onChange={(e) => handleExchangeChange(e.target.value as SupportedExchangeCode)}
-                  className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#172B4D] focus:border-[#3973B9] focus:outline-none"
+                  className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
                 >
                   {SUPPORTED_EXCHANGES.map((ex) => (
                     <option key={ex.code} value={ex.code}>
@@ -259,7 +259,7 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
                   data-testid="import-target-index"
                   value={targetIndex}
                   onChange={(e) => setTargetIndex(e.target.value)}
-                  className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+                  className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
                 >
                   <option value="">Tanpa Tag Indeks Default</option>
                   {activeExchangeCfg.defaultIndices.map((idx) => (
@@ -275,7 +275,7 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
                   type="button"
                   data-testid="download-exchange-template-btn"
                   onClick={() => handleDownloadTemplate(targetExchange)}
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded bg-[#172B4D] px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#294765]"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded bg-[#0B1221] px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#1E293B]"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Unduh Template CSV {targetExchange}</span>
@@ -290,7 +290,7 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
                   key={ex.code}
                   type="button"
                   onClick={() => handleDownloadTemplate(ex.code)}
-                  className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-[#172B4D] hover:border-[#3973B9] hover:bg-[#EBF2FA]"
+                  className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-[#0B1221] hover:border-[#2563EB] hover:bg-[#EBF2FA]"
                 >
                   {ex.code}.csv
                 </button>
@@ -315,12 +315,12 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
               onClick={() => inputRef.current?.click()}
               className={`md:col-span-2 flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors ${
                 dragging
-                  ? "border-[#3973B9] bg-[#EBF2FA]"
-                  : "border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#3973B9]"
+                  ? "border-[#2563EB] bg-[#EBF2FA]"
+                  : "border-[#CBD5E1] bg-[#F8FAFD] hover:border-[#2563EB]"
               }`}
             >
-              <Upload className="h-6 w-6 text-[#3973B9]" />
-              <div className="mt-2 text-[12px] font-semibold text-[#172B4D]">
+              <Upload className="h-6 w-6 text-[#2563EB]" />
+              <div className="mt-2 text-[12px] font-semibold text-[#0B1221]">
                 {fileName ? `File dipilih: ${fileName}` : "Drag & drop file CSV atau Excel (.xlsx) di sini"}
               </div>
               <div className="mt-0.5 text-[11px] text-[#64748B]">
@@ -338,7 +338,7 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
               />
             </div>
 
-            <div className="flex flex-col justify-between rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+            <div className="flex flex-col justify-between rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] p-3.5">
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-wide text-[#475569]">
                   Label Sumber Import
@@ -347,7 +347,7 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
                   type="text"
                   value={sourceName}
                   onChange={(e) => setSourceName(e.target.value)}
-                  className="mt-1.5 w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+                  className="mt-1.5 w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
                 />
                 <p className="mt-2 text-[11px] text-[#64748B]">
                   Import bersifat <strong>non-destruktif</strong>: logo &amp; data finansial yang sudah ada tetap aman.
@@ -356,16 +356,16 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
               <button
                 type="button"
                 onClick={() => handleDownloadTemplate(targetExchange)}
-                className="mt-3 inline-flex items-center justify-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[11px] font-medium text-[#172B4D] hover:bg-[#EBF2FA]"
+                className="mt-3 inline-flex items-center justify-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[11px] font-medium text-[#0B1221] hover:bg-[#EBF2FA]"
               >
-                <Download className="h-3.5 w-3.5 text-[#3973B9]" />
+                <Download className="h-3.5 w-3.5 text-[#2563EB]" />
                 Unduh Template {targetExchange}
               </button>
             </div>
           </div>
 
           {loadingPreview && (
-            <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-center text-[12px] text-[#475569]">
+            <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-4 text-center text-[12px] text-[#475569]">
               Memvalidasi baris data &amp; mendeteksi duplikasi terhadap database GICS...
             </div>
           )}
@@ -374,31 +374,31 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
           {preview && (
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-                <div className="rounded border border-[#E2E8F0] bg-white p-2.5">
+                <div className="rounded border border-[#E6ECF5] bg-white p-2.5">
                   <div className="text-[10px] font-semibold uppercase text-[#64748B]">Total Baris</div>
-                  <div className="text-[18px] font-bold text-[#172B4D] tabular-nums">
+                  <div className="text-[18px] font-bold text-[#0B1221] tabular-nums">
                     {preview.summary.totalRows}
                   </div>
                 </div>
-                <div className="rounded border border-[#23856D]/30 bg-[#ECFDF5] p-2.5">
+                <div className="rounded border border-[#059669]/30 bg-[#ECFDF5] p-2.5">
                   <div className="text-[10px] font-semibold uppercase text-[#166534]">Perusahaan Baru</div>
                   <div className="text-[18px] font-bold text-[#166534] tabular-nums">
                     +{preview.summary.newCount}
                   </div>
                 </div>
-                <div className="rounded border border-[#3973B9]/30 bg-[#EBF2FA] p-2.5">
+                <div className="rounded border border-[#2563EB]/30 bg-[#EBF2FA] p-2.5">
                   <div className="text-[10px] font-semibold uppercase text-[#1D4ED8]">Update (Duplikat DB)</div>
                   <div className="text-[18px] font-bold text-[#1D4ED8] tabular-nums">
                     {preview.summary.updateCount}
                   </div>
                 </div>
-                <div className="rounded border border-[#D69B32]/30 bg-[#FFFBF0] p-2.5">
+                <div className="rounded border border-[#D97706]/30 bg-[#FFFBF0] p-2.5">
                   <div className="text-[10px] font-semibold uppercase text-[#8F6412]">Duplikat File</div>
                   <div className="text-[18px] font-bold text-[#8F6412] tabular-nums">
                     {preview.summary.duplicateInFileCount}
                   </div>
                 </div>
-                <div className="rounded border border-[#C65353]/30 bg-[#FFF5F5] p-2.5">
+                <div className="rounded border border-[#E11D48]/30 bg-[#FFF5F5] p-2.5">
                   <div className="text-[10px] font-semibold uppercase text-[#A83838]">Error Validasi</div>
                   <div className="text-[18px] font-bold text-[#A83838] tabular-nums">
                     {preview.summary.errorCount}
@@ -406,8 +406,8 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
                 </div>
               </div>
 
-              <div className="overflow-hidden rounded-md border border-[#E2E8F0]">
-                <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-[11px] font-semibold text-[#172B4D]">
+              <div className="overflow-hidden rounded-md border border-[#E6ECF5]">
+                <div className="flex items-center justify-between border-b border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2 text-[11px] font-semibold text-[#0B1221]">
                   <span>Preview Perubahan Sebelum Disimpan</span>
                   {preview.truncated && (
                     <span className="font-normal text-[#64748B]">
@@ -417,8 +417,8 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
                 </div>
                 <div className="max-h-64 overflow-auto">
                   <table className="w-full border-collapse text-left text-[11px]">
-                    <thead className="sticky top-0 bg-[#F8FAFC] text-[10px] font-semibold uppercase text-[#64748B]">
-                      <tr className="border-b border-[#E2E8F0]">
+                    <thead className="sticky top-0 bg-[#F8FAFD] text-[10px] font-semibold uppercase text-[#64748B]">
+                      <tr className="border-b border-[#E6ECF5]">
                         <th className="px-2.5 py-2">#</th>
                         <th className="px-2.5 py-2">Aksi</th>
                         <th className="px-2.5 py-2">Ticker / Bursa</th>
@@ -427,9 +427,9 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
                         <th className="px-2.5 py-2">Detail / Validasi</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E2E8F0]">
+                    <tbody className="divide-y divide-[#E6ECF5]">
                       {preview.previewRows.map((row) => (
-                        <tr key={`${row.rowNumber}-${row.ticker}`} className="align-top hover:bg-[#F8FAFC]">
+                        <tr key={`${row.rowNumber}-${row.ticker}`} className="align-top hover:bg-[#F8FAFD]">
                           <td className="px-2.5 py-1.5 font-mono text-[#64748B]">{row.rowNumber}</td>
                           <td className="px-2.5 py-1.5 whitespace-nowrap">
                             {row.action === "create" && (
@@ -453,10 +453,10 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
                               </span>
                             )}
                           </td>
-                          <td className="px-2.5 py-1.5 font-mono font-semibold text-[#172B4D]">
+                          <td className="px-2.5 py-1.5 font-mono font-semibold text-[#0B1221]">
                             {row.ticker || "—"} <span className="font-normal text-[#64748B]">({row.exchangeCode})</span>
                           </td>
-                          <td className="px-2.5 py-1.5 text-[#17202D]">{row.officialName || "—"}</td>
+                          <td className="px-2.5 py-1.5 text-[#0B1221]">{row.officialName || "—"}</td>
                           <td className="px-2.5 py-1.5 font-mono text-[#475569]">
                             {row.subIndustryCode ?? "Pending"}
                             {row.sectorLabel && (
@@ -480,16 +480,16 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 py-3">
+        <div className="flex items-center justify-between border-t border-[#E6ECF5] bg-[#F8FAFD] px-5 py-3">
           <div className="flex items-center gap-1.5 text-[11px] text-[#64748B]">
-            <CheckCircle2 className="h-3.5 w-3.5 text-[#23856D]" />
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#059669]" />
             <span>Baris dengan error atau duplikat file otomatis dilewati agar integritas database terjaga.</span>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="rounded border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#475569] hover:bg-[#F8FAFC]"
+              className="rounded border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#475569] hover:bg-[#F8FAFD]"
             >
               Batal
             </button>
@@ -501,7 +501,7 @@ export function GicsBulkImportModal({ onClose, onCommitted }: GicsBulkImportModa
                 preview.summary.newCount + preview.summary.updateCount === 0
               }
               onClick={handleCommitImport}
-              className="rounded bg-[#23856D] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1B6B57] disabled:opacity-50"
+              className="rounded bg-[#059669] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1B6B57] disabled:opacity-50"
             >
               {committing
                 ? "Menyimpan ke Database..."

@@ -23,6 +23,7 @@ import {
   type HomepageMacroLayout,
   type MacroTransmissionEdge,
 } from "@/lib/macro-layout";
+import { CitationBadge } from "@/components/ui/UiKit";
 import type {
   HomepageMacroDriverDto,
   HomepageSectorDriverDto,
@@ -49,8 +50,8 @@ function directionMeta(dir: string): {
       label: "Positif",
       symbol: "▲",
       badgeClass: "border-[#A7F3D0] bg-[#ECFDF5] text-[#166534]",
-      borderClass: "border-l-[#23856D]",
-      lineClass: "text-[#23856D]",
+      borderClass: "border-l-[#059669]",
+      lineClass: "text-[#059669]",
     };
   }
   if (d === "negative") {
@@ -58,15 +59,15 @@ function directionMeta(dir: string): {
       label: "Negatif",
       symbol: "▼",
       badgeClass: "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]",
-      borderClass: "border-l-[#C65353]",
-      lineClass: "text-[#C65353]",
+      borderClass: "border-l-[#E11D48]",
+      lineClass: "text-[#E11D48]",
     };
   }
   return {
     label: "Campuran",
     symbol: "±",
     badgeClass: "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]",
-    borderClass: "border-l-[#D69B32]",
+    borderClass: "border-l-[#D97706]",
     lineClass: "text-[#B45309]",
   };
 }
@@ -335,8 +336,8 @@ export function MacroTransmissionShowcase({
         }}
         className={`rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
           sectorFilter === "all"
-            ? "bg-[#172B4D] text-white"
-            : "border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#3973B9] hover:text-[#172B4D]"
+            ? "bg-[#0B1221] text-white"
+            : "border border-[#E6ECF5] bg-white text-[#475569] hover:border-[#2563EB] hover:text-[#0B1221]"
         }`}
       >
         Semua Sektor ({transmissions.length})
@@ -351,8 +352,8 @@ export function MacroTransmissionShowcase({
           }}
           className={`rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
             sectorFilter === s.code
-              ? "bg-[#172B4D] text-white"
-              : "border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#3973B9] hover:text-[#172B4D]"
+              ? "bg-[#0B1221] text-white"
+              : "border border-[#E6ECF5] bg-white text-[#475569] hover:border-[#2563EB] hover:text-[#0B1221]"
           }`}
         >
           {s.name}
@@ -362,18 +363,25 @@ export function MacroTransmissionShowcase({
   );
 
   return (
-    <section className="rounded-md border border-[#E2E8F0] bg-white">
+    <section className="ieq-card overflow-hidden">
       {/* Unified Header + Design Preview Mode Bar (A–F) */}
-      <div className="border-b border-[#E2E8F0] p-4 sm:p-5 space-y-3.5">
+      <div className="border-b border-[#E6ECF5] p-4 sm:p-5 space-y-3.5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[16px] font-semibold tracking-tight text-[#172B4D]">
+              <h2 className="font-display text-[16px] font-extrabold tracking-[-0.02em] text-[#0B1221]">
                 Driver Makro Utama &amp; Matriks Transmisi
               </h2>
-              <span className="rounded-full border border-[#E2E8F0] bg-[#F5F7FA] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#294765]">
-                5-Layer Engine
-              </span>
+              <CitationBadge
+                source="D1 Live · WB / ECB / BI"
+                asOf={
+                  drivers.reduce<string | null>(
+                    (acc, d) => (d.latestDate && (!acc || d.latestDate > acc) ? d.latestDate : acc),
+                    null
+                  )
+                }
+                status="verified"
+              />
             </div>
             <p className="mt-1 text-[12px] text-[#64748B]">
               Hubungan terstruktur dari variabel makroekonomi &amp; komoditas hingga KPI operasional dan finansial emiten IDX — berbasis data aktual database tanpa estimasi palsu.
@@ -384,19 +392,19 @@ export function MacroTransmissionShowcase({
             <button
               type="button"
               onClick={() => setShowPreviewBar((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-[12px] font-medium transition-colors ${
+              className={`ieq-press inline-flex items-center gap-1.5 rounded-[9px] border px-3 py-1.5 text-[12px] font-semibold transition-colors ${
                 showPreviewBar
-                  ? "border-[#3973B9] bg-[#EFF6FF] text-[#172B4D]"
-                  : "border-[#CBD5E1] bg-white text-[#294765] hover:border-[#3973B9] hover:text-[#172B4D]"
+                  ? "border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8]"
+                  : "border-[#E6ECF5] bg-white text-[#334155] hover:border-[#2563EB]/45 hover:text-[#2563EB]"
               }`}
             >
-              <SlidersHorizontal className="h-3.5 w-3.5 text-[#3973B9]" />
+              <SlidersHorizontal className="h-3.5 w-3.5 text-[#2563EB]" />
               <span>Preview Desain ({activeLayout})</span>
             </button>
 
             <Link
               href="/drivers"
-              className="inline-flex items-center gap-1.5 rounded bg-[#172B4D] px-3 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[#294765]"
+              className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] bg-[#2563EB] px-3.5 py-1.5 text-[12px] font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
             >
               <span>
                 {activeLayout === "C"
@@ -413,9 +421,9 @@ export function MacroTransmissionShowcase({
         {/* Collapsible Interactive Preview Switcher (Opsi A – Opsi F) */}
         {showPreviewBar && (
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#294765]">
+                <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#1E293B]">
                   <span>Pilih Tampilan:</span>
                 </span>
                 {(["A", "B", "C", "D", "E", "F"] as const).map((id) => {
@@ -433,8 +441,8 @@ export function MacroTransmissionShowcase({
                       title={opt.subtitle}
                       className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
                         isSelected
-                          ? "bg-[#3973B9] text-white shadow-xs"
-                          : "border border-[#CBD5E1] bg-white text-[#172B4D] hover:border-[#3973B9] hover:text-[#3973B9]"
+                          ? "bg-[#2563EB] text-white shadow-xs"
+                          : "border border-[#CBD5E1] bg-white text-[#0B1221] hover:border-[#2563EB] hover:text-[#2563EB]"
                       }`}
                     >
                       <span>{opt.shortLabel}</span>
@@ -458,7 +466,7 @@ export function MacroTransmissionShowcase({
                     type="button"
                     disabled={saving}
                     onClick={handleSaveDefaultLayout}
-                    className="inline-flex items-center gap-1 rounded bg-[#23856D] px-2.5 py-1 font-semibold text-white transition-colors hover:bg-[#1B6B56] disabled:opacity-60"
+                    className="inline-flex items-center gap-1 rounded bg-[#059669] px-2.5 py-1 font-semibold text-white transition-colors hover:bg-[#1B6B56] disabled:opacity-60"
                   >
                     <Save className="h-3 w-3" />
                     <span>{saving ? "Menyimpan..." : `Simpan Opsi ${activeLayout} sebagai Default`}</span>
@@ -466,16 +474,16 @@ export function MacroTransmissionShowcase({
                 ) : (
                   <Link
                     href="/admin"
-                    className="text-[#64748B] hover:text-[#3973B9] hover:underline"
+                    className="text-[#64748B] hover:text-[#2563EB] hover:underline"
                   >
-                    Default tersimpan: <strong className="text-[#172B4D]">Opsi {savedLayout}</strong> · Pengaturan Admin
+                    Default tersimpan: <strong className="text-[#0B1221]">Opsi {savedLayout}</strong> · Pengaturan Admin
                   </Link>
                 )}
               </div>
             </div>
 
             <div className="text-[11px] text-[#64748B]">
-              <strong className="text-[#172B4D]">{activeMeta.title}</strong> — {activeMeta.subtitle}
+              <strong className="text-[#0B1221]">{activeMeta.title}</strong> — {activeMeta.subtitle}
             </div>
           </div>
         )}
@@ -495,10 +503,10 @@ export function MacroTransmissionShowcase({
         <div className="p-4 sm:p-5 space-y-4">
           {renderSectorPills()}
 
-          <div className="overflow-x-auto rounded-md border border-[#E2E8F0]">
+          <div className="overflow-x-auto rounded-md border border-[#E6ECF5]">
             <table className="w-full border-collapse text-left text-[12px]">
               <thead>
-                <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+                <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
                   <th className="px-4 py-3">Driver Makro</th>
                   <th className="px-3 py-3">Arah</th>
                   <th className="px-3 py-3">Lag</th>
@@ -514,15 +522,15 @@ export function MacroTransmissionShowcase({
                 ).map((t) => {
                   const dm = directionMeta(t.direction);
                   return (
-                    <tr key={t.id} className="transition-colors hover:bg-[#F8FAFC]">
+                    <tr key={t.id} className="transition-colors hover:bg-[#F8FAFD]">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
-                          <span className="rounded bg-[#172B4D] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                          <span className="rounded bg-[#0B1221] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
                             L{t.sourceLayer}
                           </span>
                           <Link
                             href={`/drivers/${t.sourceDriverCode}`}
-                            className="font-semibold text-[#172B4D] hover:text-[#3973B9] hover:underline"
+                            className="font-semibold text-[#0B1221] hover:text-[#2563EB] hover:underline"
                           >
                             {t.sourceDriverName}
                           </Link>
@@ -540,7 +548,7 @@ export function MacroTransmissionShowcase({
                         {formatLag(t.typicalLagQuarters)}
                       </td>
                       <td className="px-3 py-3">
-                        <div className="font-medium text-[#17202D]">
+                        <div className="font-medium text-[#0B1221]">
                           {t.targetDriverName ?? t.targetMetricName ?? t.targetMetricCode ?? "—"}
                         </div>
                         <div className="mt-0.5 max-w-md truncate text-[11px] text-[#64748B]">
@@ -551,7 +559,7 @@ export function MacroTransmissionShowcase({
                         {t.sectorCode && t.sectorName ? (
                           <Link
                             href={`/sectors/${t.sectorCode}`}
-                            className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium text-[#294765] hover:border-[#3973B9] hover:text-[#3973B9]"
+                            className="rounded border border-[#E6ECF5] bg-[#F8FAFD] px-2 py-0.5 text-[11px] font-medium text-[#1E293B] hover:border-[#2563EB] hover:text-[#2563EB]"
                           >
                             {t.sectorName}
                           </Link>
@@ -562,7 +570,7 @@ export function MacroTransmissionShowcase({
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <Link
                           href={`/drivers/${t.sourceDriverCode}`}
-                          className="inline-flex items-center gap-1 font-medium text-[#3973B9] hover:underline"
+                          className="inline-flex items-center gap-1 font-medium text-[#2563EB] hover:underline"
                         >
                           <span>Detail</span>
                           <ArrowRight className="h-3 w-3" />
@@ -588,7 +596,7 @@ export function MacroTransmissionShowcase({
               <button
                 type="button"
                 onClick={() => setShowAllRows((prev) => !prev)}
-                className="text-[11px] font-medium text-[#3973B9] hover:underline"
+                className="text-[11px] font-medium text-[#2563EB] hover:underline"
               >
                 {showAllRows
                   ? "Ringkas (5 utama)"
@@ -613,11 +621,11 @@ export function MacroTransmissionShowcase({
               return (
                 <div
                   key={item.driver.driverCode}
-                  className={`flex flex-col justify-between rounded-md border border-[#E2E8F0] border-l-4 ${dm.borderClass} bg-white p-3.5 transition-shadow hover:shadow-sm`}
+                  className={`flex flex-col justify-between rounded-md border border-[#E6ECF5] border-l-4 ${dm.borderClass} bg-white p-3.5 transition-shadow hover:shadow-sm`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded bg-[#172B4D] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                      <span className="rounded bg-[#0B1221] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
                         {layerLabel(item.driver.layer)}
                       </span>
                       <span
@@ -627,14 +635,14 @@ export function MacroTransmissionShowcase({
                       </span>
                     </div>
 
-                    <h3 className="mt-2 text-[13px] font-semibold leading-snug text-[#172B4D]">
+                    <h3 className="mt-2 text-[13px] font-semibold leading-snug text-[#0B1221]">
                       {item.driver.driverName}
                     </h3>
 
-                    <div className="mt-2.5 grid grid-cols-2 gap-2 rounded bg-[#F8FAFC] p-2 text-[11px]">
+                    <div className="mt-2.5 grid grid-cols-2 gap-2 rounded bg-[#F8FAFD] p-2 text-[11px]">
                       <div>
                         <div className="text-[10px] text-[#64748B]">Nilai Terbaru</div>
-                        <div className="mt-0.5 font-mono font-semibold text-[#17202D] tabular-nums">
+                        <div className="mt-0.5 font-mono font-semibold text-[#0B1221] tabular-nums">
                           {formatDriverValue(item.driver.latestValue, item.driver.unit)}
                         </div>
                       </div>
@@ -656,12 +664,12 @@ export function MacroTransmissionShowcase({
 
                     <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
                       <span className="font-mono text-[#475569] tabular-nums">
-                        Lag: <strong className="text-[#172B4D]">{formatLag(item.lagQuarters)}</strong>
+                        Lag: <strong className="text-[#0B1221]">{formatLag(item.lagQuarters)}</strong>
                       </span>
                       {item.sectorCode ? (
                         <Link
                           href={`/sectors/${item.sectorCode}`}
-                          className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[10px] font-medium text-[#294765] hover:border-[#3973B9]"
+                          className="rounded border border-[#E6ECF5] bg-[#F8FAFD] px-2 py-0.5 text-[10px] font-medium text-[#1E293B] hover:border-[#2563EB]"
                         >
                           {item.sectorName}
                         </Link>
@@ -674,7 +682,7 @@ export function MacroTransmissionShowcase({
                   <div className="mt-3 border-t border-[#F1F5F9] pt-2.5">
                     <Link
                       href={`/drivers/${item.driver.driverCode}`}
-                      className="inline-flex w-full items-center justify-between text-[11px] font-semibold text-[#3973B9] hover:text-[#172B4D]"
+                      className="inline-flex w-full items-center justify-between text-[11px] font-semibold text-[#2563EB] hover:text-[#0B1221]"
                     >
                       <span>Detail &amp; Observasi</span>
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -690,7 +698,7 @@ export function MacroTransmissionShowcase({
               <button
                 type="button"
                 onClick={() => setShowAllRows((prev) => !prev)}
-                className="text-[11px] font-medium text-[#3973B9] hover:underline"
+                className="text-[11px] font-medium text-[#2563EB] hover:underline"
               >
                 {showAllRows
                   ? "Ringkas (8 kartu)"
@@ -723,11 +731,11 @@ export function MacroTransmissionShowcase({
               return (
                 <div
                   key={chain.id}
-                  className={`rounded-md border border-[#E2E8F0] border-l-4 ${dm.borderClass} bg-[#FCFDFE] p-3.5`}
+                  className={`rounded-md border border-[#E6ECF5] border-l-4 ${dm.borderClass} bg-[#FCFDFE] p-3.5`}
                 >
                   <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-[#172B4D]">{chain.sectorName}</span>
+                      <span className="font-semibold text-[#0B1221]">{chain.sectorName}</span>
                       <span
                         className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${dm.badgeClass}`}
                       >
@@ -773,14 +781,14 @@ export function MacroTransmissionShowcase({
                                 isNodeSelected ? null : { chainId: chain.id, node }
                               )
                             }
-                            className={`rounded-md border px-3 py-1.5 text-left transition-all ${
+                            className={`rounded-md border px-3 py-1.5 text-left transition-colors ${
                               isNodeSelected
-                                ? "border-[#172B4D] bg-[#172B4D] text-white ring-2 ring-[#3973B9]/30"
+                                ? "border-[#0B1221] bg-[#0B1221] text-white ring-2 ring-[#2563EB]/30"
                                 : node.kind === "sector"
-                                  ? "border-[#CBD5E1] bg-[#F5F7FA] text-[#172B4D] hover:border-[#3973B9]"
+                                  ? "border-[#CBD5E1] bg-[#F6F8FC] text-[#0B1221] hover:border-[#2563EB]"
                                   : node.kind === "metric"
-                                    ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#166534] hover:border-[#23856D]"
-                                    : "border-[#CBD5E1] bg-white text-[#172B4D] hover:border-[#3973B9]"
+                                    ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#166534] hover:border-[#059669]"
+                                    : "border-[#CBD5E1] bg-white text-[#0B1221] hover:border-[#2563EB]"
                             }`}
                           >
                             <div
@@ -801,16 +809,16 @@ export function MacroTransmissionShowcase({
 
                   {/* Clickable Node Explanation Panel */}
                   {activeNodeHere && (
-                    <div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded border border-[#3973B9]/30 bg-[#F0F6FC] p-3 text-[12px]">
+                    <div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded border border-[#2563EB]/30 bg-[#F0F6FC] p-3 text-[12px]">
                       <div className="min-w-0 flex-1 space-y-1">
-                        <div className="font-semibold text-[#172B4D]">
+                        <div className="font-semibold text-[#0B1221]">
                           {activeNodeHere.layerTag} · {activeNodeHere.label}
                         </div>
-                        <p className="text-[#294765]">{activeNodeHere.description}</p>
+                        <p className="text-[#1E293B]">{activeNodeHere.description}</p>
                       </div>
                       <Link
                         href={activeNodeHere.href}
-                        className="inline-flex shrink-0 items-center gap-1 rounded bg-[#172B4D] px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-[#294765]"
+                        className="inline-flex shrink-0 items-center gap-1 rounded bg-[#0B1221] px-2.5 py-1.5 text-[11px] font-medium text-white hover:bg-[#1E293B]"
                       >
                         <span>Buka Halaman</span>
                         <ArrowRight className="h-3 w-3" />
@@ -827,7 +835,7 @@ export function MacroTransmissionShowcase({
               <button
                 type="button"
                 onClick={() => setShowAllRows((prev) => !prev)}
-                className="text-[11px] font-medium text-[#3973B9] hover:underline"
+                className="text-[11px] font-medium text-[#2563EB] hover:underline"
               >
                 {showAllRows
                   ? "Ringkas (4 alur)"
@@ -847,15 +855,15 @@ export function MacroTransmissionShowcase({
             {(showAllSectors ? sectorImpactCards : sectorImpactCards.slice(0, 6)).map((sec) => (
               <div
                 key={sec.sectorCode}
-                className="flex flex-col justify-between rounded-md border border-[#E2E8F0] bg-white p-4 transition-colors hover:border-[#3973B9]"
+                className="flex flex-col justify-between rounded-xl border border-[#E6ECF5] bg-white p-4 transition-colors hover:border-[#2563EB]"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 border-b border-[#F1F5F9] pb-2.5">
                     <Link
                       href={`/sectors/${sec.sectorCode}`}
-                      className="flex items-center gap-2 font-semibold text-[#172B4D] hover:text-[#3973B9]"
+                      className="flex items-center gap-2 font-semibold text-[#0B1221] hover:text-[#2563EB]"
                     >
-                      <Building2 className="h-4 w-4 text-[#3973B9]" />
+                      <Building2 className="h-4 w-4 text-[#2563EB]" />
                       <span className="text-[14px]">{sec.sectorName}</span>
                     </Link>
                     <span className="font-mono text-[11px] text-[#64748B]">
@@ -870,10 +878,10 @@ export function MacroTransmissionShowcase({
                         <Link
                           key={sd.id}
                           href={`/drivers/${sd.driverCode}`}
-                          className="block rounded border border-[#F1F5F9] bg-[#F8FAFC] p-2.5 transition-colors hover:border-[#3973B9] hover:bg-white"
+                          className="block rounded border border-[#F1F5F9] bg-[#F8FAFD] p-2.5 transition-colors hover:border-[#2563EB] hover:bg-white"
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <span className="text-[12px] font-semibold text-[#17202D]">
+                            <span className="text-[12px] font-semibold text-[#0B1221]">
                               {sd.driverName}
                             </span>
                             <span
@@ -899,7 +907,7 @@ export function MacroTransmissionShowcase({
                 <div className="mt-3 border-t border-[#F1F5F9] pt-2.5">
                   <Link
                     href={`/sectors/${sec.sectorCode}`}
-                    className="inline-flex w-full items-center justify-between text-[11px] font-semibold text-[#3973B9] hover:text-[#172B4D]"
+                    className="inline-flex w-full items-center justify-between text-[11px] font-semibold text-[#2563EB] hover:text-[#0B1221]"
                   >
                     <span>Lihat Driver &amp; Transmisi {sec.sectorName}</span>
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -914,7 +922,7 @@ export function MacroTransmissionShowcase({
               <button
                 type="button"
                 onClick={() => setShowAllSectors((prev) => !prev)}
-                className="text-[11px] font-medium text-[#3973B9] hover:underline"
+                className="text-[11px] font-medium text-[#2563EB] hover:underline"
               >
                 {showAllSectors
                   ? "Ringkas (6 sektor utama)"
@@ -938,17 +946,17 @@ export function MacroTransmissionShowcase({
                 setDirectionFilter("all");
                 setSectorFilter("all");
               }}
-              className={`rounded-md border p-3.5 text-left transition-all ${
+              className={`rounded-md border p-3.5 text-left transition-colors ${
                 directionFilter === "all" && sectorFilter === "all"
-                  ? "border-[#3973B9] bg-[#F8FAFC] ring-1 ring-[#3973B9]/25"
-                  : "border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#3973B9]"
+                  ? "border-[#2563EB] bg-[#F8FAFD] ring-1 ring-[#2563EB]/25"
+                  : "border-[#E6ECF5] bg-[#F8FAFD] hover:border-[#2563EB]"
               }`}
             >
               <div className="flex items-center justify-between text-[11px] font-medium text-[#64748B]">
                 <span>Total Driver Aktif</span>
-                <Layers className="h-3.5 w-3.5 text-[#3973B9]" />
+                <Layers className="h-3.5 w-3.5 text-[#2563EB]" />
               </div>
-              <div className="mt-1 text-[22px] font-bold text-[#172B4D] tabular-nums">
+              <div className="mt-1 text-[22px] font-bold text-[#0B1221] tabular-nums">
                 {summaryStats.totalDrivers}
               </div>
               <div className="text-[11px] text-[#64748B] tabular-nums">
@@ -958,13 +966,13 @@ export function MacroTransmissionShowcase({
 
             <Link
               href="/sectors"
-              className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 transition-colors hover:border-[#3973B9]"
+              className="rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-3.5 transition-colors hover:border-[#2563EB]"
             >
               <div className="flex items-center justify-between text-[11px] font-medium text-[#64748B]">
                 <span>Sektor Terdampak</span>
-                <LayoutGrid className="h-3.5 w-3.5 text-[#294765]" />
+                <LayoutGrid className="h-3.5 w-3.5 text-[#1E293B]" />
               </div>
-              <div className="mt-1 text-[22px] font-bold text-[#172B4D] tabular-nums">
+              <div className="mt-1 text-[22px] font-bold text-[#0B1221] tabular-nums">
                 {summaryStats.impactedSectors}
               </div>
               <div className="text-[11px] text-[#64748B]">
@@ -977,15 +985,15 @@ export function MacroTransmissionShowcase({
               onClick={() =>
                 setDirectionFilter((prev) => (prev === "positive" ? "all" : "positive"))
               }
-              className={`rounded-md border p-3.5 text-left transition-all ${
+              className={`rounded-md border p-3.5 text-left transition-colors ${
                 directionFilter === "positive"
-                  ? "border-[#23856D] bg-[#ECFDF5] ring-2 ring-[#23856D]/25"
-                  : "border-[#A7F3D0] bg-[#ECFDF5]/60 hover:border-[#23856D]"
+                  ? "border-[#059669] bg-[#ECFDF5] ring-2 ring-[#059669]/25"
+                  : "border-[#A7F3D0] bg-[#ECFDF5]/60 hover:border-[#059669]"
               }`}
             >
               <div className="flex items-center justify-between text-[11px] font-medium text-[#166534]">
                 <span>Dampak Positif</span>
-                <TrendingUp className="h-3.5 w-3.5 text-[#23856D]" />
+                <TrendingUp className="h-3.5 w-3.5 text-[#059669]" />
               </div>
               <div className="mt-1 text-[22px] font-bold text-[#166534] tabular-nums">
                 {summaryStats.positiveCount}
@@ -1000,15 +1008,15 @@ export function MacroTransmissionShowcase({
               onClick={() =>
                 setDirectionFilter((prev) => (prev === "negative" ? "all" : "negative"))
               }
-              className={`rounded-md border p-3.5 text-left transition-all ${
+              className={`rounded-md border p-3.5 text-left transition-colors ${
                 directionFilter === "negative"
-                  ? "border-[#C65353] bg-[#FEF2F2] ring-2 ring-[#C65353]/25"
-                  : "border-[#FECACA] bg-[#FEF2F2]/60 hover:border-[#C65353]"
+                  ? "border-[#E11D48] bg-[#FEF2F2] ring-2 ring-[#E11D48]/25"
+                  : "border-[#FECACA] bg-[#FEF2F2]/60 hover:border-[#E11D48]"
               }`}
             >
               <div className="flex items-center justify-between text-[11px] font-medium text-[#B91C1C]">
                 <span>Dampak Negatif</span>
-                <TrendingDown className="h-3.5 w-3.5 text-[#C65353]" />
+                <TrendingDown className="h-3.5 w-3.5 text-[#E11D48]" />
               </div>
               <div className="mt-1 text-[22px] font-bold text-[#B91C1C] tabular-nums">
                 {summaryStats.negativeCount}
@@ -1030,7 +1038,7 @@ export function MacroTransmissionShowcase({
               <button
                 type="button"
                 onClick={() => setDirectionFilter("all")}
-                className="rounded-full border border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-1 text-[11px] font-medium text-[#172B4D] hover:border-[#3973B9]"
+                className="rounded-full border border-[#CBD5E1] bg-[#F8FAFD] px-2.5 py-1 text-[11px] font-medium text-[#0B1221] hover:border-[#2563EB]"
               >
                 Filter arah: {directionFilter === "positive" ? "Positif" : "Negatif"} ×
               </button>
@@ -1040,10 +1048,10 @@ export function MacroTransmissionShowcase({
           {/* Bottom: Main Transmission Table + Interactive 5-Layer Side Detail Panel */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-start">
             {/* Left: Clickable Transmission Table */}
-            <div className="overflow-x-auto rounded-md border border-[#E2E8F0]">
+            <div className="overflow-x-auto rounded-md border border-[#E6ECF5]">
               <table className="w-full border-collapse text-left text-[12px]">
                 <thead>
-                  <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+                  <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
                     <th className="px-3.5 py-2.5">Driver Makro</th>
                     <th className="px-2.5 py-2.5">Arah</th>
                     <th className="px-2.5 py-2.5">Lag</th>
@@ -1071,16 +1079,16 @@ export function MacroTransmissionShowcase({
                           onClick={() => setSelectedEdgeId(t.id)}
                           className={`cursor-pointer transition-colors ${
                             isSelected
-                              ? "bg-[#EFF6FF] shadow-[inset_3px_0_0_#3973B9]"
-                              : "hover:bg-[#F8FAFC]"
+                              ? "bg-[#EFF6FF] shadow-[inset_3px_0_0_#2563EB]"
+                              : "hover:bg-[#F8FAFD]"
                           }`}
                         >
                           <td className="px-3.5 py-2.5">
                             <div className="flex items-center gap-1.5">
-                              <span className="rounded bg-[#172B4D] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-white">
+                              <span className="rounded bg-[#0B1221] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-white">
                                 L{t.sourceLayer}
                               </span>
-                              <span className="font-semibold text-[#172B4D]">
+                              <span className="font-semibold text-[#0B1221]">
                                 {t.sourceDriverName}
                               </span>
                             </div>
@@ -1095,10 +1103,10 @@ export function MacroTransmissionShowcase({
                           <td className="px-2.5 py-2.5 font-mono text-[11px] text-[#475569] tabular-nums whitespace-nowrap">
                             {formatLag(t.typicalLagQuarters)}
                           </td>
-                          <td className="px-3 py-2.5 text-[#17202D]">
+                          <td className="px-3 py-2.5 text-[#0B1221]">
                             {t.targetDriverName ?? t.targetMetricName ?? t.targetMetricCode ?? "—"}
                           </td>
-                          <td className="px-3 py-2.5 whitespace-nowrap text-[11px] text-[#294765]">
+                          <td className="px-3 py-2.5 whitespace-nowrap text-[11px] text-[#1E293B]">
                             {t.sectorName ?? "—"}
                           </td>
                         </tr>
@@ -1109,14 +1117,14 @@ export function MacroTransmissionShowcase({
               </table>
 
               {prioritizedTransmissions.length > 7 && (
-                <div className="flex items-center justify-between border-t border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-[11px]">
+                <div className="flex items-center justify-between border-t border-[#E6ECF5] bg-[#F8FAFD] px-3.5 py-2 text-[11px]">
                   <span className="text-[#64748B]">
                     Klik baris untuk inspeksi 5-Layer di panel kanan.
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowAllRows((prev) => !prev)}
-                    className="font-medium text-[#3973B9] hover:underline"
+                    className="font-medium text-[#2563EB] hover:underline"
                   >
                     {showAllRows
                       ? "Ringkas (7 baris)"
@@ -1127,18 +1135,18 @@ export function MacroTransmissionShowcase({
             </div>
 
             {/* Right: 5-Layer Inspection Side Panel */}
-            <aside className="rounded-md border border-[#3973B9]/35 bg-[#F8FAFC] p-4 space-y-3.5">
+            <aside className="rounded-md border border-[#2563EB]/35 bg-[#F8FAFD] p-4 space-y-3.5">
               {selectedEdge ? (
                 <>
-                  <div className="flex items-start justify-between gap-2 border-b border-[#E2E8F0] pb-3">
+                  <div className="flex items-start justify-between gap-2 border-b border-[#E6ECF5] pb-3">
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <GitBranch className="h-3.5 w-3.5 text-[#3973B9]" />
-                        <span className="text-[10px] font-semibold uppercase tracking-wide text-[#3973B9]">
+                        <GitBranch className="h-3.5 w-3.5 text-[#2563EB]" />
+                        <span className="text-[10px] font-semibold uppercase tracking-wide text-[#2563EB]">
                           Inspeksi Jalur 5-Layer
                         </span>
                       </div>
-                      <h3 className="mt-1 text-[14px] font-semibold text-[#172B4D]">
+                      <h3 className="mt-1 text-[14px] font-semibold text-[#0B1221]">
                         {selectedEdge.sourceDriverName}
                       </h3>
                     </div>
@@ -1156,10 +1164,10 @@ export function MacroTransmissionShowcase({
                   {(() => {
                     const drv = driverByCode.get(selectedEdge.sourceDriverCode);
                     return (
-                      <div className="grid grid-cols-2 gap-2 rounded border border-[#E2E8F0] bg-white p-2.5 text-[11px]">
+                      <div className="grid grid-cols-2 gap-2 rounded border border-[#E6ECF5] bg-white p-2.5 text-[11px]">
                         <div>
                           <div className="text-[10px] text-[#64748B]">Nilai Observasi Terkini</div>
-                          <div className="mt-0.5 font-mono font-semibold text-[#172B4D] tabular-nums">
+                          <div className="mt-0.5 font-mono font-semibold text-[#0B1221] tabular-nums">
                             {drv
                               ? formatDriverValue(drv.latestValue, drv.unit)
                               : "Belum tersedia"}
@@ -1167,7 +1175,7 @@ export function MacroTransmissionShowcase({
                         </div>
                         <div>
                           <div className="text-[10px] text-[#64748B]">Estimasi Lag · Confidence</div>
-                          <div className="mt-0.5 font-mono font-semibold text-[#172B4D] tabular-nums">
+                          <div className="mt-0.5 font-mono font-semibold text-[#0B1221] tabular-nums">
                             {formatLag(selectedEdge.typicalLagQuarters)} ·{" "}
                             <span className="capitalize">{selectedEdge.confidenceLevel}</span>
                           </div>
@@ -1178,7 +1186,7 @@ export function MacroTransmissionShowcase({
 
                   {/* 5-Layer Stepper */}
                   <div>
-                    <div className="mb-2 text-[11px] font-semibold text-[#172B4D]">
+                    <div className="mb-2 text-[11px] font-semibold text-[#0B1221]">
                       Rantai Sebab-Akibat (Makro → Metrik Emiten)
                     </div>
                     <div className="space-y-1.5">
@@ -1213,14 +1221,14 @@ export function MacroTransmissionShowcase({
                         },
                       ]).map((step, i) => (
                         <div key={step.id} className="flex items-center gap-2">
-                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#172B4D] font-mono text-[10px] font-semibold text-white">
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0B1221] font-mono text-[10px] font-semibold text-white">
                             {i + 1}
                           </span>
                           <Link
                             href={step.href}
-                            className="flex flex-1 items-center justify-between rounded border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-[11px] hover:border-[#3973B9]"
+                            className="flex flex-1 items-center justify-between rounded border border-[#E6ECF5] bg-white px-2.5 py-1.5 text-[11px] hover:border-[#2563EB]"
                           >
-                            <span className="font-semibold text-[#172B4D]">{step.label}</span>
+                            <span className="font-semibold text-[#0B1221]">{step.label}</span>
                             <span className="font-mono text-[10px] text-[#64748B]">
                               {step.layerTag}
                             </span>
@@ -1231,11 +1239,11 @@ export function MacroTransmissionShowcase({
                   </div>
 
                   {/* Analytical Mechanism */}
-                  <div className="rounded border border-[#E2E8F0] bg-white p-3 text-[12px]">
+                  <div className="rounded border border-[#E6ECF5] bg-white p-3 text-[12px]">
                     <div className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
                       Mekanisme Transmisi
                     </div>
-                    <p className="mt-1 leading-relaxed text-[#294765]">
+                    <p className="mt-1 leading-relaxed text-[#1E293B]">
                       {selectedEdge.mechanismDescription}
                     </p>
                   </div>
@@ -1244,7 +1252,7 @@ export function MacroTransmissionShowcase({
                   <div className="flex flex-wrap gap-2 pt-1">
                     <Link
                       href={`/drivers/${selectedEdge.sourceDriverCode}`}
-                      className="inline-flex flex-1 items-center justify-center gap-1 rounded bg-[#172B4D] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#294765]"
+                      className="inline-flex flex-1 items-center justify-center gap-1 rounded bg-[#0B1221] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1E293B]"
                     >
                       <span>Buka Detail Driver</span>
                       <ArrowRight className="h-3 w-3" />
@@ -1252,7 +1260,7 @@ export function MacroTransmissionShowcase({
                     {selectedEdge.sectorCode && (
                       <Link
                         href={`/sectors/${selectedEdge.sectorCode}`}
-                        className="inline-flex items-center justify-center gap-1 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[11px] font-medium text-[#172B4D] hover:border-[#3973B9] hover:text-[#3973B9]"
+                        className="inline-flex items-center justify-center gap-1 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[11px] font-medium text-[#0B1221] hover:border-[#2563EB] hover:text-[#2563EB]"
                       >
                         <span>Sektor {selectedEdge.sectorName}</span>
                       </Link>
@@ -1274,18 +1282,18 @@ export function MacroTransmissionShowcase({
       {/* ===================================================================== */}
       {activeLayout === "F" && (
         <div className="p-4 sm:p-5 space-y-3">
-          <div className="divide-y divide-[#F1F5F9] rounded-md border border-[#E2E8F0]">
+          <div className="divide-y divide-[#F1F5F9] rounded-md border border-[#E6ECF5]">
             {prioritizedTransmissions.slice(0, 5).map((t) => {
               const dm = directionMeta(t.direction);
               return (
                 <Link
                   key={t.id}
                   href={`/drivers/${t.sourceDriverCode}`}
-                  className="group flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[#F8FAFC]"
+                  className="group flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[#F8FAFD]"
                 >
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
-                    <Activity className="h-3.5 w-3.5 shrink-0 text-[#3973B9]" />
-                    <span className="text-[13px] font-semibold text-[#172B4D] group-hover:text-[#3973B9]">
+                    <Activity className="h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
+                    <span className="text-[13px] font-semibold text-[#0B1221] group-hover:text-[#2563EB]">
                       {t.sourceDriverName}
                     </span>
                     <span
@@ -1300,17 +1308,17 @@ export function MacroTransmissionShowcase({
 
                   {/* Minimalist Horizontal Mini-Flow */}
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#475569]">
-                    <span className="rounded bg-[#F5F7FA] px-2 py-0.5 font-medium text-[#172B4D]">
+                    <span className="rounded bg-[#F6F8FC] px-2 py-0.5 font-medium text-[#0B1221]">
                       L{t.sourceLayer}
                     </span>
                     <ArrowRight className={`h-3 w-3 ${dm.lineClass}`} />
-                    <span className="font-medium text-[#294765]">
+                    <span className="font-medium text-[#1E293B]">
                       {t.targetDriverName ?? t.targetMetricName ?? t.targetMetricCode ?? "—"}
                     </span>
                     {t.sectorName && (
                       <>
                         <ArrowRight className="h-3 w-3 text-[#94A3B8]" />
-                        <span className="rounded border border-[#E2E8F0] bg-white px-2 py-0.5 text-[10px] font-medium text-[#172B4D]">
+                        <span className="rounded border border-[#E6ECF5] bg-white px-2 py-0.5 text-[10px] font-medium text-[#0B1221]">
                           {t.sectorName}
                         </span>
                       </>
@@ -1323,12 +1331,12 @@ export function MacroTransmissionShowcase({
 
           <div className="flex items-center justify-between text-[11px] text-[#64748B]">
             <span className="inline-flex items-center gap-1.5">
-              <Table2 className="h-3.5 w-3.5 text-[#3973B9]" />
+              <Table2 className="h-3.5 w-3.5 text-[#2563EB]" />
               <span>Ringkasan 5 driver makro prioritas dari 35 driver aktif di database.</span>
             </span>
             <Link
               href="/drivers"
-              className="inline-flex items-center gap-1 font-semibold text-[#3973B9] hover:underline"
+              className="inline-flex items-center gap-1 font-semibold text-[#2563EB] hover:underline"
             >
               <span>Lihat Analisis Lengkap</span>
               <ArrowRight className="h-3 w-3" />

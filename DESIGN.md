@@ -55,3 +55,16 @@ This document is the permanent UI/UX contract for **Indonesia Equity Intelligenc
    - Interruptible mobile left drawer (ESC key, backdrop tap, instant close on route click).
    - Zero horizontal page overflow; wide tables scroll cleanly inside bounded wrappers with `.ieq-sticky-col`.
 6. **Data Integrity First:** Never fabricate prices, returns, or financial values. Missing data renders cleanly as `—` or `N/A` with contextual explanation.
+
+---
+
+## 5. AI UX Playground Patterns & Audit Standards Adopted
+
+Derived from `aiuxplayground.com` (*Design System Audit*, *Better UI Polish*, *Trust Scaffolding*, *HITL Approval*, and *UI Kits*):
+
+1. **Zero Legacy Token Drift:** All `.tsx` files across `app/`, `components/`, and `features/` share one unified Opsi E Nordic Fintech token set (`#0B1221`, `#2563EB`, `#059669`, `#E11D48`, `#D97706`, `#E6ECF5`, `#F6F8FC`) with `0` `transition-all` violations.
+2. **Trust Scaffolding (`CitationBadge`):** Analytical summaries, macro matrices, and financial snapshots pair claim-adjacent source attribution + observation date badges so investors can verify provenance without leaving the screen.
+3. **Human-in-the-Loop Approval (`ApprovalBanner` & `ModalShell`):** Consequential mutations (GICS batch verification, LK upload commit, destructive deletes) expose transparent item previews and source-evidence checks before committing.
+4. **Low-Friction Feedback & Resilient Route States:** Global `ToastProvider` (`aria-live="polite"`), zero-CLS matched `app/loading.tsx` skeletons, friendly recovery `app/error.tsx`, and navigable `app/not-found.tsx`.
+5. **Reusable Base UI Kit (`components/ui/UiKit.tsx`):** `Button`, `Card`, `CardHeader`, `SectionHeader`, `ModalShell`, `CitationBadge`, `ApprovalBanner`, and `ToastProvider` serve as the canonical primitives for all future features.
+

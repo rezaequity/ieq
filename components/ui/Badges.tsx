@@ -11,17 +11,17 @@ const STATUS_SYMBOL: Record<string, string> = {
 
 export function ClassificationStatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
-    verified: "border-[#23856D]/35 bg-[#ECFDF5] text-[#166534]",
-    provisional: "border-[#D69B32]/45 bg-[#FFFBF0] text-[#7A540E]",
-    pending: "border-[#CBD5E1] bg-[#F1F5F9] text-[#475569]",
-    under_review: "border-[#3973B9]/40 bg-[#EFF6FF] text-[#1E3A8A]",
-    historical: "border-[#CBD5E1] bg-[#F8FAFC] text-[#64748B]",
-    excluded: "border-[#C65353]/35 bg-[#FFF5F5] text-[#991B1B]",
+    verified: "border-[#A7F3D0] bg-[#ECFDF5] text-[#059669]",
+    provisional: "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]",
+    pending: "border-[#E6ECF5] bg-[#F8FAFD] text-[#64748B]",
+    under_review: "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]",
+    historical: "border-[#E6ECF5] bg-[#F8FAFD] text-[#64748B]",
+    excluded: "border-[#FECDD3] bg-[#FFF1F2] text-[#E11D48]",
   };
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium leading-4 whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-semibold leading-4 whitespace-nowrap",
         styles[status] ?? styles.pending
       )}
     >
@@ -35,15 +35,15 @@ export function ClassificationStatusBadge({ status }: { status: string }) {
 
 export function ConfidenceBadge({ confidence }: { confidence: string }) {
   const styles: Record<string, string> = {
-    high: "border-[#23856D]/35 bg-[#ECFDF5] text-[#166534]",
-    medium: "border-[#3973B9]/35 bg-[#EFF6FF] text-[#1E3A8A]",
-    low: "border-[#D69B32]/45 bg-[#FFFBF0] text-[#7A540E]",
-    pending: "border-[#CBD5E1] bg-white text-[#64748B]",
+    high: "border-[#A7F3D0] bg-[#ECFDF5] text-[#059669]",
+    medium: "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]",
+    low: "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]",
+    pending: "border-[#E6ECF5] bg-white text-[#64748B]",
   };
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-medium leading-4 whitespace-nowrap",
+        "inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-semibold leading-4 whitespace-nowrap",
         styles[confidence] ?? styles.pending
       )}
     >
@@ -54,7 +54,7 @@ export function ConfidenceBadge({ confidence }: { confidence: string }) {
 
 export function ArchetypeBadge({ archetype }: { archetype: string }) {
   return (
-    <span className="inline-flex items-center rounded border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-0.5 text-[11px] font-medium text-[#294765] whitespace-nowrap">
+    <span className="inline-flex items-center rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-2 py-0.5 text-[10.5px] font-semibold text-[#334155] whitespace-nowrap">
       {archetypeLabel(archetype)}
     </span>
   );
@@ -62,15 +62,15 @@ export function ArchetypeBadge({ archetype }: { archetype: string }) {
 
 export function PriorityBadge({ priority }: { priority: string }) {
   const styles: Record<string, string> = {
-    critical: "border-[#C65353]/40 bg-[#FFF5F5] text-[#991B1B]",
-    high: "border-[#D69B32]/45 bg-[#FFFBF0] text-[#7A540E]",
-    medium: "border-[#3973B9]/35 bg-[#EFF6FF] text-[#1E3A8A]",
-    low: "border-[#CBD5E1] bg-[#F8FAFC] text-[#475569]",
+    critical: "border-[#FECDD3] bg-[#FFF1F2] text-[#E11D48]",
+    high: "border-[#FDE68A] bg-[#FFFBEB] text-[#B45309]",
+    medium: "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]",
+    low: "border-[#E6ECF5] bg-[#F8FAFD] text-[#64748B]",
   };
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide leading-4",
+        "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide leading-4 whitespace-nowrap",
         styles[priority] ?? styles.medium
       )}
     >

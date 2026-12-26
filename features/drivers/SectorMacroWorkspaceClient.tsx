@@ -74,11 +74,11 @@ const POLICY_STYLE: Record<
 > = {
   AUTO: {
     label: "AUTO",
-    cls: "border-[#23856D]/40 bg-[#ECFDF5] text-[#166534]",
+    cls: "border-[#059669]/40 bg-[#ECFDF5] text-[#166534]",
   },
   MANUAL: {
     label: "MANUAL",
-    cls: "border-[#3973B9]/35 bg-[#EFF6FF] text-[#1E40AF]",
+    cls: "border-[#2563EB]/35 bg-[#EFF6FF] text-[#1E40AF]",
   },
   UNAVAILABLE: {
     label: "UNAVAILABLE",
@@ -503,7 +503,7 @@ export function SectorMacroWorkspaceClient({
   function renderDriverDetailPanel(isMobileSheet: boolean) {
     if (!selectedDriverObj) {
       return (
-        <div className="rounded-md border border-[#E2E8F0] bg-white p-6 text-center text-[12px] text-[#64748B]">
+        <div className="rounded-xl border border-[#E6ECF5] bg-white p-6 text-center text-[12px] text-[#64748B]">
           Pilih salah satu driver di tabel kiri untuk membuka grafik, data observasi, dan mekanisme dampaknya.
         </div>
       );
@@ -516,19 +516,19 @@ export function SectorMacroWorkspaceClient({
 
     return (
       <div
-        className={`flex flex-col rounded-md border border-[#E2E8F0] bg-white ${
+        className={`flex flex-col rounded-xl border border-[#E6ECF5] bg-white ${
           isMobileSheet ? "h-full rounded-none border-0" : "lg:sticky lg:top-18"
         }`}
       >
         {/* Panel Header */}
-        <div className="border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3">
+        <div className="border-b border-[#E6ECF5] bg-[#F8FAFD] px-4 py-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="rounded bg-[#172B4D] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                <span className="rounded bg-[#0B1221] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
                   L{selectedDriverObj.layer}
                 </span>
-                <span className="font-mono text-[11px] font-semibold text-[#3973B9]">
+                <span className="font-mono text-[11px] font-semibold text-[#2563EB]">
                   {selectedDriverObj.driverCode}
                 </span>
                 <span
@@ -558,13 +558,13 @@ export function SectorMacroWorkspaceClient({
                   {(CONNECTION_LABEL[selectedDriverObj.connectionStatus ?? "manual_only"] ?? CONNECTION_LABEL.manual_only).label}
                 </span>
               </div>
-              <h3 className="mt-1 text-[15px] font-semibold text-[#172B4D] leading-snug">
+              <h3 className="mt-1 text-[15px] font-semibold text-[#0B1221] leading-snug">
                 {selectedDriverObj.driverName}
               </h3>
               <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#64748B]">
-                <span>Satuan: <strong className="text-[#17202D]">{selectedDriverObj.unit}</strong></span>
+                <span>Satuan: <strong className="text-[#0B1221]">{selectedDriverObj.unit}</strong></span>
                 <span>·</span>
-                <span>Frekuensi: <strong className="text-[#17202D]">{selectedDriverObj.frequency}</strong></span>
+                <span>Frekuensi: <strong className="text-[#0B1221]">{selectedDriverObj.frequency}</strong></span>
                 <span>·</span>
                 <span>Sumber: {selectedDriverObj.sourceName || "Tier 1/2"}</span>
                 {selectedDriverObj.lastSyncAt && (
@@ -618,7 +618,7 @@ export function SectorMacroWorkspaceClient({
                 href={`/drivers/${selectedDriverObj.driverCode}${
                   selectedSector !== "ALL" ? `?fromSector=${selectedSector}` : ""
                 }`}
-                className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-semibold text-[#172B4D] hover:border-[#3973B9] hover:text-[#3973B9]"
+                className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-semibold text-[#0B1221] hover:border-[#2563EB] hover:text-[#2563EB]"
               >
                 Detail <ExternalLink className="h-3 w-3" />
               </Link>
@@ -634,7 +634,7 @@ export function SectorMacroWorkspaceClient({
                     })
                   }
                   title="Input Observasi / Edit Variabel"
-                  className="rounded border border-[#CBD5E1] bg-white p-1.5 text-[#172B4D] hover:bg-[#EBF2FA]"
+                  className="rounded border border-[#CBD5E1] bg-white p-1.5 text-[#0B1221] hover:bg-[#EBF2FA]"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
@@ -668,8 +668,8 @@ export function SectorMacroWorkspaceClient({
                 onClick={() => setPanelTab(t.id)}
                 className={`rounded px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                   panelTab === t.id
-                    ? "bg-[#172B4D] text-white"
-                    : "bg-white text-[#475569] hover:bg-[#E2E8F0]/70"
+                    ? "bg-[#0B1221] text-white"
+                    : "bg-white text-[#475569] hover:bg-[#E6ECF5]/70"
                 }`}
               >
                 {t.label}
@@ -709,9 +709,9 @@ export function SectorMacroWorkspaceClient({
 
               {/* Compact Sector Impact Summary under Chart */}
               {selectedDriverSectorLink && (
-                <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-[12px]">
+                <div className="rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-3 text-[12px]">
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-semibold text-[#172B4D]">
+                    <span className="font-semibold text-[#0B1221]">
                       Dampak ke {selectedDriverSectorLink.sectorCode} · {selectedDriverSectorLink.sectorName}
                     </span>
                     <div className="flex items-center gap-1.5">
@@ -725,8 +725,8 @@ export function SectorMacroWorkspaceClient({
                       <span
                         className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
                           selectedDriverSectorLink.reviewStatus === "reviewed"
-                            ? "border-[#23856D]/30 bg-[#ECFDF5] text-[#166534]"
-                            : "border-[#D69B32]/40 bg-[#FFFBF0] text-[#8F6412]"
+                            ? "border-[#059669]/30 bg-[#ECFDF5] text-[#166534]"
+                            : "border-[#D97706]/40 bg-[#FFFBF0] text-[#8F6412]"
                         }`}
                       >
                         {selectedDriverSectorLink.reviewStatus === "reviewed" ? "Ditinjau" : "Draft"}
@@ -735,14 +735,14 @@ export function SectorMacroWorkspaceClient({
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
                     {selectedDriverSectorLink.scenarioText && (
-                      <span className="rounded bg-white px-2 py-0.5 font-medium text-[#172B4D] border border-[#E2E8F0]">
+                      <span className="rounded bg-white px-2 py-0.5 font-medium text-[#0B1221] border border-[#E6ECF5]">
                         {selectedDriverSectorLink.scenarioText}
                       </span>
                     )}
                     {selectedDriverSectorLink.targetMetricText && (
                       <>
                         <ArrowRight className="h-3 w-3 text-[#64748B]" />
-                        <span className="rounded bg-[#EBF2FA] px-2 py-0.5 font-semibold text-[#172B4D]">
+                        <span className="rounded bg-[#EBF2FA] px-2 py-0.5 font-semibold text-[#0B1221]">
                           {selectedDriverSectorLink.targetMetricText}
                         </span>
                       </>
@@ -766,7 +766,7 @@ export function SectorMacroWorkspaceClient({
                     </p>
                   )}
                   {selectedDriverSectorLink.impactChannels && (
-                    <div className="mt-2 space-y-1 border-t border-[#E2E8F0] pt-2 text-[10.5px]">
+                    <div className="mt-2 space-y-1 border-t border-[#E6ECF5] pt-2 text-[10.5px]">
                       <div className="flex flex-wrap items-center gap-1">
                         <span className="font-semibold text-[#64748B]">Jalur Bersyarat:</span>
                         {(
@@ -807,7 +807,7 @@ export function SectorMacroWorkspaceClient({
           {panelTab === "data" && (
             <div className="space-y-3">
               {selectedDriverObj.observations.length === 0 ? (
-                <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-5 text-center text-[12px] text-[#64748B]">
+                <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFD] p-5 text-center text-[12px] text-[#64748B]">
                   Belum ada baris observasi untuk <strong>{selectedDriverObj.driverCode}</strong>.
                   {canEdit && (
                     <div className="mt-2">
@@ -820,7 +820,7 @@ export function SectorMacroWorkspaceClient({
                             driverCode: selectedDriverObj.driverCode,
                           })
                         }
-                        className="rounded bg-[#172B4D] px-3 py-1.5 text-[11px] font-semibold text-white"
+                        className="rounded bg-[#0B1221] px-3 py-1.5 text-[11px] font-semibold text-white"
                       >
                         + Input Observasi Sekarang
                       </button>
@@ -828,20 +828,20 @@ export function SectorMacroWorkspaceClient({
                   )}
                 </div>
               ) : (
-                <div className="max-h-80 overflow-auto rounded border border-[#E2E8F0]">
+                <div className="max-h-80 overflow-auto rounded border border-[#E6ECF5]">
                   <table className="w-full border-collapse text-left text-[11px]">
-                    <thead className="sticky top-0 bg-[#F8FAFC] text-[10px] uppercase text-[#64748B]">
-                      <tr className="border-b border-[#E2E8F0]">
+                    <thead className="sticky top-0 bg-[#F8FAFD] text-[10px] uppercase text-[#64748B]">
+                      <tr className="border-b border-[#E6ECF5]">
                         <th className="px-2.5 py-2">Tanggal</th>
                         <th className="px-2.5 py-2 text-right">Nilai ({selectedDriverObj.unit})</th>
                         <th className="px-2.5 py-2">Rev</th>
                         <th className="px-2.5 py-2">Sumber</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E2E8F0]">
+                    <tbody className="divide-y divide-[#E6ECF5]">
                       {[...selectedDriverObj.observations].reverse().map((o) => (
                         <tr key={`${o.observationDate}-${o.revisionNo}`}>
-                          <td className="px-2.5 py-1.5 font-mono text-[#172B4D]">{o.observationDate}</td>
+                          <td className="px-2.5 py-1.5 font-mono text-[#0B1221]">{o.observationDate}</td>
                           <td className="px-2.5 py-1.5 text-right font-mono font-semibold tabular-nums">
                             {o.value !== null ? formatNullableNumber(o.value, { decimals: 2 }) : "—"}
                           </td>
@@ -865,7 +865,7 @@ export function SectorMacroWorkspaceClient({
                   <div className="text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
                     Definisi Variabel
                   </div>
-                  <p className="mt-1 leading-relaxed text-[#17202D]">{selectedDriverObj.description}</p>
+                  <p className="mt-1 leading-relaxed text-[#0B1221]">{selectedDriverObj.description}</p>
                 </div>
               )}
 
@@ -875,12 +875,12 @@ export function SectorMacroWorkspaceClient({
                 </div>
                 <div className="mt-1.5 space-y-1.5">
                   {selectedDriverAllLinks.map((l) => (
-                    <div key={l.id} className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2.5 text-[11px]">
+                    <div key={l.id} className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-2.5 text-[11px]">
                       <div className="flex items-center justify-between gap-2">
                         <button
                           type="button"
                           onClick={() => setSelectedSector(l.sectorCode)}
-                          className="font-semibold text-[#172B4D] hover:text-[#3973B9] hover:underline"
+                          className="font-semibold text-[#0B1221] hover:text-[#2563EB] hover:underline"
                         >
                           {l.sectorCode} · {l.sectorName}
                         </button>
@@ -901,11 +901,11 @@ export function SectorMacroWorkspaceClient({
                   </div>
                   <div className="mt-1.5 space-y-1.5">
                     {selectedDriverTransmissions.map((t) => (
-                      <div key={t.id} className="rounded border border-[#E2E8F0] p-2.5 text-[11px]">
-                        <div className="flex flex-wrap items-center gap-1 font-semibold text-[#172B4D]">
+                      <div key={t.id} className="rounded border border-[#E6ECF5] p-2.5 text-[11px]">
+                        <div className="flex flex-wrap items-center gap-1 font-semibold text-[#0B1221]">
                           <span>{t.sourceDriverName}</span>
-                          <ArrowRight className="h-3 w-3 text-[#3973B9]" />
-                          <span className="text-[#23856D]">
+                          <ArrowRight className="h-3 w-3 text-[#2563EB]" />
+                          <span className="text-[#059669]">
                             {t.targetDriverName ?? t.targetMetricName ?? t.targetMetricCode}
                           </span>
                           <span className="ml-auto text-[10px] text-[#64748B]">
@@ -921,7 +921,7 @@ export function SectorMacroWorkspaceClient({
 
               <Link
                 href={`/drivers/${selectedDriverObj.driverCode}`}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded bg-[#172B4D] px-3 py-2 text-[12px] font-semibold text-white hover:bg-[#294765]"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded bg-[#0B1221] px-3 py-2 text-[12px] font-semibold text-white hover:bg-[#1E293B]"
               >
                 Buka Halaman Detail &amp; Emiten IDX Terkait →
               </Link>
@@ -935,25 +935,25 @@ export function SectorMacroWorkspaceClient({
   return (
     <div className="space-y-5">
       {/* Header & Sector Selector Bar */}
-      <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
+      <section className="rounded-xl border border-[#E6ECF5] bg-white p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#64748B]">
-              <Link href="/" className="hover:text-[#172B4D]">
+              <Link href="/" className="hover:text-[#0B1221]">
                 Home
               </Link>
               <span>/</span>
-              <span className="text-[#172B4D]">Economic Drivers</span>
+              <span className="text-[#0B1221]">Economic Drivers</span>
               {currentSectorObj && (
                 <>
                   <span>/</span>
-                  <span className="font-semibold text-[#3973B9]">
+                  <span className="font-semibold text-[#2563EB]">
                     {currentSectorObj.code} · {currentSectorObj.name}
                   </span>
                 </>
               )}
             </div>
-            <h1 className="mt-1 text-[21px] font-semibold tracking-tight text-[#172B4D]">
+            <h1 className="mt-1 text-[21px] font-semibold tracking-tight text-[#0B1221]">
               Economic Drivers — Sector Macro Intelligence
             </h1>
             <p className="mt-0.5 max-w-3xl text-[12px] text-[#64748B]">
@@ -975,7 +975,7 @@ export function SectorMacroWorkspaceClient({
                   setSelectedDriverCode(null);
                   setPage(1);
                 }}
-                className="rounded-md border border-[#172B4D] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#172B4D] focus:border-[#3973B9] focus:outline-none"
+                className="rounded-md border border-[#0B1221] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
               >
                 <option value="ALL">Semua 11 Sektor GICS ({activeDrivers.length} variabel)</option>
                 {sectors.map((s) => (
@@ -994,7 +994,7 @@ export function SectorMacroWorkspaceClient({
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Cari driver, kode, kategori..."
-                className="w-full rounded-md border border-[#CBD5E1] bg-white py-1.5 pl-8 pr-2.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+                className="w-full rounded-md border border-[#CBD5E1] bg-white py-1.5 pl-8 pr-2.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
               />
             </div>
 
@@ -1003,9 +1003,9 @@ export function SectorMacroWorkspaceClient({
               type="button"
               onClick={() => setShowPolicyModal(true)}
               title="Lihat matriks kebijakan pembaruan AUTO / MANUAL / UNAVAILABLE untuk seluruh 11 sektor"
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#172B4D]/30 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#172B4D] hover:border-[#3973B9] hover:text-[#3973B9]"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#0B1221]/30 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0B1221] hover:border-[#2563EB] hover:text-[#2563EB]"
             >
-              <ShieldCheck className="h-3.5 w-3.5 text-[#23856D]" />
+              <ShieldCheck className="h-3.5 w-3.5 text-[#059669]" />
               Kebijakan Update
             </button>
 
@@ -1016,7 +1016,7 @@ export function SectorMacroWorkspaceClient({
                   type="button"
                   onClick={() => setShowRebalanceModal(true)}
                   title="Pratinjau diff 11 sektor, pemisahan seri gabungan, konflik, & audit korelasi"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#3973B9] bg-[#EFF6FF] px-3 py-1.5 text-[12px] font-semibold text-[#1E40AF] hover:bg-[#DBEAFE]"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#2563EB] bg-[#EFF6FF] px-3 py-1.5 text-[12px] font-semibold text-[#1E40AF] hover:bg-[#DBEAFE]"
                 >
                   <Scale className="h-3.5 w-3.5" />
                   Audit Blueprint
@@ -1026,7 +1026,7 @@ export function SectorMacroWorkspaceClient({
                   disabled={syncingQuick}
                   onClick={handleQuickAutoSync}
                   title="Tarik otomatis 21 seri aktual resmi (ECB FX, World Bank Makro IDN, & 15 Komoditas Pink Sheet)"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#23856D] bg-[#ECFDF5] px-3 py-1.5 text-[12px] font-semibold text-[#166534] hover:bg-[#D1FAE5] disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#059669] bg-[#ECFDF5] px-3 py-1.5 text-[12px] font-semibold text-[#166534] hover:bg-[#D1FAE5] disabled:opacity-50"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${syncingQuick ? "animate-spin" : ""}`} />
                   {syncingQuick ? "Syncing..." : "Auto-Sync"}
@@ -1041,7 +1041,7 @@ export function SectorMacroWorkspaceClient({
                       sectorCode: selectedSector !== "ALL" ? selectedSector : undefined,
                     })
                   }
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#172B4D] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#294765]"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#0B1221] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1E293B]"
                 >
                   <Database className="h-3.5 w-3.5" />
                   Kelola Data
@@ -1050,7 +1050,7 @@ export function SectorMacroWorkspaceClient({
             ) : (
               <Link
                 href="/auth/sign-in"
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-1.5 text-[12px] font-medium text-[#475569] hover:border-[#172B4D] hover:text-[#172B4D]"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#CBD5E1] bg-[#F8FAFD] px-3 py-1.5 text-[12px] font-medium text-[#475569] hover:border-[#0B1221] hover:text-[#0B1221]"
               >
                 <Database className="h-3.5 w-3.5" />
                 Sign In (Editor)
@@ -1061,11 +1061,11 @@ export function SectorMacroWorkspaceClient({
 
         {/* Live 4-KPI Summary Strip Calculated From D1 */}
         <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-          <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5">
+          <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] px-3.5 py-2.5">
             <div className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
               Sektor Terpilih
             </div>
-            <div className="mt-0.5 truncate text-[15px] font-bold text-[#172B4D]">
+            <div className="mt-0.5 truncate text-[15px] font-bold text-[#0B1221]">
               {kpiMetrics.title}
             </div>
             <div className="text-[11px] text-[#64748B]">
@@ -1079,12 +1079,12 @@ export function SectorMacroWorkspaceClient({
               setActiveTab("sector");
               setStatusFilter("ALL");
             }}
-            className="rounded border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-left hover:border-[#3973B9]"
+            className="rounded border border-[#E6ECF5] bg-white px-3.5 py-2.5 text-left hover:border-[#2563EB]"
           >
             <div className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
               Driver Terkurasi
             </div>
-            <div className="mt-0.5 text-[18px] font-bold text-[#172B4D] tabular-nums">
+            <div className="mt-0.5 text-[18px] font-bold text-[#0B1221] tabular-nums">
               {kpiMetrics.curatedCount}
             </div>
             <div className="text-[11px] text-[#64748B] tabular-nums">{kpiMetrics.curatedSub}</div>
@@ -1096,12 +1096,12 @@ export function SectorMacroWorkspaceClient({
               setActiveTab("sector");
               setStatusFilter("has_data");
             }}
-            className="rounded border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-left hover:border-[#23856D]"
+            className="rounded border border-[#E6ECF5] bg-white px-3.5 py-2.5 text-left hover:border-[#059669]"
           >
             <div className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
               Seri Data Tersedia (Aktual)
             </div>
-            <div className="mt-0.5 text-[18px] font-bold text-[#23856D] tabular-nums">
+            <div className="mt-0.5 text-[18px] font-bold text-[#059669] tabular-nums">
               {kpiMetrics.availableCount} / {kpiMetrics.curatedCount}
             </div>
             <div className="text-[11px] text-[#64748B]">Klik untuk filter seri berobservasi</div>
@@ -1113,7 +1113,7 @@ export function SectorMacroWorkspaceClient({
               setActiveTab("sector");
               setStatusFilter("no_data");
             }}
-            className="rounded border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-left hover:border-[#D69B32]"
+            className="rounded border border-[#E6ECF5] bg-white px-3.5 py-2.5 text-left hover:border-[#D97706]"
           >
             <div className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
               Perlu Input / Pembaruan
@@ -1126,7 +1126,7 @@ export function SectorMacroWorkspaceClient({
         </div>
 
         {/* Workspace View Tabs */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-3">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6ECF5] pt-3">
           <div className="flex flex-wrap items-center gap-1.5" role="tablist">
             {(
               [
@@ -1147,8 +1147,8 @@ export function SectorMacroWorkspaceClient({
                   onClick={() => setActiveTab(t.id)}
                   className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-[12px] font-semibold transition-colors ${
                     active
-                      ? "border-[#172B4D] bg-[#172B4D] text-white"
-                      : "border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#CBD5E1] hover:text-[#172B4D]"
+                      ? "border-[#0B1221] bg-[#0B1221] text-white"
+                      : "border-[#E6ECF5] bg-[#F8FAFD] text-[#475569] hover:border-[#CBD5E1] hover:text-[#0B1221]"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -1169,7 +1169,7 @@ export function SectorMacroWorkspaceClient({
 
       {/* Feedback Banner */}
       {banner && (
-        <div className="flex items-center justify-between gap-2 rounded-md border border-[#23856D]/40 bg-[#ECFDF5] px-4 py-2.5 text-[12px] text-[#166534]">
+        <div className="flex items-center justify-between gap-2 rounded-md border border-[#059669]/40 bg-[#ECFDF5] px-4 py-2.5 text-[12px] text-[#166534]">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{banner}</span>
@@ -1186,9 +1186,9 @@ export function SectorMacroWorkspaceClient({
       {activeTab === "sector" && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
           {/* LEFT PANE (7 cols ~58%): Filters + Sector Driver Table */}
-          <section className="rounded-md border border-[#E2E8F0] bg-white lg:col-span-7">
+          <section className="rounded-xl border border-[#E6ECF5] bg-white lg:col-span-7">
             {/* Sub-pills & Compact Filter Toolbar */}
-            <div className="space-y-2.5 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3">
+            <div className="space-y-2.5 border-b border-[#E6ECF5] bg-[#F8FAFD] px-4 py-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
@@ -1199,8 +1199,8 @@ export function SectorMacroWorkspaceClient({
                     }}
                     className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
                       relevanceFilter === "primary"
-                        ? "border-[#172B4D] bg-[#172B4D] text-white"
-                        : "border-[#CBD5E1] bg-white text-[#475569] hover:border-[#172B4D]"
+                        ? "border-[#0B1221] bg-[#0B1221] text-white"
+                        : "border-[#CBD5E1] bg-white text-[#475569] hover:border-[#0B1221]"
                     }`}
                   >
                     Driver Utama
@@ -1213,8 +1213,8 @@ export function SectorMacroWorkspaceClient({
                     }}
                     className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
                       relevanceFilter === "ALL"
-                        ? "border-[#172B4D] bg-[#172B4D] text-white"
-                        : "border-[#CBD5E1] bg-white text-[#475569] hover:border-[#172B4D]"
+                        ? "border-[#0B1221] bg-[#0B1221] text-white"
+                        : "border-[#CBD5E1] bg-white text-[#475569] hover:border-[#0B1221]"
                     }`}
                   >
                     Semua Driver ({sectorTableRows.length})
@@ -1222,7 +1222,7 @@ export function SectorMacroWorkspaceClient({
                   <button
                     type="button"
                     onClick={() => setActiveTab("heatmap")}
-                    className="rounded-full border border-[#3973B9]/30 bg-[#EBF2FA] px-2.5 py-0.5 text-[11px] font-semibold text-[#172B4D] hover:bg-[#DBEAFE]"
+                    className="rounded-full border border-[#2563EB]/30 bg-[#EBF2FA] px-2.5 py-0.5 text-[11px] font-semibold text-[#0B1221] hover:bg-[#DBEAFE]"
                   >
                     Peta Relevansi →
                   </button>
@@ -1241,8 +1241,8 @@ export function SectorMacroWorkspaceClient({
                       title={LAYER_META[l].label}
                       className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
                         layerFilter === l
-                          ? "border-[#3973B9] bg-[#3973B9] text-white"
-                          : "border-[#CBD5E1] bg-white text-[#475569] hover:border-[#3973B9]"
+                          ? "border-[#2563EB] bg-[#2563EB] text-white"
+                          : "border-[#CBD5E1] bg-white text-[#475569] hover:border-[#2563EB]"
                       }`}
                     >
                       L{l}
@@ -1259,7 +1259,7 @@ export function SectorMacroWorkspaceClient({
                     setCategoryFilter(e.target.value);
                     setPage(1);
                   }}
-                  className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] text-[#17202D]"
+                  className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] text-[#0B1221]"
                 >
                   <option value="ALL">Semua Kategori</option>
                   {availableCategories.map((c) => (
@@ -1276,7 +1276,7 @@ export function SectorMacroWorkspaceClient({
                     setPolicyFilter(e.target.value as typeof policyFilter);
                     setPage(1);
                   }}
-                  className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] text-[#17202D]"
+                  className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] text-[#0B1221]"
                 >
                   <option value="ALL">Semua Mode Update</option>
                   <option value="AUTO">AUTO (Terverifikasi)</option>
@@ -1291,7 +1291,7 @@ export function SectorMacroWorkspaceClient({
                     setRelevanceFilter(e.target.value as "ALL" | DriverRelevanceCode);
                     setPage(1);
                   }}
-                  className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] text-[#17202D]"
+                  className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] text-[#0B1221]"
                 >
                   <option value="ALL">Semua Relevansi</option>
                   <option value="primary">Utama</option>
@@ -1306,7 +1306,7 @@ export function SectorMacroWorkspaceClient({
                     setStatusFilter(e.target.value as typeof statusFilter);
                     setPage(1);
                   }}
-                  className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] text-[#17202D]"
+                  className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] text-[#0B1221]"
                 >
                   <option value="ALL">Semua Status</option>
                   <option value="has_data">Ada Data Aktual</option>
@@ -1320,7 +1320,7 @@ export function SectorMacroWorkspaceClient({
                     aria-label="Urutkan"
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                    className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] text-[#17202D]"
+                    className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] text-[#0B1221]"
                   >
                     <option value="relevance">Urut: Relevansi</option>
                     <option value="name">Urut: Nama A–Z</option>
@@ -1331,7 +1331,7 @@ export function SectorMacroWorkspaceClient({
                     <button
                       type="button"
                       onClick={resetFilters}
-                      className="shrink-0 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-medium text-[#475569] hover:bg-[#E2E8F0]"
+                      className="shrink-0 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-medium text-[#475569] hover:bg-[#E6ECF5]"
                     >
                       Reset
                     </button>
@@ -1344,20 +1344,20 @@ export function SectorMacroWorkspaceClient({
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-[12px]">
                 <thead>
-                  <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
+                  <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
                     <th className="px-3.5 py-2.5">Driver &amp; Target Mekanisme</th>
                     <th className="px-3 py-2.5">Relevansi</th>
                     <th className="px-3 py-2.5 text-right">Terakhir (Aktual)</th>
                     <th className="px-3 py-2.5 text-right">Visual</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-[#E6ECF5]">
                   {paginatedRows.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="px-4 py-8 text-center text-[#64748B]">
                         Tidak ada driver yang cocok dengan filter aktif.{" "}
                         {hasActiveFilter && (
-                          <button type="button" onClick={resetFilters} className="font-semibold text-[#3973B9] underline">
+                          <button type="button" onClick={resetFilters} className="font-semibold text-[#2563EB] underline">
                             Reset filter
                           </button>
                         )}
@@ -1378,13 +1378,13 @@ export function SectorMacroWorkspaceClient({
                               openDriverPanel(row.driver.driverCode);
                             }
                           }}
-                          className={`cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#3973B9] ${
-                            isSelected ? "bg-[#EBF2FA]/85" : "hover:bg-[#F8FAFC]"
+                          className={`cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#2563EB] ${
+                            isSelected ? "bg-[#EBF2FA]/85" : "hover:bg-[#F8FAFD]"
                           }`}
                         >
                           <td className="px-3.5 py-2.5">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="rounded border border-[#E2E8F0] bg-white px-1 py-0.5 font-mono text-[10px] font-semibold text-[#294765]">
+                              <span className="rounded border border-[#E6ECF5] bg-white px-1 py-0.5 font-mono text-[10px] font-semibold text-[#1E293B]">
                                 L{row.driver.layer}
                               </span>
                               <span
@@ -1412,17 +1412,17 @@ export function SectorMacroWorkspaceClient({
                                     {row.driver.connectionStatus === "error" ? "Sync Error" : "Kedaluwarsa"}
                                   </span>
                                 )}
-                              <span className="font-semibold text-[#172B4D]">
+                              <span className="font-semibold text-[#0B1221]">
                                 {row.driver.driverName}
                               </span>
                             </div>
                             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10px] text-[#64748B]">
                               <span className="font-mono">{row.driver.unit} · {row.driver.frequency}</span>
                               {row.link?.targetMetricText && (
-                                <span className="text-[#294765]">→ {row.link.targetMetricText}</span>
+                                <span className="text-[#1E293B]">→ {row.link.targetMetricText}</span>
                               )}
                               {selectedSector === "ALL" && row.linkedSectorBadges.length > 0 && (
-                                <span className="text-[#3973B9]">
+                                <span className="text-[#2563EB]">
                                   {row.linkedSectorBadges
                                     .slice(0, 2)
                                     .map((s) => `${s.sectorCode} · ${s.sectorName}`)
@@ -1451,7 +1451,7 @@ export function SectorMacroWorkspaceClient({
                           <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">
                             {row.driver.latestValue !== null ? (
                               <div>
-                                <div className="font-mono font-semibold text-[#172B4D]">
+                                <div className="font-mono font-semibold text-[#0B1221]">
                                   {formatNullableNumber(row.driver.latestValue, { decimals: 2 })} {row.driver.unit}
                                 </div>
                                 <div className="text-[10px] text-[#64748B]">{row.driver.latestDate}</div>
@@ -1464,8 +1464,8 @@ export function SectorMacroWorkspaceClient({
                             <span
                               className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium ${
                                 isSelected
-                                  ? "border-[#172B4D] bg-[#172B4D] text-white"
-                                  : "border-[#CBD5E1] bg-white text-[#172B4D]"
+                                  ? "border-[#0B1221] bg-[#0B1221] text-white"
+                                  : "border-[#CBD5E1] bg-white text-[#0B1221]"
                               }`}
                             >
                               <LineChartIcon className="h-3 w-3" />
@@ -1481,10 +1481,10 @@ export function SectorMacroWorkspaceClient({
             </div>
 
             {/* Pagination Footer */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-[11px] text-[#64748B]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6ECF5] bg-[#F8FAFD] px-4 py-2 text-[11px] text-[#64748B]">
               <div className="flex items-center gap-2 tabular-nums">
                 <span>
-                  Halaman <strong className="text-[#172B4D]">{safePage}</strong> / {totalPages} ({sectorTableRows.length} driver)
+                  Halaman <strong className="text-[#0B1221]">{safePage}</strong> / {totalPages} ({sectorTableRows.length} driver)
                 </span>
                 <select
                   aria-label="Baris per halaman"
@@ -1505,7 +1505,7 @@ export function SectorMacroWorkspaceClient({
                   type="button"
                   disabled={safePage <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 font-medium text-[#172B4D] disabled:opacity-45"
+                  className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 font-medium text-[#0B1221] disabled:opacity-45"
                 >
                   Prev
                 </button>
@@ -1513,7 +1513,7 @@ export function SectorMacroWorkspaceClient({
                   type="button"
                   disabled={safePage >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 font-medium text-[#172B4D] disabled:opacity-45"
+                  className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 font-medium text-[#0B1221] disabled:opacity-45"
                 >
                   Next
                 </button>
@@ -1532,14 +1532,14 @@ export function SectorMacroWorkspaceClient({
       {/* TAB 2: PETA RELEVANSI (HEATMAP: VARIABEL vs 11 SEKTOR GICS)          */}
       {/* ===================================================================== */}
       {activeTab === "heatmap" && (
-        <section className="space-y-3 rounded-md border border-[#E2E8F0] bg-white p-4">
+        <section className="space-y-3 rounded-xl border border-[#E6ECF5] bg-white p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-[15px] font-semibold text-[#172B4D]">
+              <h2 className="text-[15px] font-semibold text-[#0B1221]">
                 Peta Relevansi: Variabel Ekonomi vs 11 Sektor GICS
               </h2>
-              <div className="mt-1 inline-flex items-center gap-1.5 rounded border border-[#3973B9]/30 bg-[#EBF2FA] px-2.5 py-1 text-[11px] text-[#172B4D]">
-                <Info className="h-3.5 w-3.5 shrink-0 text-[#3973B9]" />
+              <div className="mt-1 inline-flex items-center gap-1.5 rounded border border-[#2563EB]/30 bg-[#EBF2FA] px-2.5 py-1 text-[11px] text-[#0B1221]">
+                <Info className="h-3.5 w-3.5 shrink-0 text-[#2563EB]" />
                 <span>
                   Warna menunjukkan <strong>tingkat relevansi analitis</strong> (Utama / Pendukung / Kondisional), <strong>bukan</strong> arah dampak positif atau negatif. Klik sel untuk membuka mekanisme.
                 </span>
@@ -1549,16 +1549,16 @@ export function SectorMacroWorkspaceClient({
             {/* 4-State Relevance Legend */}
             <div className="flex flex-wrap items-center gap-2 text-[11px]">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-3.5 w-3.5 rounded bg-[#172B4D]" /> Utama
+                <span className="h-3.5 w-3.5 rounded bg-[#0B1221]" /> Utama
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-3.5 w-3.5 rounded border border-[#3973B9]/40 bg-[#93C5FD]/55" /> Pendukung
+                <span className="h-3.5 w-3.5 rounded border border-[#2563EB]/40 bg-[#93C5FD]/55" /> Pendukung
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-3.5 w-3.5 rounded border border-dashed border-[#CBD5E1] bg-[#E2E8F0]/70" /> Kondisional
+                <span className="h-3.5 w-3.5 rounded border border-dashed border-[#CBD5E1] bg-[#E6ECF5]/70" /> Kondisional
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-3.5 w-3.5 rounded border border-[#E2E8F0] bg-[#F8FAFC]" /> Belum Dikurasi
+                <span className="h-3.5 w-3.5 rounded border border-[#E6ECF5] bg-[#F8FAFD]" /> Belum Dikurasi
               </span>
             </div>
           </div>
@@ -1591,10 +1591,10 @@ export function SectorMacroWorkspaceClient({
 
           {/* Clicked Heatmap Cell Explanation Panel */}
           {activeHeatCell && (
-            <div className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-[#172B4D] bg-[#F8FAFC] p-3.5 text-[12px]">
+            <div className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-[#0B1221] bg-[#F8FAFD] p-3.5 text-[12px]">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold text-[#172B4D]">
+                  <span className="font-semibold text-[#0B1221]">
                     {driverMap.get(activeHeatCell.driverCode)?.driverName ?? activeHeatCell.driverCode} ×{" "}
                     {activeHeatCell.sectorCode} · {activeHeatCell.sectorName}
                   </span>
@@ -1624,7 +1624,7 @@ export function SectorMacroWorkspaceClient({
                     setActiveTab("sector");
                     setMobileSheetOpen(true);
                   }}
-                  className="rounded bg-[#172B4D] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#294765]"
+                  className="rounded bg-[#0B1221] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1E293B]"
                 >
                   Buka Grafik &amp; Detail →
                 </button>
@@ -1640,11 +1640,11 @@ export function SectorMacroWorkspaceClient({
             </div>
           )}
 
-          <div className="overflow-x-auto rounded border border-[#E2E8F0]">
+          <div className="overflow-x-auto rounded border border-[#E6ECF5]">
             <table className="w-full border-collapse text-left text-[11px]">
               <thead>
-                <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-semibold text-[#475569]">
-                  <th className="sticky left-0 z-10 min-w-[200px] border-r border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
+                <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[10px] font-semibold text-[#475569]">
+                  <th className="sticky left-0 z-10 min-w-[200px] border-r border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2">
                     Variabel Makro / Komoditas / Kebijakan
                   </th>
                   {sectors.map((s) => (
@@ -1655,9 +1655,9 @@ export function SectorMacroWorkspaceClient({
                           setSelectedSector(s.code);
                           setActiveTab("sector");
                         }}
-                        className="hover:text-[#3973B9] hover:underline"
+                        className="hover:text-[#2563EB] hover:underline"
                       >
-                        <div className="font-mono text-[10px] text-[#3973B9]">{s.code}</div>
+                        <div className="font-mono text-[10px] text-[#2563EB]">{s.code}</div>
                         <div className="truncate max-w-[78px]" title={s.name}>
                           {s.name.split(" ")[0]}
                         </div>
@@ -1666,11 +1666,11 @@ export function SectorMacroWorkspaceClient({
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-[#E6ECF5]">
                 {heatmapData.vars.slice(0, 45).map((drv) => (
-                  <tr key={drv.driverCode} className="hover:bg-[#F8FAFC]">
-                    <td className="sticky left-0 z-10 border-r border-[#E2E8F0] bg-white px-3 py-1.5">
-                      <div className="font-semibold text-[#172B4D]">{drv.driverName}</div>
+                  <tr key={drv.driverCode} className="hover:bg-[#F8FAFD]">
+                    <td className="sticky left-0 z-10 border-r border-[#E6ECF5] bg-white px-3 py-1.5">
+                      <div className="font-semibold text-[#0B1221]">{drv.driverName}</div>
                       <div className="font-mono text-[9px] text-[#64748B]">
                         {drv.category} · {drv.unit}
                       </div>
@@ -1693,7 +1693,7 @@ export function SectorMacroWorkspaceClient({
                           ) : (
                             <span
                               title="Belum dikurasi pada sektor ini"
-                              className="inline-block w-full rounded border border-[#F1F5F9] bg-[#F8FAFC] py-1 text-[10px] text-[#CBD5E1]"
+                              className="inline-block w-full rounded border border-[#F1F5F9] bg-[#F8FAFD] py-1 text-[10px] text-[#CBD5E1]"
                             >
                               —
                             </span>
@@ -1713,10 +1713,10 @@ export function SectorMacroWorkspaceClient({
       {/* TAB 3: MATRIKS & ALUR TRANSMISI (TABLE VIEW + FLOW VIEW)             */}
       {/* ===================================================================== */}
       {activeTab === "transmission" && (
-        <section className="space-y-4 rounded-md border border-[#E2E8F0] bg-white p-4">
+        <section className="space-y-4 rounded-xl border border-[#E6ECF5] bg-white p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-[15px] font-semibold text-[#172B4D]">
+              <h2 className="text-[15px] font-semibold text-[#0B1221]">
                 Matriks &amp; Alur Transmisi 5-Layer ({filteredTransmissions.length} Hubungan Aktual)
               </h2>
               <p className="text-[11px] text-[#64748B]">
@@ -1743,12 +1743,12 @@ export function SectorMacroWorkspaceClient({
                 <option value="negative">Negatif</option>
                 <option value="mixed">Campuran</option>
               </select>
-              <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFC] p-0.5 text-[11px]">
+              <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFD] p-0.5 text-[11px]">
                 <button
                   type="button"
                   onClick={() => setTxViewMode("table")}
                   className={`rounded px-2.5 py-1 font-semibold ${
-                    txViewMode === "table" ? "bg-[#172B4D] text-white" : "text-[#475569]"
+                    txViewMode === "table" ? "bg-[#0B1221] text-white" : "text-[#475569]"
                   }`}
                 >
                   Table View
@@ -1757,7 +1757,7 @@ export function SectorMacroWorkspaceClient({
                   type="button"
                   onClick={() => setTxViewMode("flow")}
                   className={`rounded px-2.5 py-1 font-semibold ${
-                    txViewMode === "flow" ? "bg-[#172B4D] text-white" : "text-[#475569]"
+                    txViewMode === "flow" ? "bg-[#0B1221] text-white" : "text-[#475569]"
                   }`}
                 >
                   Flow View
@@ -1767,10 +1767,10 @@ export function SectorMacroWorkspaceClient({
           </div>
 
           {txViewMode === "table" ? (
-            <div className="overflow-x-auto rounded border border-[#E2E8F0]">
+            <div className="overflow-x-auto rounded border border-[#E6ECF5]">
               <table className="w-full border-collapse text-left text-[12px]">
                 <thead>
-                  <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-semibold uppercase text-[#64748B]">
+                  <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[10px] font-semibold uppercase text-[#64748B]">
                     <th className="px-3 py-2">Source Driver</th>
                     <th className="px-3 py-2">Target Driver / Financial Outcome</th>
                     <th className="px-3 py-2">Arah</th>
@@ -1779,15 +1779,15 @@ export function SectorMacroWorkspaceClient({
                     <th className="px-3 py-2">Mekanisme</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-[#E6ECF5]">
                   {filteredTransmissions.map((t) => {
                     const dm = DIRECTION_META[t.direction] ?? DIRECTION_META.unknown;
                     return (
-                      <tr key={t.id} className="align-top hover:bg-[#F8FAFC]">
+                      <tr key={t.id} className="align-top hover:bg-[#F8FAFD]">
                         <td className="px-3 py-2 whitespace-nowrap">
                           <Link
                             href={`/drivers/${t.sourceDriverCode}`}
-                            className="font-semibold text-[#172B4D] hover:text-[#3973B9] hover:underline"
+                            className="font-semibold text-[#0B1221] hover:text-[#2563EB] hover:underline"
                           >
                             L{t.sourceLayer} · {t.sourceDriverName}
                           </Link>
@@ -1796,12 +1796,12 @@ export function SectorMacroWorkspaceClient({
                           {t.targetDriverCode ? (
                             <Link
                               href={`/drivers/${t.targetDriverCode}`}
-                              className="font-medium text-[#294765] hover:text-[#3973B9] hover:underline"
+                              className="font-medium text-[#1E293B] hover:text-[#2563EB] hover:underline"
                             >
                               {t.targetDriverName}
                             </Link>
                           ) : (
-                            <span className="rounded border border-[#23856D]/30 bg-[#ECFDF5] px-1.5 py-0.5 text-[11px] font-semibold text-[#166534]">
+                            <span className="rounded border border-[#059669]/30 bg-[#ECFDF5] px-1.5 py-0.5 text-[11px] font-semibold text-[#166534]">
                               L5 · {t.targetMetricName ?? t.targetMetricCode}
                             </span>
                           )}
@@ -1818,7 +1818,7 @@ export function SectorMacroWorkspaceClient({
                           {t.sectorCode ? (
                             <Link
                               href={`/sectors/${t.sectorCode}`}
-                              className="font-medium text-[#3973B9] hover:underline"
+                              className="font-medium text-[#2563EB] hover:underline"
                             >
                               {t.sectorCode} · {t.sectorName}
                             </Link>
@@ -1848,24 +1848,24 @@ export function SectorMacroWorkspaceClient({
                       onClick={() => setSelectedTxEdge(t)}
                       className={`flex w-full flex-wrap items-center gap-2 rounded-md border p-3 text-left transition-colors ${
                         active
-                          ? "border-[#172B4D] bg-[#EBF2FA]/70"
-                          : "border-[#E2E8F0] bg-white hover:border-[#3973B9]"
+                          ? "border-[#0B1221] bg-[#EBF2FA]/70"
+                          : "border-[#E6ECF5] bg-white hover:border-[#2563EB]"
                       }`}
                     >
-                      <span className="rounded bg-[#172B4D] px-2 py-1 text-[11px] font-semibold text-white">
+                      <span className="rounded bg-[#0B1221] px-2 py-1 text-[11px] font-semibold text-white">
                         L{t.sourceLayer} · {t.sourceDriverName}
                       </span>
                       <span className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${dm.badgeClass}`}>
                         {dm.symbol} {dm.label} · {t.typicalLagQuarters !== null ? `${t.typicalLagQuarters}Q` : "lag —"}
                       </span>
-                      <ArrowRight className="h-4 w-4 text-[#3973B9]" />
+                      <ArrowRight className="h-4 w-4 text-[#2563EB]" />
                       {t.targetDriverCode ? (
-                        <span className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2 py-1 text-[11px] font-semibold text-[#172B4D]">
+                        <span className="rounded border border-[#CBD5E1] bg-[#F8FAFD] px-2 py-1 text-[11px] font-semibold text-[#0B1221]">
                           {t.targetDriverName}
                           <span className="ml-1.5 text-[9px] font-normal text-[#8F6412]">(Jalur ke L5 belum lengkap)</span>
                         </span>
                       ) : (
-                        <span className="rounded border border-[#23856D]/40 bg-[#ECFDF5] px-2 py-1 text-[11px] font-semibold text-[#166534]">
+                        <span className="rounded border border-[#059669]/40 bg-[#ECFDF5] px-2 py-1 text-[11px] font-semibold text-[#166534]">
                           L5 · {t.targetMetricName ?? t.targetMetricCode}
                         </span>
                       )}
@@ -1874,13 +1874,13 @@ export function SectorMacroWorkspaceClient({
                 })}
               </div>
 
-              <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-4 lg:col-span-4">
+              <div className="rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-4 lg:col-span-4">
                 {selectedTxEdge ? (
                   <div className="space-y-2.5 text-[12px]">
                     <div className="text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
                       Detail Mekanisme Jalur Terpilih
                     </div>
-                    <div className="font-semibold text-[#172B4D]">
+                    <div className="font-semibold text-[#0B1221]">
                       {selectedTxEdge.sourceDriverName} →{" "}
                       {selectedTxEdge.targetDriverName ?? selectedTxEdge.targetMetricName ?? selectedTxEdge.targetMetricCode}
                     </div>
@@ -1891,14 +1891,14 @@ export function SectorMacroWorkspaceClient({
                       {selectedTxEdge.sectorCode && (
                         <Link
                           href={`/sectors/${selectedTxEdge.sectorCode}`}
-                          className="rounded border border-[#CBD5E1] bg-white px-2 py-1 font-medium text-[#3973B9] hover:underline"
+                          className="rounded border border-[#CBD5E1] bg-white px-2 py-1 font-medium text-[#2563EB] hover:underline"
                         >
                           Sektor {selectedTxEdge.sectorCode} · {selectedTxEdge.sectorName}
                         </Link>
                       )}
                       <Link
                         href={`/drivers/${selectedTxEdge.sourceDriverCode}`}
-                        className="rounded bg-[#172B4D] px-2.5 py-1 font-semibold text-white hover:bg-[#294765]"
+                        className="rounded bg-[#0B1221] px-2.5 py-1 font-semibold text-white hover:bg-[#1E293B]"
                       >
                         Buka Detail Driver →
                       </Link>
@@ -1925,12 +1925,12 @@ export function SectorMacroWorkspaceClient({
               return (
                 <div
                   key={pg.id}
-                  className="flex flex-col justify-between rounded-md border border-[#E2E8F0] bg-white p-4"
+                  className="flex flex-col justify-between rounded-xl border border-[#E6ECF5] bg-white p-4"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-[14px] font-semibold text-[#172B4D]">{pg.name}</h3>
-                      <span className="shrink-0 rounded bg-[#F5F7FA] px-2 py-0.5 text-[11px] font-semibold text-[#294765] tabular-nums">
+                      <h3 className="text-[14px] font-semibold text-[#0B1221]">{pg.name}</h3>
+                      <span className="shrink-0 rounded bg-[#F6F8FC] px-2 py-0.5 text-[11px] font-semibold text-[#1E293B] tabular-nums">
                         {pg.memberCount} emiten
                       </span>
                     </div>
@@ -1942,7 +1942,7 @@ export function SectorMacroWorkspaceClient({
                         <Link
                           key={m.ticker}
                           href={`/companies/${m.ticker}`}
-                          className="inline-flex items-center gap-1 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-1 font-mono text-[11px] font-semibold text-[#172B4D] hover:border-[#3973B9]"
+                          className="inline-flex items-center gap-1 rounded border border-[#E6ECF5] bg-[#F8FAFD] px-1.5 py-1 font-mono text-[11px] font-semibold text-[#0B1221] hover:border-[#2563EB]"
                         >
                           <CompanyLogo
                             ticker={m.ticker}
@@ -1969,7 +1969,7 @@ export function SectorMacroWorkspaceClient({
                         setCohortPicker(pg);
                         setPickedTickers(directTickers);
                       }}
-                      className="text-[11px] font-medium text-[#3973B9] hover:underline"
+                      className="text-[11px] font-medium text-[#2563EB] hover:underline"
                     >
                       Lihat Anggota ({pg.memberCount})
                     </button>
@@ -1980,14 +1980,14 @@ export function SectorMacroWorkspaceClient({
                           setCohortPicker(pg);
                           setPickedTickers(directTickers);
                         }}
-                        className="inline-flex items-center gap-1 rounded bg-[#172B4D] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#294765]"
+                        className="inline-flex items-center gap-1 rounded bg-[#0B1221] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#1E293B]"
                       >
                         <Scale className="h-3 w-3" /> Pilih &amp; Bandingkan
                       </button>
                     ) : (
                       <Link
                         href={`/compare?tickers=${encodeURIComponent(directTickers.join(","))}`}
-                        className="inline-flex items-center gap-1 rounded bg-[#172B4D] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#294765]"
+                        className="inline-flex items-center gap-1 rounded bg-[#0B1221] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#1E293B]"
                       >
                         <Scale className="h-3 w-3" /> Bandingkan Peer →
                       </Link>
@@ -2022,7 +2022,7 @@ export function SectorMacroWorkspaceClient({
           <div className="w-full max-w-lg rounded-lg border border-[#CBD5E1] bg-white p-5 shadow-2xl">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h3 className="text-[15px] font-semibold text-[#172B4D]">{cohortPicker.name}</h3>
+                <h3 className="text-[15px] font-semibold text-[#0B1221]">{cohortPicker.name}</h3>
                 <p className="text-[11px] text-[#64748B]">
                   Pilih 2 hingga 8 emiten untuk dibandingkan di Comparison Center ({pickedTickers.length}/8 terpilih).
                 </p>
@@ -2037,7 +2037,7 @@ export function SectorMacroWorkspaceClient({
                 return (
                   <label
                     key={m.ticker}
-                    className="flex cursor-pointer items-center justify-between rounded border border-[#E2E8F0] px-3 py-2 text-[12px] hover:bg-[#F8FAFC]"
+                    className="flex cursor-pointer items-center justify-between rounded border border-[#E6ECF5] px-3 py-2 text-[12px] hover:bg-[#F8FAFD]"
                   >
                     <div className="flex items-center gap-2">
                       <input
@@ -2050,7 +2050,7 @@ export function SectorMacroWorkspaceClient({
                         }}
                       />
                       <CompanyLogo ticker={m.ticker} name={m.name} sectorCode={m.sectorCode} logoUrl={m.logoUrl} size="xs" />
-                      <span className="font-mono font-bold text-[#172B4D]">{m.ticker}</span>
+                      <span className="font-mono font-bold text-[#0B1221]">{m.ticker}</span>
                       <span className="truncate text-[#475569]">{m.name}</span>
                     </div>
                   </label>
@@ -2071,7 +2071,7 @@ export function SectorMacroWorkspaceClient({
                 onClick={() => {
                   router.push(`/compare?tickers=${encodeURIComponent(pickedTickers.join(","))}`);
                 }}
-                className="rounded bg-[#172B4D] px-3.5 py-1.5 text-[12px] font-semibold text-white disabled:opacity-45"
+                className="rounded bg-[#0B1221] px-3.5 py-1.5 text-[12px] font-semibold text-white disabled:opacity-45"
               >
                 Bandingkan {pickedTickers.length} Emiten →
               </button>

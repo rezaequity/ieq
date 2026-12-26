@@ -97,7 +97,7 @@ function statusBadge(s: string): string {
   if (s === "restated") return "border-[#BFDBFE] bg-[#EFF6FF] text-[#1E40AF]";
   if (s === "needs_mapping" || s === "partial") return "border-[#FDE68A] bg-[#FFFBF0] text-[#92400E]";
   if (s === "needs_review") return "border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]";
-  return "border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]";
+  return "border-[#E6ECF5] bg-[#F8FAFD] text-[#64748B]";
 }
 
 export function CentralDatabaseHub({
@@ -138,8 +138,8 @@ export function CentralDatabaseHub({
       <section className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <Database className="h-5 w-5 text-[#172B4D]" />
-            <h1 className="text-[20px] font-semibold tracking-tight text-[#172B4D]">
+            <Database className="h-5 w-5 text-[#0B1221]" />
+            <h1 className="text-[20px] font-semibold tracking-tight text-[#0B1221]">
               Central Research &amp; Financial Database
             </h1>
           </div>
@@ -152,15 +152,15 @@ export function CentralDatabaseHub({
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/gics-management"
-            className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#172B4D] hover:bg-[#F8FAFC]"
+            className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD]"
           >
-            Kelola GICS &amp; Logo ({s.totalCompanies}) <ExternalLink className="h-3.5 w-3.5 text-[#3973B9]" />
+            Kelola GICS &amp; Logo ({s.totalCompanies}) <ExternalLink className="h-3.5 w-3.5 text-[#2563EB]" />
           </Link>
           {canEdit && (
             <button
               type="button"
               onClick={() => setWizardTicker("")}
-              className="inline-flex items-center gap-1.5 rounded bg-[#23856D] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1B6B57]"
+              className="inline-flex items-center gap-1.5 rounded bg-[#059669] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1B6B57]"
             >
               <Upload className="h-3.5 w-3.5" />
               Unggah Laporan Perusahaan
@@ -171,9 +171,9 @@ export function CentralDatabaseHub({
 
       {/* Top 5 Summary Cards */}
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <div className="rounded-md border border-[#E2E8F0] bg-white p-3.5">
+        <div className="rounded-xl border border-[#E6ECF5] bg-white p-3.5">
           <div className="text-[11px] font-semibold uppercase text-[#64748B]">Total Perusahaan</div>
-          <div className="mt-1 font-mono text-[20px] font-bold text-[#172B4D]">{s.totalCompanies}</div>
+          <div className="mt-1 font-mono text-[20px] font-bold text-[#0B1221]">{s.totalCompanies}</div>
           <div className="text-[11px] text-[#64748B]">{s.companiesWithReports} punya laporan · {s.companiesWithoutReports} belum</div>
         </div>
         <div className="rounded-md border border-[#A7F3D0] bg-[#ECFDF5]/60 p-3.5">
@@ -193,9 +193,9 @@ export function CentralDatabaseHub({
           <div className="mt-1 font-mono text-[20px] font-bold text-[#1E40AF]">{s.restatedCount}</div>
           <div className="text-[11px] text-[#1E40AF]">Versi baru &amp; histori utuh</div>
         </div>
-        <div className="col-span-2 rounded-md border border-[#E2E8F0] bg-white p-3.5 sm:col-span-1">
+        <div className="col-span-2 rounded-xl border border-[#E6ECF5] bg-white p-3.5 sm:col-span-1">
           <div className="text-[11px] font-semibold uppercase text-[#64748B]">Kamus Akun &amp; Rasio</div>
-          <div className="mt-1 font-mono text-[20px] font-bold text-[#172B4D]">
+          <div className="mt-1 font-mono text-[20px] font-bold text-[#0B1221]">
             {s.dictionaryCount} / {s.calculatedRatiosCount}
           </div>
           <div className="text-[11px] text-[#64748B]">Akun PSAK ID-EN / Rasio aktif</div>
@@ -203,8 +203,8 @@ export function CentralDatabaseHub({
       </section>
 
       {/* 9-Tab Hub (scrollbar-free horizontal swipe on mobile) */}
-      <div className="rounded-md border border-[#E2E8F0] bg-white overflow-hidden">
-        <div className="relative border-b border-[#E2E8F0] bg-[#FAFCFF]">
+      <div className="rounded-xl border border-[#E6ECF5] bg-white overflow-hidden">
+        <div className="relative border-b border-[#E6ECF5] bg-[#FAFCFF]">
           <div
             role="tablist"
             aria-label="Central Database sections"
@@ -219,8 +219,8 @@ export function CentralDatabaseHub({
                 onClick={() => setActiveTab(t.id)}
                 className={`border-b-2 px-3 py-2.5 text-[12px] font-semibold whitespace-nowrap ${
                   activeTab === t.id
-                    ? "border-[#172B4D] text-[#172B4D]"
-                    : "border-transparent text-[#64748B] hover:text-[#172B4D]"
+                    ? "border-[#0B1221] text-[#0B1221]"
+                    : "border-transparent text-[#64748B] hover:text-[#0B1221]"
                 }`}
               >
                 {t.label}
@@ -236,9 +236,9 @@ export function CentralDatabaseHub({
         <div className="p-4">
           {/* TAB: COMPANY REGISTRY */}
           {activeTab === "registry" && (
-            <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-5 space-y-3 text-[12px]">
-              <div className="flex items-center gap-2 text-[14px] font-semibold text-[#172B4D]">
-                <Layers className="h-4 w-4 text-[#3973B9]" />
+            <div className="rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-5 space-y-3 text-[12px]">
+              <div className="flex items-center gap-2 text-[14px] font-semibold text-[#0B1221]">
+                <Layers className="h-4 w-4 text-[#2563EB]" />
                 Company Registry Terpusat ({s.totalCompanies} Emiten BEI)
               </div>
               <p className="text-[#475569]">
@@ -248,7 +248,7 @@ export function CentralDatabaseHub({
               </p>
               <Link
                 href="/gics-management"
-                className="inline-flex items-center gap-1.5 rounded bg-[#172B4D] px-4 py-2 font-semibold text-white hover:bg-[#294765]"
+                className="inline-flex items-center gap-1.5 rounded bg-[#0B1221] px-4 py-2 font-semibold text-white hover:bg-[#1E293B]"
               >
                 Buka GICS Database Management →
               </Link>
@@ -294,17 +294,17 @@ export function CentralDatabaseHub({
                     <option value="empty">Belum Ada Laporan</option>
                   </select>
                 </div>
-                <div className="flex items-center gap-2 text-[11px] text-[#23856D] font-medium">
+                <div className="flex items-center gap-2 text-[11px] text-[#059669] font-medium">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   Tersinkronisasi otomatis ke Financials, Valuation, Screener &amp; Compare
                 </div>
               </div>
 
-              <div className="overflow-x-auto rounded border border-[#E2E8F0]">
+              <div className="overflow-x-auto rounded border border-[#E6ECF5]">
                 <table className="w-full border-collapse text-left text-[12px]">
-                  <thead className="bg-[#F8FAFC] text-[11px] font-semibold uppercase text-[#64748B]">
+                  <thead className="bg-[#F8FAFD] text-[11px] font-semibold uppercase text-[#64748B]">
                     <tr>
-                      <th className="ieq-sticky-col bg-[#F8FAFC] px-3 py-2">Perusahaan</th>
+                      <th className="ieq-sticky-col bg-[#F8FAFD] px-3 py-2">Perusahaan</th>
                       <th className="px-3 py-2">Archetype</th>
                       <th className="px-3 py-2">Periode</th>
                       <th className="px-3 py-2">Status Kualitas</th>
@@ -312,11 +312,11 @@ export function CentralDatabaseHub({
                       <th className="px-3 py-2 text-right">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
+                  <tbody className="divide-y divide-[#E6ECF5]">
                     {filteredCoverage.map((row) => (
-                      <tr key={row.companyId} className="group hover:bg-[#F8FAFC]">
-                        <td className="ieq-sticky-col bg-white px-3 py-2 whitespace-nowrap group-hover:bg-[#F8FAFC]">
-                          <span className="font-mono font-bold text-[#172B4D]">{row.ticker}</span>
+                      <tr key={row.companyId} className="group hover:bg-[#F8FAFD]">
+                        <td className="ieq-sticky-col bg-white px-3 py-2 whitespace-nowrap group-hover:bg-[#F8FAFD]">
+                          <span className="font-mono font-bold text-[#0B1221]">{row.ticker}</span>
                           <span className="ml-2 hidden text-[#475569] sm:inline">{row.officialName}</span>
                         </td>
                         <td className="px-3 py-2 text-[11px] text-[#64748B]">{row.archetype ?? "non_financial"}</td>
@@ -337,7 +337,7 @@ export function CentralDatabaseHub({
                         <td className="px-3 py-2 text-right space-x-2">
                           <Link
                             href={`/companies/${encodeURIComponent(row.ticker)}`}
-                            className="text-[11px] font-semibold text-[#3973B9] hover:underline"
+                            className="text-[11px] font-semibold text-[#2563EB] hover:underline"
                           >
                             Financials ↗
                           </Link>
@@ -345,7 +345,7 @@ export function CentralDatabaseHub({
                             <button
                               type="button"
                               onClick={() => setWizardTicker(row.ticker)}
-                              className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#172B4D] hover:bg-[#EFF6FF]"
+                              className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0B1221] hover:bg-[#EFF6FF]"
                             >
                               Unggah
                             </button>
@@ -362,13 +362,13 @@ export function CentralDatabaseHub({
           {/* TAB: ACCOUNT DICTIONARY */}
           {activeTab === "dictionary" && (
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-[13px] font-semibold text-[#172B4D]">
-                <BookOpen className="h-4 w-4 text-[#3973B9]" />
+              <div className="flex items-center gap-2 text-[13px] font-semibold text-[#0B1221]">
+                <BookOpen className="h-4 w-4 text-[#2563EB]" />
                 Kamus Akun Standar PSAK/IFRS ({data.dictionary.length} Akun &amp; Rasio — ID / EN)
               </div>
-              <div className="max-h-[460px] overflow-auto rounded border border-[#E2E8F0]">
+              <div className="max-h-[460px] overflow-auto rounded border border-[#E6ECF5]">
                 <table className="w-full text-left text-[11.5px]">
-                  <thead className="sticky top-0 bg-[#F8FAFC] text-[#64748B]">
+                  <thead className="sticky top-0 bg-[#F8FAFD] text-[#64748B]">
                     <tr>
                       <th className="px-3 py-2">Kode</th>
                       <th className="px-3 py-2">Nama Indonesia (ID)</th>
@@ -378,10 +378,10 @@ export function CentralDatabaseHub({
                       <th className="px-3 py-2">Induk</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
+                  <tbody className="divide-y divide-[#E6ECF5]">
                     {data.dictionary.map((d) => (
                       <tr key={d.metricCode}>
-                        <td className="px-3 py-1.5 font-mono font-semibold text-[#172B4D]">{d.metricCode}</td>
+                        <td className="px-3 py-1.5 font-mono font-semibold text-[#0B1221]">{d.metricCode}</td>
                         <td className="px-3 py-1.5">{d.labelId ?? d.metricName}</td>
                         <td className="px-3 py-1.5 text-[#475569]">{d.metricName}</td>
                         <td className="px-3 py-1.5 font-mono text-[10.5px]">{d.statementGroup ?? d.category}</td>
@@ -398,16 +398,16 @@ export function CentralDatabaseHub({
           {/* TAB: FINANCIAL PERIODS */}
           {activeTab === "periods" && (
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-[13px] font-semibold text-[#172B4D]">
-                <Calendar className="h-4 w-4 text-[#3973B9]" />
+              <div className="flex items-center gap-2 text-[13px] font-semibold text-[#0B1221]">
+                <Calendar className="h-4 w-4 text-[#2563EB]" />
                 Daftar Periode Laporan Keuangan ({data.periods.length})
               </div>
               {data.periods.length === 0 ? (
                 <p className="text-[12px] text-[#64748B]">Belum ada periode laporan keuangan yang diunggah.</p>
               ) : (
-                <div className="overflow-x-auto rounded border border-[#E2E8F0]">
+                <div className="overflow-x-auto rounded border border-[#E6ECF5]">
                   <table className="w-full text-left text-[12px]">
-                    <thead className="bg-[#F8FAFC] text-[11px] text-[#64748B]">
+                    <thead className="bg-[#F8FAFD] text-[11px] text-[#64748B]">
                       <tr>
                         <th className="px-3 py-2">Ticker</th>
                         <th className="px-3 py-2">Frekuensi / Basis</th>
@@ -417,10 +417,10 @@ export function CentralDatabaseHub({
                         <th className="px-3 py-2">Audit / Restated</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E2E8F0]">
+                    <tbody className="divide-y divide-[#E6ECF5]">
                       {data.periods.map((p, i) => (
                         <tr key={i}>
-                          <td className="px-3 py-2 font-mono font-bold text-[#172B4D]">{String(p.ticker)}</td>
+                          <td className="px-3 py-2 font-mono font-bold text-[#0B1221]">{String(p.ticker)}</td>
                           <td className="px-3 py-2">{String(p.reportingFrequency)} ({String(p.periodBasis)})</td>
                           <td className="px-3 py-2 font-mono">
                             {String(p.fiscalYear)}{p.fiscalQuarter ? ` Q${String(p.fiscalQuarter)}` : ""}
@@ -443,16 +443,16 @@ export function CentralDatabaseHub({
           {/* TAB: IMPORT HISTORY */}
           {activeTab === "imports" && (
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-[13px] font-semibold text-[#172B4D]">
-                <History className="h-4 w-4 text-[#3973B9]" />
+              <div className="flex items-center gap-2 text-[13px] font-semibold text-[#0B1221]">
+                <History className="h-4 w-4 text-[#2563EB]" />
                 Riwayat Impor Laporan Keuangan ({data.importBatches.length})
               </div>
               {data.importBatches.length === 0 ? (
                 <p className="text-[12px] text-[#64748B]">Belum ada riwayat impor laporan keuangan.</p>
               ) : (
-                <div className="overflow-x-auto rounded border border-[#E2E8F0]">
+                <div className="overflow-x-auto rounded border border-[#E6ECF5]">
                   <table className="w-full text-left text-[12px]">
-                    <thead className="bg-[#F8FAFC] text-[11px] text-[#64748B]">
+                    <thead className="bg-[#F8FAFD] text-[11px] text-[#64748B]">
                       <tr>
                         <th className="px-3 py-2">Waktu</th>
                         <th className="px-3 py-2">Emiten</th>
@@ -462,11 +462,11 @@ export function CentralDatabaseHub({
                         <th className="px-3 py-2">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E2E8F0]">
+                    <tbody className="divide-y divide-[#E6ECF5]">
                       {data.importBatches.map((b, i) => (
                         <tr key={i}>
                           <td className="px-3 py-2 font-mono text-[11px]">{String(b.createdAt).slice(0, 16)}</td>
-                          <td className="px-3 py-2 font-mono font-bold text-[#172B4D]">{String(b.ticker)}</td>
+                          <td className="px-3 py-2 font-mono font-bold text-[#0B1221]">{String(b.ticker)}</td>
                           <td className="px-3 py-2">
                             <div>{String(b.filename ?? "—")}</div>
                             <div className="text-[10.5px] text-[#64748B]">{String(b.sourceName)}</div>
@@ -490,16 +490,16 @@ export function CentralDatabaseHub({
           {/* TAB: DATA SOURCES */}
           {activeTab === "sources" && (
             <div className="space-y-3">
-              <div className="flex items-center gap-2 text-[13px] font-semibold text-[#172B4D]">
-                <FileSpreadsheet className="h-4 w-4 text-[#3973B9]" />
+              <div className="flex items-center gap-2 text-[13px] font-semibold text-[#0B1221]">
+                <FileSpreadsheet className="h-4 w-4 text-[#2563EB]" />
                 Sumber Data Resmi &amp; Adapter API Masa Depan ({data.sources.length})
               </div>
               <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                 {data.sources.map((src, i) => (
-                  <div key={i} className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-[12px]">
+                  <div key={i} className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-3 text-[12px]">
                     <div className="flex items-center justify-between">
-                      <strong className="text-[#172B4D]">{String(src.sourceName)}</strong>
-                      <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[10px] text-[#475569] border border-[#E2E8F0]">
+                      <strong className="text-[#0B1221]">{String(src.sourceName)}</strong>
+                      <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[10px] text-[#475569] border border-[#E6ECF5]">
                         Tier {String(src.tier)}
                       </span>
                     </div>
@@ -514,11 +514,11 @@ export function CentralDatabaseHub({
           {activeTab === "quality" && (
             <div className="space-y-3 text-[12px]">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-[13px] font-semibold text-[#172B4D]">
-                  <ShieldCheck className="h-4 w-4 text-[#23856D]" />
+                <div className="flex items-center gap-2 text-[13px] font-semibold text-[#0B1221]">
+                  <ShieldCheck className="h-4 w-4 text-[#059669]" />
                   Dashboard Kualitas Data Laporan Keuangan
                 </div>
-                <Link href="/admin" className="text-[11.5px] font-semibold text-[#3973B9] hover:underline">
+                <Link href="/admin" className="text-[11.5px] font-semibold text-[#2563EB] hover:underline">
                   Buka QA &amp; Audit Governance (/admin) →
                 </Link>
               </div>
@@ -552,8 +552,8 @@ export function CentralDatabaseHub({
 
           {/* TAB: CALCULATED RATIOS */}
           {activeTab === "ratios" && (
-            <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-5 space-y-2 text-[12px]">
-              <strong className="text-[14px] text-[#172B4D]">
+            <div className="rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-5 space-y-2 text-[12px]">
+              <strong className="text-[14px] text-[#0B1221]">
                 Calculated Ratios Engine — {s.calculatedRatiosCount} Rasio Tersimpan Aktif
               </strong>
               <p className="text-[#475569]">
@@ -563,10 +563,10 @@ export function CentralDatabaseHub({
                 langsung terbaca oleh **Financials &amp; Ratios**, **Stock Picker (Screener)**, dan **Peer Comparison**.
               </p>
               <div className="flex gap-2 pt-2">
-                <Link href="/stock-picker" className="rounded bg-[#172B4D] px-3.5 py-1.5 font-semibold text-white">
+                <Link href="/stock-picker" className="rounded bg-[#0B1221] px-3.5 py-1.5 font-semibold text-white">
                   Buka Stock Picker (Screener) →
                 </Link>
-                <Link href="/compare" className="rounded border border-[#CBD5E1] bg-white px-3.5 py-1.5 font-semibold text-[#172B4D]">
+                <Link href="/compare" className="rounded border border-[#CBD5E1] bg-white px-3.5 py-1.5 font-semibold text-[#0B1221]">
                   Buka Peer Comparison →
                 </Link>
               </div>

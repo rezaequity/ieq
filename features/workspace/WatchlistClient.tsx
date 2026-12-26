@@ -131,8 +131,8 @@ export function WatchlistClient({
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)]">
       {/* Left Sidebar: Watchlist Selector + Create Form */}
       <aside className="space-y-4">
-        <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
-          <h2 className="text-[14px] font-semibold text-[#172B4D]">Daftar Watchlist Saya ({lists.length})</h2>
+        <section className="rounded-xl border border-[#E6ECF5] bg-white p-4">
+          <h2 className="text-[14px] font-semibold text-[#0B1221]">Daftar Watchlist Saya ({lists.length})</h2>
           <div className="mt-3 space-y-1.5">
             {lists.length === 0 ? (
               <p className="text-[12px] text-[#64748B]">Belum ada watchlist. Buat watchlist pertama Anda di bawah.</p>
@@ -144,8 +144,8 @@ export function WatchlistClient({
                   onClick={() => setActiveId(wl.id)}
                   className={`flex w-full items-center justify-between rounded border px-3 py-2 text-left text-[12px] transition-colors ${
                     activeList?.id === wl.id
-                      ? "border-[#172B4D] bg-[#172B4D] text-white"
-                      : "border-[#E2E8F0] bg-white text-[#17202D] hover:bg-[#F5F7FA]"
+                      ? "border-[#0B1221] bg-[#0B1221] text-white"
+                      : "border-[#E6ECF5] bg-white text-[#0B1221] hover:bg-[#F6F8FC]"
                   }`}
                 >
                   <span className="font-semibold truncate">{wl.name}</span>
@@ -156,8 +156,8 @@ export function WatchlistClient({
           </div>
         </section>
 
-        <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
-          <h3 className="text-[13px] font-semibold text-[#172B4D]">Buat Watchlist Baru</h3>
+        <section className="rounded-xl border border-[#E6ECF5] bg-white p-4">
+          <h3 className="text-[13px] font-semibold text-[#0B1221]">Buat Watchlist Baru</h3>
           <form onSubmit={handleCreateList} className="mt-3 space-y-2.5 text-[12px]">
             <input
               type="text"
@@ -177,7 +177,7 @@ export function WatchlistClient({
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded bg-[#172B4D] px-3 py-1.5 font-medium text-white hover:bg-[#294765] disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded bg-[#0B1221] px-3 py-1.5 font-medium text-white hover:bg-[#1E293B] disabled:opacity-50"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Buat Watchlist</span>
@@ -189,21 +189,21 @@ export function WatchlistClient({
       {/* Main Panel: Active Watchlist Items */}
       <section className="space-y-4">
         {msg && (
-          <div className="rounded border border-[#23856D]/40 bg-[#23856D]/10 px-3.5 py-2 text-[12px] text-[#1B6B56]">
+          <div className="rounded border border-[#059669]/40 bg-[#059669]/10 px-3.5 py-2 text-[12px] text-[#1B6B56]">
             {msg}
           </div>
         )}
 
         {!activeList ? (
-          <div className="rounded-md border border-[#E2E8F0] bg-white p-8 text-center text-[13px] text-[#64748B]">
+          <div className="rounded-xl border border-[#E6ECF5] bg-white p-8 text-center text-[13px] text-[#64748B]">
             Buat watchlist pertama Anda di panel kiri untuk mulai melacak ticker IDX, target price, dan tag conviction pribadi.
           </div>
         ) : (
           <>
-            <div className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-3">
+            <div className="rounded-xl border border-[#E6ECF5] bg-white p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-[16px] font-semibold text-[#172B4D]">{activeList.name}</h2>
+                  <h2 className="text-[16px] font-semibold text-[#0B1221]">{activeList.name}</h2>
                   {activeList.description && (
                     <p className="text-[12px] text-[#64748B]">{activeList.description}</p>
                   )}
@@ -211,7 +211,7 @@ export function WatchlistClient({
                 {companyTickersInActive.length >= 2 && (
                   <Link
                     href={`/compare?tickers=${encodeURIComponent(companyTickersInActive.slice(0, 8).join(","))}`}
-                    className="inline-flex items-center gap-1.5 rounded bg-[#3973B9] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#294765]"
+                    className="inline-flex items-center gap-1.5 rounded bg-[#2563EB] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#1E293B]"
                   >
                     <Scale className="h-3.5 w-3.5" />
                     <span>Bandingkan di /compare ({Math.min(8, companyTickersInActive.length)})</span>
@@ -220,7 +220,7 @@ export function WatchlistClient({
               </div>
 
               {/* Add Ticker Form */}
-              <form onSubmit={handleAddItem} className="grid grid-cols-1 gap-2 border-t border-[#E2E8F0] pt-3 sm:grid-cols-5 text-[12px]">
+              <form onSubmit={handleAddItem} className="grid grid-cols-1 gap-2 border-t border-[#E6ECF5] pt-3 sm:grid-cols-5 text-[12px]">
                 <select
                   value={addTicker}
                   onChange={(e) => setAddTicker(e.target.value)}
@@ -259,17 +259,17 @@ export function WatchlistClient({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="rounded bg-[#172B4D] px-3 py-1.5 font-medium text-white hover:bg-[#294765] disabled:opacity-50"
+                  className="rounded bg-[#0B1221] px-3 py-1.5 font-medium text-white hover:bg-[#1E293B] disabled:opacity-50"
                 >
                   + Tambah
                 </button>
               </form>
             </div>
 
-            <div className="overflow-x-auto rounded-md border border-[#E2E8F0] bg-white">
+            <div className="overflow-x-auto rounded-xl border border-[#E6ECF5] bg-white">
               <table className="w-full border-collapse text-left text-[12px]">
                 <thead>
-                  <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase text-[#64748B]">
+                  <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[11px] font-semibold uppercase text-[#64748B]">
                     <th className="px-3 py-2.5">Emiten</th>
                     <th className="px-3 py-2.5">Conviction</th>
                     <th className="px-3 py-2.5 text-right">Target Price</th>
@@ -287,11 +287,11 @@ export function WatchlistClient({
                     </tr>
                   ) : (
                     activeList.items.map((it) => (
-                      <tr key={it.id} className="hover:bg-[#F5F7FA]">
+                      <tr key={it.id} className="hover:bg-[#F6F8FC]">
                         <td className="px-3 py-2.5">
                           <Link
                             href={`/companies/${it.entityId}`}
-                            className="inline-flex items-center gap-2 font-mono font-bold text-[#172B4D] hover:text-[#3973B9]"
+                            className="inline-flex items-center gap-2 font-mono font-bold text-[#0B1221] hover:text-[#2563EB]"
                           >
                             <CompanyLogo ticker={it.entityId} sectorCode={it.sectorCode} size="xs" />
                             <span>{it.entityId}</span>
@@ -304,20 +304,20 @@ export function WatchlistClient({
                         </td>
                         <td className="px-3 py-2.5">
                           {it.convictionTag ? (
-                            <span className="rounded border border-[#3973B9]/30 bg-[#EBF2FA] px-2 py-0.5 text-[10px] font-medium text-[#172B4D]">
+                            <span className="rounded border border-[#2563EB]/30 bg-[#EBF2FA] px-2 py-0.5 text-[10px] font-medium text-[#0B1221]">
                               {it.convictionTag}
                             </span>
                           ) : (
                             "—"
                           )}
                         </td>
-                        <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#17202D]">
+                        <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#0B1221]">
                           {it.targetPriceIdr ? `Rp ${it.targetPriceIdr.toLocaleString("en-US")}` : "—"}
                         </td>
                         <td className="px-3 py-2.5 text-right font-mono tabular-nums">
                           {it.latestFairValue !== null && it.latestFairValue !== undefined ? (
                             <div>
-                              <span className="font-semibold text-[#23856D]">
+                              <span className="font-semibold text-[#059669]">
                                 {it.latestFairValueCurrency ?? "IDR"}{" "}
                                 {Math.round(it.latestFairValue).toLocaleString("en-US")}
                               </span>
@@ -338,7 +338,7 @@ export function WatchlistClient({
                             type="button"
                             onClick={() => handleRemoveItem(it.id)}
                             aria-label={`Hapus ${it.entityId}`}
-                            className="rounded p-1 text-[#64748B] hover:bg-[#FEE2E2] hover:text-[#C65353]"
+                            className="rounded p-1 text-[#64748B] hover:bg-[#FEE2E2] hover:text-[#E11D48]"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>

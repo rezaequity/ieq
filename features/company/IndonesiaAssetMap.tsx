@@ -77,24 +77,24 @@ export function IndonesiaAssetMap({
   };
 
   return (
-    <div className="rounded-md border border-[#E2E8F0] bg-white overflow-hidden">
+    <div className="rounded-xl border border-[#E6ECF5] bg-white overflow-hidden">
       {/* Map Header & Mode Toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-[11px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2 text-[11px]">
         <div className="flex flex-wrap items-center gap-3 text-[#475569]">
-          <span className="inline-flex items-center gap-1.5 font-medium text-[#172B4D]">
-            <MapPin className="h-3.5 w-3.5 text-[#3973B9]" />
+          <span className="inline-flex items-center gap-1.5 font-medium text-[#0B1221]">
+            <MapPin className="h-3.5 w-3.5 text-[#2563EB]" />
             {pickMode ? "Klik Peta untuk Pilih Koordinat Indonesia" : "Peta Sebaran Aset Indonesia"}
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#23856D]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#059669]" />
             Terverifikasi
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-full border border-dashed border-[#D69B32] bg-[#D69B32]/30" />
+            <span className="h-2.5 w-2.5 rounded-full border border-dashed border-[#D97706] bg-[#D97706]/30" />
             Perkiraan
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-sm border border-[#94A3B8] bg-[#E2E8F0]" />
+            <span className="h-2.5 w-2.5 rounded-sm border border-[#94A3B8] bg-[#E6ECF5]" />
             Administratif ({adminOnlyAssets.length})
           </span>
         </div>
@@ -105,7 +105,7 @@ export function IndonesiaAssetMap({
               type="button"
               onClick={() => setMapMode("vector")}
               className={`rounded px-2 py-0.5 transition-colors ${
-                mapMode === "vector" ? "bg-[#172B4D] text-white" : "text-[#64748B] hover:text-[#172B4D]"
+                mapMode === "vector" ? "bg-[#0B1221] text-white" : "text-[#64748B] hover:text-[#0B1221]"
               }`}
             >
               Vektor IDN
@@ -114,7 +114,7 @@ export function IndonesiaAssetMap({
               type="button"
               onClick={() => setMapMode("osm")}
               className={`rounded px-2 py-0.5 transition-colors ${
-                mapMode === "osm" ? "bg-[#172B4D] text-white" : "text-[#64748B] hover:text-[#172B4D]"
+                mapMode === "osm" ? "bg-[#0B1221] text-white" : "text-[#64748B] hover:text-[#0B1221]"
               }`}
             >
               OpenStreetMap
@@ -197,9 +197,9 @@ export function IndonesiaAssetMap({
                   {!isVerified && (
                     <circle
                       r={isSelected ? 15 : 11}
-                      fill="#D69B32"
+                      fill="#D97706"
                       fillOpacity="0.18"
-                      stroke="#D69B32"
+                      stroke="#D97706"
                       strokeWidth="1.4"
                       strokeDasharray="3 2"
                     />
@@ -208,14 +208,14 @@ export function IndonesiaAssetMap({
                     <circle
                       r={isVerified ? 12 : 18}
                       fill="none"
-                      stroke="#172B4D"
+                      stroke="#0B1221"
                       strokeWidth="1.8"
                       opacity="0.7"
                     />
                   )}
                   <circle
                     r={isSelected ? 6.5 : 5}
-                    fill={isVerified ? "#23856D" : "#D69B32"}
+                    fill={isVerified ? "#059669" : "#D97706"}
                     stroke="#FFFFFF"
                     strokeWidth="1.8"
                   />
@@ -235,8 +235,8 @@ export function IndonesiaAssetMap({
                 const isVer = pickedPrecision === "verified";
                 return (
                   <g transform={`translate(${x}, ${y})`}>
-                    <circle r="14" fill={isVer ? "#23856D" : "#D69B32"} fillOpacity="0.22" stroke={isVer ? "#23856D" : "#D69B32"} strokeWidth="1.5" strokeDasharray={isVer ? undefined : "3 2"} />
-                    <circle r="5.5" fill="#172B4D" stroke="#FFFFFF" strokeWidth="2" />
+                    <circle r="14" fill={isVer ? "#059669" : "#D97706"} fillOpacity="0.22" stroke={isVer ? "#059669" : "#D97706"} strokeWidth="1.5" strokeDasharray={isVer ? undefined : "3 2"} />
+                    <circle r="5.5" fill="#0B1221" stroke="#FFFFFF" strokeWidth="2" />
                   </g>
                 );
               })()
@@ -253,7 +253,7 @@ export function IndonesiaAssetMap({
         </div>
       ) : (
         /* Optional OpenStreetMap View for Selected Coordinate */
-        <div className="relative bg-[#F8FAFC]">
+        <div className="relative bg-[#F8FAFD]">
           {osmLat !== null && osmLng !== null ? (
             <>
               <iframe
@@ -262,15 +262,15 @@ export function IndonesiaAssetMap({
                 loading="lazy"
                 src={`https://www.openstreetmap.org/export/embed.html?bbox=${(osmLng - 0.6).toFixed(4)}%2C${(osmLat - 0.4).toFixed(4)}%2C${(osmLng + 0.6).toFixed(4)}%2C${(osmLat + 0.4).toFixed(4)}&layer=mapnik&marker=${osmLat.toFixed(5)}%2C${osmLng.toFixed(5)}`}
               />
-              <div className="flex items-center justify-between border-t border-[#E2E8F0] bg-white px-3 py-1.5 text-[11px] text-[#475569]">
+              <div className="flex items-center justify-between border-t border-[#E6ECF5] bg-white px-3 py-1.5 text-[11px] text-[#475569]">
                 <span>
-                  Menampilkan: <strong className="text-[#172B4D]">{selected?.assetName}</strong> ({osmLat.toFixed(4)}, {osmLng.toFixed(4)})
+                  Menampilkan: <strong className="text-[#0B1221]">{selected?.assetName}</strong> ({osmLat.toFixed(4)}, {osmLng.toFixed(4)})
                 </span>
                 <a
                   href={`https://www.openstreetmap.org/?mlat=${osmLat}&mlon=${osmLng}#map=11/${osmLat}/${osmLng}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 font-medium text-[#3973B9] hover:underline"
+                  className="inline-flex items-center gap-1 font-medium text-[#2563EB] hover:underline"
                 >
                   Buka OSM <ExternalLink className="h-3 w-3" />
                 </a>
@@ -287,9 +287,9 @@ export function IndonesiaAssetMap({
 
       {/* Selected Asset Footer Summary */}
       {!pickMode && selected && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] bg-white px-3 py-2 text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6ECF5] bg-white px-3 py-2 text-[11px]">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-[#172B4D]">{selected.assetName}</span>
+            <span className="font-semibold text-[#0B1221]">{selected.assetName}</span>
             <span className="rounded bg-[#F1F5F9] px-1.5 py-0.5 text-[#475569]">{selected.assetType}</span>
             {selected.province && <span className="text-[#64748B]">{selected.regencyCity ? `${selected.regencyCity}, ` : ""}{selected.province}</span>}
           </div>

@@ -148,22 +148,22 @@ export function SectorPerformanceHeatmapPanel({
   const maxVal = numericVals.length > 0 ? Math.max(...numericVals) : 1;
 
   function cellClasses(val: number | null): string {
-    if (val === null) return "border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]";
+    if (val === null) return "border-[#E6ECF5] bg-[#F8FAFD] text-[#64748B]";
     if (activeOpt.kind === "return") {
       if (val >= 2) return "border-[#166534]/30 bg-[#DCFCE7] text-[#14532D]";
-      if (val > 0) return "border-[#23856D]/25 bg-[#ECFDF5] text-[#166534]";
+      if (val > 0) return "border-[#059669]/25 bg-[#ECFDF5] text-[#166534]";
       if (val <= -2) return "border-[#B91C1C]/30 bg-[#FEE2E2] text-[#7F1D1D]";
-      if (val < 0) return "border-[#C65353]/25 bg-[#FEF2F2] text-[#991B1B]";
-      return "border-[#CBD5E1] bg-[#F8FAFC] text-[#334155]";
+      if (val < 0) return "border-[#E11D48]/25 bg-[#FEF2F2] text-[#991B1B]";
+      return "border-[#CBD5E1] bg-[#F8FAFD] text-[#334155]";
     }
     if (activeOpt.kind === "valuation") {
       // Neutral blue-slate scale so high valuation is never implied as "good"
-      return "border-[#CBD5E1] bg-[#F1F5F9] text-[#172B4D]";
+      return "border-[#CBD5E1] bg-[#F1F5F9] text-[#0B1221]";
     }
     const ratio = maxVal > 0 ? val / maxVal : 0;
-    if (ratio >= 0.7) return "border-[#172B4D] bg-[#172B4D] text-white";
-    if (ratio >= 0.4) return "border-[#294765]/40 bg-[#EBF2FA] text-[#172B4D]";
-    return "border-[#E2E8F0] bg-[#F8FAFC] text-[#172B4D]";
+    if (ratio >= 0.7) return "border-[#0B1221] bg-[#0B1221] text-white";
+    if (ratio >= 0.4) return "border-[#1E293B]/40 bg-[#EBF2FA] text-[#0B1221]";
+    return "border-[#E6ECF5] bg-[#F8FAFD] text-[#0B1221]";
   }
 
   const totalFinSectors = sectors.filter((s) => s.withFinancialsCount > 0).length;
@@ -183,10 +183,10 @@ export function SectorPerformanceHeatmapPanel({
   return (
     <div className="space-y-5">
       {/* Interactive Sector Heatmap */}
-      <section className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-3">
+      <section className="rounded-xl border border-[#E6ECF5] bg-white p-4 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-[15px] font-semibold text-[#172B4D]">
+            <h2 className="text-[15px] font-semibold text-[#0B1221]">
               Sector Heatmap &amp; Fundamental Coverage
             </h2>
             <p className="text-[11.5px] text-[#64748B]">
@@ -199,8 +199,8 @@ export function SectorPerformanceHeatmapPanel({
               onClick={() => setOnlyWithFinancials((v) => !v)}
               className={`rounded-full px-3 py-1 font-semibold transition-colors ${
                 onlyWithFinancials
-                  ? "bg-[#23856D] text-white"
-                  : "border border-[#23856D]/40 bg-[#ECFDF5] text-[#166534] hover:bg-[#D1FAE5]"
+                  ? "bg-[#059669] text-white"
+                  : "border border-[#059669]/40 bg-[#ECFDF5] text-[#166534] hover:bg-[#D1FAE5]"
               }`}
             >
               Emiten Ber-LK Lengkap ({totalFinSectors}/11 Sektor)
@@ -209,7 +209,7 @@ export function SectorPerformanceHeatmapPanel({
               aria-label="Pilih metrik heatmap sektor"
               value={metric}
               onChange={(e) => setMetric(e.target.value as HeatmapMetric)}
-              className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#172B4D]"
+              className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#0B1221]"
             >
               {HEATMAP_OPTIONS.map((o) => (
                 <option key={o.id} value={o.id}>
@@ -223,10 +223,10 @@ export function SectorPerformanceHeatmapPanel({
         {/* Explicit Heatmap Scale Legend */}
         <div
           aria-label="Legenda warna heatmap"
-          className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-[10.5px] text-[#475569]"
+          className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E6ECF5] bg-[#F8FAFD] px-3 py-1.5 text-[10.5px] text-[#475569]"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-[#172B4D]">Legenda ({activeOpt.label}):</span>
+            <span className="font-semibold text-[#0B1221]">Legenda ({activeOpt.label}):</span>
             {activeOpt.kind === "return" ? (
               <>
                 <span className="inline-flex items-center gap-1">
@@ -234,7 +234,7 @@ export function SectorPerformanceHeatmapPanel({
                   Negatif (&lt; 0%)
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <i className="inline-block h-2.5 w-2.5 rounded-sm border border-[#E2E8F0] bg-white" />
+                  <i className="inline-block h-2.5 w-2.5 rounded-sm border border-[#E6ECF5] bg-white" />
                   Netral (0%)
                 </span>
                 <span className="inline-flex items-center gap-1">
@@ -245,7 +245,7 @@ export function SectorPerformanceHeatmapPanel({
             ) : (
               <>
                 <span className="inline-flex items-center gap-1">
-                  <i className="inline-block h-2.5 w-2.5 rounded-sm border border-[#E2E8F0] bg-[#F8FAFC]" />
+                  <i className="inline-block h-2.5 w-2.5 rounded-sm border border-[#E6ECF5] bg-[#F8FAFD]" />
                   Rendah
                 </span>
                 <span className="inline-flex items-center gap-1">
@@ -253,7 +253,7 @@ export function SectorPerformanceHeatmapPanel({
                   Menengah
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <i className="inline-block h-2.5 w-2.5 rounded-sm border border-[#172B4D] bg-[#172B4D]" />
+                  <i className="inline-block h-2.5 w-2.5 rounded-sm border border-[#0B1221] bg-[#0B1221]" />
                   Tinggi (netral — bukan sinyal beli/jual)
                 </span>
               </>
@@ -266,9 +266,9 @@ export function SectorPerformanceHeatmapPanel({
         </div>
 
         {visibleSectors.length === 0 ? (
-          <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-6 text-center text-[12px] text-[#64748B]">
+          <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFD] p-6 text-center text-[12px] text-[#64748B]">
             Belum ada sektor yang memiliki laporan keuangan lengkap pada filter ini.{" "}
-            <Link href="/financial-database" className="font-semibold text-[#3973B9] underline">
+            <Link href="/financial-database" className="font-semibold text-[#2563EB] underline">
               Unggah LK di Central Database →
             </Link>
           </div>
@@ -298,11 +298,11 @@ export function SectorPerformanceHeatmapPanel({
       </section>
 
       {/* Sector Performance Table (1D, 1W, 1M, 3M, YTD, 1Y) + Valuation Medians */}
-      <section className="rounded-md border border-[#E2E8F0] bg-white overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3">
+      <section className="rounded-xl border border-[#E6ECF5] bg-white overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6ECF5] bg-[#F8FAFD] px-4 py-3">
           <div>
-            <div className="flex items-center gap-1.5 text-[14px] font-semibold text-[#172B4D]">
-              <TrendingUp className="h-4 w-4 text-[#3973B9]" />
+            <div className="flex items-center gap-1.5 text-[14px] font-semibold text-[#0B1221]">
+              <TrendingUp className="h-4 w-4 text-[#2563EB]" />
               <span>Sector Performance &amp; Valuation Medians</span>
             </div>
             <p className="mt-0.5 text-[11px] text-[#64748B]">
@@ -318,7 +318,7 @@ export function SectorPerformanceHeatmapPanel({
                 type="button"
                 onClick={() => setWeightMode("equal")}
                 className={`rounded px-2 py-0.5 font-semibold ${
-                  weightMode === "equal" ? "bg-[#172B4D] text-white" : "text-[#64748B]"
+                  weightMode === "equal" ? "bg-[#0B1221] text-white" : "text-[#64748B]"
                 }`}
               >
                 Equal-Weight
@@ -327,7 +327,7 @@ export function SectorPerformanceHeatmapPanel({
                 type="button"
                 onClick={() => setWeightMode("mcap")}
                 className={`rounded px-2 py-0.5 font-semibold ${
-                  weightMode === "mcap" ? "bg-[#172B4D] text-white" : "text-[#64748B]"
+                  weightMode === "mcap" ? "bg-[#0B1221] text-white" : "text-[#64748B]"
                 }`}
               >
                 Market-Cap
@@ -335,7 +335,7 @@ export function SectorPerformanceHeatmapPanel({
             </div>
             <Link
               href="/financial-database"
-              className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 font-semibold text-[#3973B9] hover:bg-[#EFF6FF]"
+              className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 font-semibold text-[#2563EB] hover:bg-[#EFF6FF]"
             >
               + Impor Harga EOD
             </Link>
@@ -345,7 +345,7 @@ export function SectorPerformanceHeatmapPanel({
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-[11.5px]">
             <thead>
-              <tr className="border-b border-[#E2E8F0] bg-white text-[10px] font-semibold uppercase text-[#64748B]">
+              <tr className="border-b border-[#E6ECF5] bg-white text-[10px] font-semibold uppercase text-[#64748B]">
                 <th className="ieq-sticky-col bg-white px-3 py-2">Sektor</th>
                 <th className="px-2.5 py-2 text-right">Ber-LK</th>
                 <th className="px-2.5 py-2 text-right">1D</th>
@@ -358,7 +358,7 @@ export function SectorPerformanceHeatmapPanel({
                 <th className="px-2.5 py-2 text-right">Med ROE</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody className="divide-y divide-[#E6ECF5]">
               {visibleSectors.map((s) => {
                 const perf = performance.bySector[s.code];
                 const renderRetCell = (h: ReturnHorizon) => {
@@ -379,10 +379,10 @@ export function SectorPerformanceHeatmapPanel({
                   );
                 };
                 return (
-                  <tr key={s.code} className="group hover:bg-[#F8FAFC]">
-                    <td className="ieq-sticky-col bg-white px-3 py-2 font-semibold text-[#172B4D] whitespace-nowrap group-hover:bg-[#F8FAFC]">
-                      <Link href={`/sectors/${s.code}`} className="hover:text-[#3973B9] hover:underline">
-                        <span className="font-mono text-[#3973B9] mr-1.5">{s.code}</span>
+                  <tr key={s.code} className="group hover:bg-[#F8FAFD]">
+                    <td className="ieq-sticky-col bg-white px-3 py-2 font-semibold text-[#0B1221] whitespace-nowrap group-hover:bg-[#F8FAFD]">
+                      <Link href={`/sectors/${s.code}`} className="hover:text-[#2563EB] hover:underline">
+                        <span className="font-mono text-[#2563EB] mr-1.5">{s.code}</span>
                         {s.name}
                       </Link>
                     </td>
@@ -415,48 +415,48 @@ export function SectorPerformanceHeatmapPanel({
       </section>
 
       {/* Visual Asset Coverage Progress Strip (P2-C) */}
-      <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
+      <section className="rounded-xl border border-[#E6ECF5] bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-[13px] font-semibold text-[#172B4D]">
-            <ImageIcon className="h-4 w-4 text-[#3973B9]" />
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-[#0B1221]">
+            <ImageIcon className="h-4 w-4 text-[#2563EB]" />
             <span>Progres Cakupan Aset Visual (R2 WebP Teroptimasi)</span>
           </div>
-          <Link href="/gics-management" className="text-[11px] font-semibold text-[#3973B9] hover:underline">
+          <Link href="/gics-management" className="text-[11px] font-semibold text-[#2563EB] hover:underline">
             Kelola Logo &amp; GICS →
           </Link>
         </div>
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 text-[11.5px]">
-          <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-            <div className="flex justify-between font-semibold text-[#172B4D]">
+          <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-3">
+            <div className="flex justify-between font-semibold text-[#0B1221]">
               <span>Logo Emiten</span>
               <span className="font-mono tabular-nums">
                 {visualAssets.companiesWithLogo} / {visualAssets.totalCompanies} ({logoPct}%)
               </span>
             </div>
-            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
-              <div className="h-full rounded-full bg-[#3973B9]" style={{ width: `${Math.min(100, logoPct)}%` }} />
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E6ECF5]">
+              <div className="h-full rounded-full bg-[#2563EB]" style={{ width: `${Math.min(100, logoPct)}%` }} />
             </div>
           </div>
-          <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-            <div className="flex justify-between font-semibold text-[#172B4D]">
+          <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-3">
+            <div className="flex justify-between font-semibold text-[#0B1221]">
               <span>Cover Sektor (16:9)</span>
               <span className="font-mono tabular-nums">
                 {visualAssets.sectorsWithCover} / {visualAssets.totalSectors} ({sectorCoverPct}%)
               </span>
             </div>
-            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
-              <div className="h-full rounded-full bg-[#23856D]" style={{ width: `${Math.min(100, sectorCoverPct)}%` }} />
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E6ECF5]">
+              <div className="h-full rounded-full bg-[#059669]" style={{ width: `${Math.min(100, sectorCoverPct)}%` }} />
             </div>
           </div>
-          <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-            <div className="flex justify-between font-semibold text-[#172B4D]">
+          <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-3">
+            <div className="flex justify-between font-semibold text-[#0B1221]">
               <span>Cover Industri (16:9)</span>
               <span className="font-mono tabular-nums">
                 {visualAssets.industriesWithCover} / {visualAssets.totalIndustries} ({indCoverPct}%)
               </span>
             </div>
-            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
-              <div className="h-full rounded-full bg-[#D69B32]" style={{ width: `${Math.min(100, indCoverPct)}%` }} />
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E6ECF5]">
+              <div className="h-full rounded-full bg-[#D97706]" style={{ width: `${Math.min(100, indCoverPct)}%` }} />
             </div>
           </div>
         </div>

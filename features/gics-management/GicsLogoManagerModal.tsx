@@ -175,11 +175,11 @@ export function GicsLogoManagerModal({
       aria-labelledby="gics-logo-modal-title"
     >
       <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-[#CBD5E1] bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-[#F8FAFC] px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-[#E6ECF5] bg-[#F8FAFD] px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <ImagePlus className="h-5 w-5 text-[#3973B9]" />
+            <ImagePlus className="h-5 w-5 text-[#2563EB]" />
             <div>
-              <h2 id="gics-logo-modal-title" className="text-[15px] font-semibold text-[#172B4D]">
+              <h2 id="gics-logo-modal-title" className="text-[15px] font-semibold text-[#0B1221]">
                 {targetCompany
                   ? `Kelola Logo Perusahaan — ${targetCompany.primaryTicker} (${targetCompany.officialName})`
                   : "Upload & Optimasi Logo Massal (PNG, JPG, JPEG, SVG, WebP)"}
@@ -193,7 +193,7 @@ export function GicsLogoManagerModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup modal"
-            className="rounded p-1 text-[#64748B] hover:bg-[#E2E8F0] hover:text-[#172B4D]"
+            className="rounded p-1 text-[#64748B] hover:bg-[#E6ECF5] hover:text-[#0B1221]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -201,16 +201,16 @@ export function GicsLogoManagerModal({
 
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
           {/* Compression Dimension Option & Current Logo Info */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-[11px]">
-            <div className="flex items-center gap-2 text-[#294765]">
-              <Sparkles className="h-4 w-4 text-[#3973B9]" />
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#E6ECF5] bg-[#F8FAFD] px-3.5 py-2.5 text-[11px]">
+            <div className="flex items-center gap-2 text-[#1E293B]">
+              <Sparkles className="h-4 w-4 text-[#2563EB]" />
               <span>
                 Batas dimensi maksimum logo raster:
               </span>
               <select
                 value={maxDim}
                 onChange={(e) => setMaxDim(Number(e.target.value))}
-                className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-[#172B4D]"
+                className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-[#0B1221]"
               >
                 <option value={128}>128 × 128 px</option>
                 <option value={256}>256 × 256 px (Rekomendasi)</option>
@@ -223,7 +223,7 @@ export function GicsLogoManagerModal({
                 type="button"
                 disabled={removingExisting}
                 onClick={handleRemoveExistingLogo}
-                className="inline-flex items-center gap-1 rounded border border-[#C65353]/40 bg-white px-2.5 py-1 font-medium text-[#A83838] hover:bg-[#FFF5F5] disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded border border-[#E11D48]/40 bg-white px-2.5 py-1 font-medium text-[#A83838] hover:bg-[#FFF5F5] disabled:opacity-50"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 {removingExisting ? "Menghapus..." : "Hapus Logo Saat Ini"}
@@ -248,18 +248,18 @@ export function GicsLogoManagerModal({
             onClick={() => inputRef.current?.click()}
             className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-7 text-center transition-colors ${
               dragging
-                ? "border-[#3973B9] bg-[#EBF2FA]"
-                : "border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#3973B9]"
+                ? "border-[#2563EB] bg-[#EBF2FA]"
+                : "border-[#CBD5E1] bg-[#F8FAFD] hover:border-[#2563EB]"
             }`}
           >
-            <UploadCloud className="h-7 w-7 text-[#3973B9]" />
-            <div className="mt-2 text-[13px] font-semibold text-[#172B4D]">
+            <UploadCloud className="h-7 w-7 text-[#2563EB]" />
+            <div className="mt-2 text-[13px] font-semibold text-[#0B1221]">
               {targetCompany
                 ? `Drag & drop logo baru untuk ${targetCompany.primaryTicker} di sini`
                 : "Drag & drop satu atau banyak file logo perusahaan sekaligus"}
             </div>
             <div className="mt-1 text-[11px] text-[#64748B]">
-              Format: <strong>PNG, JPG, JPEG, SVG, WebP</strong> (maks 5 MB/file). Nama file seperti <code className="rounded bg-[#E2E8F0] px-1">BBCA.png</code> otomatis dipetakan ke ticker.
+              Format: <strong>PNG, JPG, JPEG, SVG, WebP</strong> (maks 5 MB/file). Nama file seperti <code className="rounded bg-[#E6ECF5] px-1">BBCA.png</code> otomatis dipetakan ke ticker.
             </div>
             <input
               ref={inputRef}
@@ -279,10 +279,10 @@ export function GicsLogoManagerModal({
           {/* Preview & Compression Report List */}
           {items.length > 0 && (
             <div className="space-y-2">
-              <div className="text-[12px] font-semibold text-[#172B4D]">
+              <div className="text-[12px] font-semibold text-[#0B1221]">
                 Preview &amp; Hasil Kompresi Otomatis ({items.length} file)
               </div>
-              <div className="divide-y divide-[#E2E8F0] rounded-md border border-[#E2E8F0]">
+              <div className="divide-y divide-[#E6ECF5] rounded-md border border-[#E6ECF5]">
                 {items.map((item) => (
                   <div
                     key={item.id}
@@ -312,7 +312,7 @@ export function GicsLogoManagerModal({
 
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="truncate text-[12px] font-semibold text-[#172B4D]">
+                          <span className="truncate text-[12px] font-semibold text-[#0B1221]">
                             {item.originalName}
                           </span>
                           {item.compressed && (
@@ -326,11 +326,11 @@ export function GicsLogoManagerModal({
                           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] tabular-nums text-[#475569]">
                             <span>
                               Ukuran: <span className="line-through text-[#94A3B8]">{formatByteSize(item.compressed.originalBytes)}</span>{" "}
-                              → <strong className="text-[#172B4D]">{formatByteSize(item.compressed.compressedBytes)}</strong>
+                              → <strong className="text-[#0B1221]">{formatByteSize(item.compressed.compressedBytes)}</strong>
                             </span>
                             <span
                               className={`font-semibold ${
-                                item.compressed.savingsPct >= 0 ? "text-[#23856D]" : "text-[#64748B]"
+                                item.compressed.savingsPct >= 0 ? "text-[#059669]" : "text-[#64748B]"
                               }`}
                             >
                               ({item.compressed.savingsPct >= 0 ? `-${item.compressed.savingsPct}%` : `+${Math.abs(item.compressed.savingsPct)}%`})
@@ -368,7 +368,7 @@ export function GicsLogoManagerModal({
                           disabled={Boolean(targetCompany) || item.status === "uploaded"}
                           onChange={(e) => updateItemTicker(item.id, e.target.value)}
                           placeholder="BBCA"
-                          className="w-20 rounded border border-[#CBD5E1] px-2 py-1 font-mono text-[11px] font-semibold uppercase text-[#172B4D] disabled:bg-[#F1F5F9]"
+                          className="w-20 rounded border border-[#CBD5E1] px-2 py-1 font-mono text-[11px] font-semibold uppercase text-[#0B1221] disabled:bg-[#F1F5F9]"
                         />
                       </div>
 
@@ -378,7 +378,7 @@ export function GicsLogoManagerModal({
                           Tersimpan
                         </span>
                       ) : item.status === "uploading" ? (
-                        <span className="text-[11px] text-[#3973B9]">Mengunggah...</span>
+                        <span className="text-[11px] text-[#2563EB]">Mengunggah...</span>
                       ) : (
                         <button
                           type="button"
@@ -397,11 +397,11 @@ export function GicsLogoManagerModal({
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-[#E6ECF5] bg-[#F8FAFD] px-5 py-3">
           <button
             type="button"
             onClick={onClose}
-            className="rounded border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#475569] hover:bg-[#F8FAFC]"
+            className="rounded border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#475569] hover:bg-[#F8FAFD]"
           >
             Tutup
           </button>
@@ -409,7 +409,7 @@ export function GicsLogoManagerModal({
             type="button"
             disabled={uploadingAll || readyCount === 0}
             onClick={handleUploadAll}
-            className="rounded bg-[#172B4D] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#294765] disabled:opacity-50"
+            className="rounded bg-[#0B1221] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1E293B] disabled:opacity-50"
           >
             {uploadingAll ? "Menyimpan ke R2..." : `Simpan ${readyCount} Logo ke Database`}
           </button>

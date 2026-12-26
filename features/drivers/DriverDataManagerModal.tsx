@@ -502,7 +502,7 @@ export function DriverDataManagerModal({
     >
       <div className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-[#CBD5E1] bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-[#172B4D] px-5 py-3.5 text-white">
+        <div className="flex items-center justify-between border-b border-[#E6ECF5] bg-[#0B1221] px-5 py-3.5 text-white">
           <div>
             <h2 id="driver-manager-modal-title" className="text-[15px] font-semibold">
               Kelola Data Economic Drivers (Editor &amp; Admin)
@@ -522,7 +522,7 @@ export function DriverDataManagerModal({
         </div>
 
         {/* 4 Editor Area Tabs */}
-        <div className="flex flex-wrap gap-1 border-b border-[#E2E8F0] bg-[#F8FAFC] px-5 py-2">
+        <div className="flex flex-wrap gap-1 border-b border-[#E6ECF5] bg-[#F8FAFD] px-5 py-2">
           {(
             [
               { id: "master", label: `1. Master Variabel (${drivers.length})` },
@@ -540,8 +540,8 @@ export function DriverDataManagerModal({
               }}
               className={`rounded px-3 py-1.5 text-[12px] font-semibold transition-colors ${
                 activeTab === t.id
-                  ? "bg-[#172B4D] text-white"
-                  : "text-[#475569] hover:bg-[#E2E8F0]/60"
+                  ? "bg-[#0B1221] text-white"
+                  : "text-[#475569] hover:bg-[#E6ECF5]/60"
               }`}
             >
               {t.label}
@@ -551,7 +551,7 @@ export function DriverDataManagerModal({
 
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
           {error && (
-            <div className="flex items-start gap-2 rounded border border-[#C65353]/40 bg-[#FFF5F5] px-3 py-2 text-[12px] text-[#A83838]">
+            <div className="flex items-start gap-2 rounded border border-[#E11D48]/40 bg-[#FFF5F5] px-3 py-2 text-[12px] text-[#A83838]">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -560,9 +560,9 @@ export function DriverDataManagerModal({
           {/* TAB 1: MASTER VARIABEL */}
           {activeTab === "master" && (
             <form onSubmit={handleSaveMaster} className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E6ECF5] bg-[#F8FAFD] p-3">
                 <div className="flex flex-wrap items-center gap-2 text-[12px]">
-                  <span className="font-semibold text-[#172B4D]">Pilih Variabel untuk Edit atau Buat Baru:</span>
+                  <span className="font-semibold text-[#0B1221]">Pilih Variabel untuk Edit atau Buat Baru:</span>
                   <select
                     value={drivers.some((d) => d.driverCode === mCode) ? mCode : ""}
                     onChange={(e) => loadMasterForEdit(e.target.value)}
@@ -718,7 +718,7 @@ export function DriverDataManagerModal({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="rounded bg-[#172B4D] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#294765] disabled:opacity-50"
+                  className="rounded bg-[#0B1221] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1E293B] disabled:opacity-50"
                 >
                   {busy ? "Menyimpan..." : "Simpan Master Variabel"}
                 </button>
@@ -730,7 +730,7 @@ export function DriverDataManagerModal({
           {activeTab === "observations" && (
             <div className="space-y-4">
               {/* Shared Controls */}
-              <div className="grid grid-cols-1 gap-3 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3 md:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-3 md:grid-cols-4">
                 <div className="md:col-span-2">
                   <label className="mb-1 block text-[10px] font-semibold uppercase text-[#475569]">
                     Variabel Target (Untuk Input Tabel Langsung)
@@ -775,9 +775,9 @@ export function DriverDataManagerModal({
               </div>
 
               {/* Multi-Row Inline Editable Grid */}
-              <div className="rounded-md border border-[#E2E8F0]">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
-                  <span className="text-[12px] font-semibold text-[#172B4D]">
+              <div className="rounded-md border border-[#E6ECF5]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2">
+                  <span className="text-[12px] font-semibold text-[#0B1221]">
                     Input Cepat / Tabel Edit Multi-Baris
                   </span>
                   <div className="flex items-center gap-2 text-[11px]">
@@ -794,7 +794,7 @@ export function DriverDataManagerModal({
                     <button
                       type="button"
                       onClick={addInlineRow}
-                      className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-0.5 font-medium text-[#172B4D] hover:bg-[#EBF2FA]"
+                      className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-0.5 font-medium text-[#0B1221] hover:bg-[#EBF2FA]"
                     >
                       <Plus className="h-3 w-3" /> Baris
                     </button>
@@ -803,7 +803,7 @@ export function DriverDataManagerModal({
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-left text-[11px]">
                     <thead>
-                      <tr className="border-b border-[#E2E8F0] bg-white text-[10px] font-semibold uppercase text-[#64748B]">
+                      <tr className="border-b border-[#E6ECF5] bg-white text-[10px] font-semibold uppercase text-[#64748B]">
                         <th className="px-2.5 py-2">Tanggal Observasi *</th>
                         <th className="px-2.5 py-2">Tanggal Publikasi</th>
                         <th className="px-2.5 py-2">Nilai Aktual *</th>
@@ -812,7 +812,7 @@ export function DriverDataManagerModal({
                         <th className="px-2.5 py-2 w-8"></th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E2E8F0]">
+                    <tbody className="divide-y divide-[#E6ECF5]">
                       {inlineRows.map((row) => (
                         <tr key={row.id}>
                           <td className="p-1.5">
@@ -894,12 +894,12 @@ export function DriverDataManagerModal({
                     </tbody>
                   </table>
                 </div>
-                <div className="flex justify-end border-t border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
+                <div className="flex justify-end border-t border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2">
                   <button
                     type="button"
                     disabled={busy}
                     onClick={handlePreviewInlineRows}
-                    className="rounded bg-[#3973B9] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#294765] disabled:opacity-50"
+                    className="rounded bg-[#2563EB] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1E293B] disabled:opacity-50"
                   >
                     Validasi &amp; Preview Tabel
                   </button>
@@ -910,10 +910,10 @@ export function DriverDataManagerModal({
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <div
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-5 text-center hover:border-[#3973B9]"
+                  className="flex cursor-pointer flex-col items-center justify-center rounded-md border-2 border-dashed border-[#CBD5E1] bg-[#F8FAFD] p-5 text-center hover:border-[#2563EB]"
                 >
-                  <Upload className="h-6 w-6 text-[#3973B9]" />
-                  <div className="mt-1.5 text-[12px] font-semibold text-[#172B4D]">
+                  <Upload className="h-6 w-6 text-[#2563EB]" />
+                  <div className="mt-1.5 text-[12px] font-semibold text-[#0B1221]">
                     Import Massal CSV atau Excel (.xlsx)
                   </div>
                   <p className="mt-0.5 text-[11px] text-[#64748B]">
@@ -940,9 +940,9 @@ export function DriverDataManagerModal({
                           buildDriverObservationsCsvTemplate()
                         );
                       }}
-                      className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#172B4D] hover:bg-[#EBF2FA]"
+                      className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#0B1221] hover:bg-[#EBF2FA]"
                     >
-                      <Download className="h-3 w-3 text-[#3973B9]" /> Template Umum CSV
+                      <Download className="h-3 w-3 text-[#2563EB]" /> Template Umum CSV
                     </button>
                     <button
                       type="button"
@@ -953,17 +953,17 @@ export function DriverDataManagerModal({
                           buildPriorityMacroDriversCsvTemplate()
                         );
                       }}
-                      className="inline-flex items-center gap-1 rounded border border-[#23856D]/50 bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#166534] hover:bg-[#D1FAE5]"
+                      className="inline-flex items-center gap-1 rounded border border-[#059669]/50 bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#166534] hover:bg-[#D1FAE5]"
                     >
-                      <Download className="h-3 w-3 text-[#23856D]" /> Template 8 Driver Prioritas
+                      <Download className="h-3 w-3 text-[#059669]" /> Template 8 Driver Prioritas
                     </button>
                   </div>
                 </div>
 
                 {/* Recent Batch History */}
-                <div className="rounded-md border border-[#E2E8F0] p-3">
-                  <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#172B4D]">
-                    <FileSpreadsheet className="h-4 w-4 text-[#23856D]" />
+                <div className="rounded-md border border-[#E6ECF5] p-3">
+                  <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#0B1221]">
+                    <FileSpreadsheet className="h-4 w-4 text-[#059669]" />
                     Riwayat Batch Import ({importBatches.length})
                   </div>
                   <div className="mt-2 max-h-32 space-y-1.5 overflow-y-auto text-[11px]">
@@ -973,17 +973,17 @@ export function DriverDataManagerModal({
                       importBatches.map((b) => (
                         <div
                           key={b.id}
-                          className="flex items-center justify-between rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5"
+                          className="flex items-center justify-between rounded border border-[#E6ECF5] bg-[#F8FAFD] px-2.5 py-1.5"
                         >
                           <div className="min-w-0">
-                            <div className="truncate font-medium text-[#172B4D]">
+                            <div className="truncate font-medium text-[#0B1221]">
                               {b.filename || b.sourceName}
                             </div>
                             <div className="text-[10px] text-[#64748B]">{b.createdAt.slice(0, 16).replace("T", " ")}</div>
                           </div>
                           <div className="font-mono text-[10px] tabular-nums whitespace-nowrap">
-                            <span className="text-[#23856D]">+{b.insertedRows}</span>{" "}
-                            <span className="text-[#3973B9]">~{b.revisedRows}</span>{" "}
+                            <span className="text-[#059669]">+{b.insertedRows}</span>{" "}
+                            <span className="text-[#2563EB]">~{b.revisedRows}</span>{" "}
                             <span className="text-[#A83838]">!{b.failedRows}</span>
                           </div>
                         </div>
@@ -995,7 +995,7 @@ export function DriverDataManagerModal({
 
               {/* Server Validation Preview Table */}
               {previewResult && (
-                <div className="space-y-2 rounded-md border border-[#3973B9]/40 bg-white p-3">
+                <div className="space-y-2 rounded-md border border-[#2563EB]/40 bg-white p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
                       <span className="rounded bg-[#ECFDF5] px-2 py-0.5 text-[#166534]">
@@ -1021,7 +1021,7 @@ export function DriverDataManagerModal({
                               buildImportErrorReportCsv(previewResult.previewRows)
                             )
                           }
-                          className="inline-flex items-center gap-1 rounded border border-[#C65353]/40 bg-white px-2.5 py-1 text-[11px] font-medium text-[#A83838] hover:bg-[#FFF5F5]"
+                          className="inline-flex items-center gap-1 rounded border border-[#E11D48]/40 bg-white px-2.5 py-1 text-[11px] font-medium text-[#A83838] hover:bg-[#FFF5F5]"
                         >
                           <Download className="h-3 w-3" /> Laporan Error
                         </button>
@@ -1033,7 +1033,7 @@ export function DriverDataManagerModal({
                           previewResult.summary.insertedRows + previewResult.summary.revisedRows === 0
                         }
                         onClick={handleCommitObservations}
-                        className="inline-flex items-center gap-1 rounded bg-[#23856D] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1B6B57] disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded bg-[#059669] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1B6B57] disabled:opacity-50"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         {busy
@@ -1043,10 +1043,10 @@ export function DriverDataManagerModal({
                     </div>
                   </div>
 
-                  <div className="max-h-48 overflow-auto rounded border border-[#E2E8F0]">
+                  <div className="max-h-48 overflow-auto rounded border border-[#E6ECF5]">
                     <table className="w-full border-collapse text-left text-[11px]">
-                      <thead className="sticky top-0 bg-[#F8FAFC] text-[10px] uppercase text-[#64748B]">
-                        <tr className="border-b border-[#E2E8F0]">
+                      <thead className="sticky top-0 bg-[#F8FAFD] text-[10px] uppercase text-[#64748B]">
+                        <tr className="border-b border-[#E6ECF5]">
                           <th className="px-2 py-1.5">#</th>
                           <th className="px-2 py-1.5">Variabel</th>
                           <th className="px-2 py-1.5">Tanggal</th>
@@ -1054,11 +1054,11 @@ export function DriverDataManagerModal({
                           <th className="px-2 py-1.5">Status / Validasi</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#E2E8F0]">
+                      <tbody className="divide-y divide-[#E6ECF5]">
                         {previewResult.previewRows.map((r) => (
                           <tr key={`${r.rowNumber}-${r.driverCode}-${r.observationDate}`}>
                             <td className="px-2 py-1 font-mono text-[#64748B]">{r.rowNumber}</td>
-                            <td className="px-2 py-1 font-mono font-semibold text-[#172B4D]">{r.driverCode}</td>
+                            <td className="px-2 py-1 font-mono font-semibold text-[#0B1221]">{r.driverCode}</td>
                             <td className="px-2 py-1 font-mono">{r.observationDate}</td>
                             <td className="px-2 py-1 font-mono tabular-nums">
                               {r.value ?? "NULL"} {r.unit}
@@ -1200,7 +1200,7 @@ export function DriverDataManagerModal({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="rounded bg-[#172B4D] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#294765] disabled:opacity-50"
+                  className="rounded bg-[#0B1221] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1E293B] disabled:opacity-50"
                 >
                   {busy ? "Menyimpan..." : "Simpan Kurasi Sektor"}
                 </button>
@@ -1211,7 +1211,7 @@ export function DriverDataManagerModal({
           {/* TAB 4: AUTO-SYNC OFFICIAL SOURCES */}
           {activeTab === "autosync" && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#23856D]/30 bg-[#ECFDF5] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#059669]/30 bg-[#ECFDF5] p-4">
                 <div>
                   <h3 className="text-[14px] font-semibold text-[#166534]">
                     Sinkronisasi Otomatis Sumber Resmi (Tanpa API Key Berbayar)
@@ -1224,7 +1224,7 @@ export function DriverDataManagerModal({
                   type="button"
                   disabled={busy}
                   onClick={() => handleRunProviderSync("all")}
-                  className="inline-flex items-center gap-1.5 rounded bg-[#23856D] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#1B6B57] disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded bg-[#059669] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#1B6B57] disabled:opacity-50"
                 >
                   <RefreshCw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} />
                   {busy ? "Menarik Data Aktual..." : "Sync Semua Sekarang (21 Seri)"}
@@ -1254,18 +1254,18 @@ export function DriverDataManagerModal({
                 ].map((p) => (
                   <div
                     key={p.id}
-                    className="flex flex-col justify-between rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5"
+                    className="flex flex-col justify-between rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-3.5"
                   >
                     <div>
-                      <div className="text-[13px] font-semibold text-[#172B4D]">{p.title}</div>
+                      <div className="text-[13px] font-semibold text-[#0B1221]">{p.title}</div>
                       <div className="mt-1 text-[11px] text-[#475569]">{p.desc}</div>
-                      <div className="mt-2 font-mono text-[10px] font-semibold text-[#3973B9]">{p.count}</div>
+                      <div className="mt-2 font-mono text-[10px] font-semibold text-[#2563EB]">{p.count}</div>
                     </div>
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => handleRunProviderSync(p.id)}
-                      className="mt-3 inline-flex items-center justify-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#172B4D] hover:border-[#3973B9] hover:bg-[#EBF2FA] disabled:opacity-50"
+                      className="mt-3 inline-flex items-center justify-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#0B1221] hover:border-[#2563EB] hover:bg-[#EBF2FA] disabled:opacity-50"
                     >
                       <RefreshCw className="h-3 w-3" /> Sync Provider Ini
                     </button>
@@ -1274,11 +1274,11 @@ export function DriverDataManagerModal({
               </div>
 
               {syncResults.length > 0 && (
-                <div className="space-y-1.5 rounded border border-[#E2E8F0] p-3 text-[11px]">
-                  <div className="font-semibold text-[#172B4D]">Hasil Sinkronisasi Terakhir:</div>
+                <div className="space-y-1.5 rounded border border-[#E6ECF5] p-3 text-[11px]">
+                  <div className="font-semibold text-[#0B1221]">Hasil Sinkronisasi Terakhir:</div>
                   {syncResults.map((r) => (
                     <div key={r.provider} className="flex items-center justify-between border-t border-[#F1F5F9] pt-1.5">
-                      <span className="font-medium text-[#17202D]">{r.label}</span>
+                      <span className="font-medium text-[#0B1221]">{r.label}</span>
                       <span className={r.status === "succeeded" ? "text-[#166534]" : "text-[#A83838]"}>
                         {r.message}
                       </span>

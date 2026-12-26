@@ -189,7 +189,7 @@ export function DriverDetailClient({
         />
         <Link
           href={backHref}
-          className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#172B4D] hover:bg-[#F8FAFC]"
+          className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#0B1221] hover:bg-[#F8FAFD]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Kembali ke Daftar Driver
@@ -197,7 +197,7 @@ export function DriverDetailClient({
       </div>
 
       {banner && (
-        <div className="flex items-center justify-between gap-2 rounded-md border border-[#23856D]/40 bg-[#ECFDF5] px-4 py-2.5 text-[12px] text-[#166534]">
+        <div className="flex items-center justify-between gap-2 rounded-md border border-[#059669]/40 bg-[#ECFDF5] px-4 py-2.5 text-[12px] text-[#166534]">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{banner}</span>
@@ -209,15 +209,15 @@ export function DriverDetailClient({
       )}
 
       {/* Header Card */}
-      <section className="rounded-md border border-[#E2E8F0] bg-white p-5">
+      <section className="rounded-xl border border-[#E6ECF5] bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded bg-[#172B4D] px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
+              <span className="rounded bg-[#0B1221] px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
                 LAYER {driver.layer}
               </span>
-              <span className="text-[12px] font-medium text-[#3973B9]">{driver.category}</span>
-              <span className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 font-mono text-[11px] text-[#475569]">
+              <span className="text-[12px] font-medium text-[#2563EB]">{driver.category}</span>
+              <span className="rounded border border-[#E6ECF5] bg-[#F8FAFD] px-2 py-0.5 font-mono text-[11px] text-[#475569]">
                 {driver.driverCode}
               </span>
               <span
@@ -232,7 +232,7 @@ export function DriverDetailClient({
                 {freshness.label}
               </span>
             </div>
-            <h1 className="mt-2 text-[22px] font-semibold tracking-tight text-[#172B4D]">
+            <h1 className="mt-2 text-[22px] font-semibold tracking-tight text-[#0B1221]">
               {driver.driverName}
             </h1>
             {driver.description && (
@@ -243,19 +243,19 @@ export function DriverDetailClient({
           </div>
 
           <div className="flex flex-col items-end gap-2">
-            <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-right text-[11px]">
+            <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] px-3.5 py-2 text-right text-[11px]">
               <div className="text-[#64748B]">
                 Satuan &amp; Frekuensi:{" "}
-                <strong className="text-[#172B4D]">
+                <strong className="text-[#0B1221]">
                   {driver.unit} · {driver.frequency}
                 </strong>
               </div>
               <div className="mt-0.5 text-[#64748B]">
-                Geografi: <strong className="text-[#17202D]">{driver.geography}</strong> · Sumber:{" "}
-                <strong className="text-[#17202D]">{driver.sourceName || driver.sourceId || "Tier 1/2"}</strong>
+                Geografi: <strong className="text-[#0B1221]">{driver.geography}</strong> · Sumber:{" "}
+                <strong className="text-[#0B1221]">{driver.sourceName || driver.sourceId || "Tier 1/2"}</strong>
               </div>
               <div className="mt-0.5 text-[#64748B] tabular-nums">
-                Observasi Terakhir: <strong className="text-[#17202D]">{latestObs?.observationDate ?? "Belum ada"}</strong>
+                Observasi Terakhir: <strong className="text-[#0B1221]">{latestObs?.observationDate ?? "Belum ada"}</strong>
               </div>
             </div>
 
@@ -264,7 +264,7 @@ export function DriverDetailClient({
                 <button
                   type="button"
                   onClick={() => setModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded bg-[#172B4D] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#294765]"
+                  className="inline-flex items-center gap-1.5 rounded bg-[#0B1221] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1E293B]"
                 >
                   <Database className="h-3.5 w-3.5" />
                   Edit / Input Observasi
@@ -273,9 +273,9 @@ export function DriverDetailClient({
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#172B4D] hover:bg-[#F8FAFC]"
+                className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#0B1221] hover:bg-[#F8FAFD]"
               >
-                {copied ? <Check className="h-3.5 w-3.5 text-[#23856D]" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? <Check className="h-3.5 w-3.5 text-[#059669]" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied ? "Tersalin" : "Salin Tautan"}
               </button>
             </div>
@@ -284,8 +284,8 @@ export function DriverDetailClient({
       </section>
 
       {/* Interactive Chart, Observation Table & Revision History */}
-      <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2.5">
+      <section className="rounded-xl border border-[#E6ECF5] bg-white p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#E6ECF5] pb-2.5">
           <div className="flex gap-1.5">
             {(
               [
@@ -300,8 +300,8 @@ export function DriverDetailClient({
                 onClick={() => setChartTab(t.id)}
                 className={`rounded px-3 py-1 text-[12px] font-semibold transition-colors ${
                   chartTab === t.id
-                    ? "bg-[#172B4D] text-white"
-                    : "bg-[#F8FAFC] text-[#475569] hover:bg-[#E2E8F0]"
+                    ? "bg-[#0B1221] text-white"
+                    : "bg-[#F8FAFD] text-[#475569] hover:bg-[#E6ECF5]"
                 }`}
               >
                 {t.label}
@@ -313,7 +313,7 @@ export function DriverDetailClient({
               href={driver.sourceUrl}
               target="_blank"
               rel="noreferrer"
-              className="text-[11px] font-medium text-[#3973B9] hover:underline"
+              className="text-[11px] font-medium text-[#2563EB] hover:underline"
             >
               Sumber Resmi ↗
             </a>
@@ -346,7 +346,7 @@ export function DriverDetailClient({
             ) : (
               <table className="w-full border-collapse text-left text-[12px]">
                 <thead>
-                  <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-semibold uppercase text-[#64748B]">
+                  <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[10px] font-semibold uppercase text-[#64748B]">
                     <th className="px-3 py-2">Tanggal Observasi</th>
                     <th className="px-3 py-2">Tanggal Publikasi</th>
                     <th className="px-3 py-2 text-right">Nilai ({driver.unit})</th>
@@ -354,10 +354,10 @@ export function DriverDetailClient({
                     <th className="px-3 py-2">Sumber &amp; Catatan</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-[#E6ECF5]">
                   {[...observations].reverse().map((o) => (
                     <tr key={`${o.observationDate}-${o.revisionNo ?? 1}`}>
-                      <td className="px-3 py-2 font-mono font-semibold text-[#172B4D]">{o.observationDate}</td>
+                      <td className="px-3 py-2 font-mono font-semibold text-[#0B1221]">{o.observationDate}</td>
                       <td className="px-3 py-2 font-mono text-[#64748B]">{o.publicationDate || "—"}</td>
                       <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums">
                         {o.value !== null ? formatNullableNumber(o.value, { decimals: 2 }) : "—"}
@@ -384,7 +384,7 @@ export function DriverDetailClient({
             ) : (
               <table className="w-full border-collapse text-left text-[12px]">
                 <thead>
-                  <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-semibold uppercase text-[#64748B]">
+                  <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[10px] font-semibold uppercase text-[#64748B]">
                     <th className="px-3 py-2">Tanggal</th>
                     <th className="px-3 py-2">Versi</th>
                     <th className="px-3 py-2 text-right">Nilai</th>
@@ -392,11 +392,11 @@ export function DriverDetailClient({
                     <th className="px-3 py-2">Waktu Dicatat</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-[#E6ECF5]">
                   {revisions.map((rev) => (
                     <tr key={rev.id}>
-                      <td className="px-3 py-2 font-mono text-[#172B4D]">{rev.observationDate}</td>
-                      <td className="px-3 py-2 font-mono font-semibold text-[#3973B9]">v{rev.revisionNo}</td>
+                      <td className="px-3 py-2 font-mono text-[#0B1221]">{rev.observationDate}</td>
+                      <td className="px-3 py-2 font-mono font-semibold text-[#2563EB]">v{rev.revisionNo}</td>
                       <td className="px-3 py-2 text-right font-mono tabular-nums">
                         {rev.value !== null ? `${formatNullableNumber(rev.value, { decimals: 2 })} ${rev.unit}` : "NULL"}
                       </td>
@@ -414,8 +414,8 @@ export function DriverDetailClient({
       </section>
 
       {/* 3-Column Causal Transmission Explorer: Incoming -> Current Driver -> Outgoing */}
-      <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
-        <h2 className="text-[14px] font-semibold text-[#172B4D]">
+      <section className="rounded-xl border border-[#E6ECF5] bg-white p-4">
+        <h2 className="text-[14px] font-semibold text-[#0B1221]">
           Transmission Explorer — Alur Transmisi 5-Layer ({incomingTransmissions.length + outgoingTransmissions.length} Jalur Aktual)
         </h2>
         <p className="mt-0.5 text-[11px] text-[#64748B]">
@@ -429,18 +429,18 @@ export function DriverDetailClient({
               1. Incoming Drivers ({incomingTransmissions.length})
             </div>
             {incomingTransmissions.length === 0 ? (
-              <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-3 text-[11px] text-[#64748B]">
+              <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFD] p-3 text-[11px] text-[#64748B]">
                 Variabel pendorong primer (tidak ada incoming driver yang tercatat).
               </div>
             ) : (
               incomingTransmissions.map((t) => {
                 const dm = DIRECTION_META[String(t.direction ?? "unknown")] ?? DIRECTION_META.unknown;
                 return (
-                  <div key={String(t.id)} className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-[12px]">
+                  <div key={String(t.id)} className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-3 text-[12px]">
                     <div className="flex flex-wrap items-center justify-between gap-1">
                       <Link
                         href={`/drivers/${String(t.sourceDriverCode)}`}
-                        className="font-semibold text-[#3973B9] hover:underline"
+                        className="font-semibold text-[#2563EB] hover:underline"
                       >
                         {String(t.sourceDriverName)}
                       </Link>
@@ -458,7 +458,7 @@ export function DriverDetailClient({
           </div>
 
           {/* Column 2: Current Driver Focus */}
-          <div className="flex flex-col items-center justify-center rounded-md border-2 border-[#172B4D] bg-[#172B4D] p-4 text-center text-white">
+          <div className="flex flex-col items-center justify-center rounded-md border-2 border-[#0B1221] bg-[#0B1221] p-4 text-center text-white">
             <span className="rounded bg-white/15 px-2 py-0.5 font-mono text-[10px] font-semibold">
               LAYER {driver.layer} · DRIVER AKTIF
             </span>
@@ -479,19 +479,19 @@ export function DriverDetailClient({
               3. Outgoing Effects ({outgoingTransmissions.length})
             </div>
             {outgoingTransmissions.length === 0 ? (
-              <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-3 text-[11px] text-[#64748B]">
+              <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFD] p-3 text-[11px] text-[#64748B]">
                 Belum ada jalur transmisi keluar yang tercatat secara formal di tabel transmisi.
               </div>
             ) : (
               outgoingTransmissions.map((t) => {
                 const dm = DIRECTION_META[String(t.direction ?? "unknown")] ?? DIRECTION_META.unknown;
                 return (
-                  <div key={String(t.id)} className="rounded border border-[#E2E8F0] bg-white p-3 text-[12px]">
+                  <div key={String(t.id)} className="rounded border border-[#E6ECF5] bg-white p-3 text-[12px]">
                     <div className="flex flex-wrap items-center justify-between gap-1">
                       {t.targetDriverCode ? (
                         <Link
                           href={`/drivers/${String(t.targetDriverCode)}`}
-                          className="font-semibold text-[#172B4D] hover:text-[#3973B9] hover:underline"
+                          className="font-semibold text-[#0B1221] hover:text-[#2563EB] hover:underline"
                         >
                           → {String(t.targetDriverName ?? t.targetDriverCode)}
                         </Link>
@@ -505,7 +505,7 @@ export function DriverDetailClient({
                       </span>
                     </div>
                     {t.sectorCode && (
-                      <div className="mt-1 text-[10px] font-medium text-[#3973B9]">
+                      <div className="mt-1 text-[10px] font-medium text-[#2563EB]">
                         Sektor {String(t.sectorCode)} · {String(t.sectorName ?? "")}
                       </div>
                     )}
@@ -523,9 +523,9 @@ export function DriverDetailClient({
       {/* Bottom 2-Column Section: Sector/Sub-Industry Exposure + Affected IDX Issuers */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
         {/* Linked Sectors & Sub-Industries */}
-        <section className="space-y-4 rounded-md border border-[#E2E8F0] bg-white p-4 lg:col-span-5">
+        <section className="space-y-4 rounded-xl border border-[#E6ECF5] bg-white p-4 lg:col-span-5">
           <div>
-            <h2 className="text-[14px] font-semibold text-[#172B4D]">
+            <h2 className="text-[14px] font-semibold text-[#0B1221]">
               Paparan Sektor GICS ({linkedSectors.length})
             </h2>
             <div className="mt-2 space-y-2 text-[12px]">
@@ -536,10 +536,10 @@ export function DriverDetailClient({
                   <Link
                     key={s.id}
                     href={`/sectors/${s.sectorCode}`}
-                    className="block rounded border border-[#E2E8F0] p-3 hover:border-[#3973B9]"
+                    className="block rounded border border-[#E6ECF5] p-3 hover:border-[#2563EB]"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <span className="font-semibold text-[#172B4D]">
+                      <span className="font-semibold text-[#0B1221]">
                         {s.sectorCode} · {s.sectorName}
                       </span>
                       <div className="flex items-center gap-1">
@@ -552,7 +552,7 @@ export function DriverDetailClient({
                       </div>
                     </div>
                     {(s.scenarioText || s.targetMetricText) && (
-                      <div className="mt-1 text-[11px] text-[#294765]">
+                      <div className="mt-1 text-[11px] text-[#1E293B]">
                         {s.scenarioText} {s.targetMetricText ? `→ ${s.targetMetricText}` : ""} · Lag:{" "}
                         {s.lagText || "Belum diketahui"}
                       </div>
@@ -571,7 +571,7 @@ export function DriverDetailClient({
 
           {linkedSubIndustries.length > 0 && (
             <div>
-              <h2 className="text-[14px] font-semibold text-[#172B4D]">
+              <h2 className="text-[14px] font-semibold text-[#0B1221]">
                 Sub-Industri Terhubung ({linkedSubIndustries.length})
               </h2>
               <div className="mt-2 space-y-2 text-[12px]">
@@ -579,13 +579,13 @@ export function DriverDetailClient({
                   <Link
                     key={sub.subIndustryCode}
                     href={`/industries/${sub.subIndustryCode}`}
-                    className="block rounded border border-[#E2E8F0] p-2.5 hover:border-[#3973B9]"
+                    className="block rounded border border-[#E6ECF5] p-2.5 hover:border-[#2563EB]"
                   >
-                    <div className="flex items-center justify-between font-semibold text-[#172B4D]">
+                    <div className="flex items-center justify-between font-semibold text-[#0B1221]">
                       <span>
                         {sub.subIndustryCode} · {sub.subIndustryName}
                       </span>
-                      <span className="font-mono text-[10px] text-[#3973B9]">{sub.kpiLinkMetricCode ?? "—"}</span>
+                      <span className="font-mono text-[10px] text-[#2563EB]">{sub.kpiLinkMetricCode ?? "—"}</span>
                     </div>
                     {sub.analyticalNote && (
                       <p className="mt-1 text-[11px] text-[#64748B]">{sub.analyticalNote}</p>
@@ -598,10 +598,10 @@ export function DriverDetailClient({
         </section>
 
         {/* Emiten IDX Terkait */}
-        <section className="rounded-md border border-[#E2E8F0] bg-white p-4 lg:col-span-7">
+        <section className="rounded-xl border border-[#E6ECF5] bg-white p-4 lg:col-span-7">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-[14px] font-semibold text-[#172B4D]">
+              <h2 className="text-[14px] font-semibold text-[#0B1221]">
                 Emiten IDX Terkait ({affectedCompanies.length})
               </h2>
               <p className="mt-0.5 text-[11px] text-[#64748B]">
@@ -611,7 +611,7 @@ export function DriverDetailClient({
             {selectedTickers.length >= 2 && (
               <Link
                 href={`/compare?tickers=${encodeURIComponent(selectedTickers.join(","))}`}
-                className="inline-flex items-center gap-1.5 rounded bg-[#3973B9] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#294765]"
+                className="inline-flex items-center gap-1.5 rounded bg-[#2563EB] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1E293B]"
               >
                 <Scale className="h-3.5 w-3.5" />
                 Bandingkan {selectedTickers.length} Emiten →
@@ -638,10 +638,10 @@ export function DriverDetailClient({
             </span>
           </div>
 
-          <div className="mt-3 overflow-x-auto rounded border border-[#E2E8F0]">
+          <div className="mt-3 overflow-x-auto rounded border border-[#E6ECF5]">
             <table className="w-full border-collapse text-left text-[12px]">
               <thead>
-                <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-semibold uppercase text-[#64748B]">
+                <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[10px] font-semibold uppercase text-[#64748B]">
                   <th className="w-8 px-2.5 py-2"></th>
                   <th className="px-2.5 py-2">Emiten</th>
                   <th className="px-2.5 py-2">Sektor / Sub-Industri</th>
@@ -649,7 +649,7 @@ export function DriverDetailClient({
                   <th className="px-2.5 py-2 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-[#E6ECF5]">
                 {visibleCompanies.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-6 text-center text-[#64748B]">
@@ -660,7 +660,7 @@ export function DriverDetailClient({
                   visibleCompanies.map((c) => {
                     const checked = selectedTickers.includes(c.primaryTicker);
                     return (
-                      <tr key={c.primaryTicker} className="hover:bg-[#F8FAFC]">
+                      <tr key={c.primaryTicker} className="hover:bg-[#F8FAFD]">
                         <td className="px-2.5 py-2">
                           <input
                             type="checkbox"
@@ -673,7 +673,7 @@ export function DriverDetailClient({
                         <td className="px-2.5 py-2">
                           <Link
                             href={`/companies/${c.primaryTicker}`}
-                            className="flex items-center gap-2 hover:text-[#3973B9]"
+                            className="flex items-center gap-2 hover:text-[#2563EB]"
                           >
                             <CompanyLogo
                               ticker={c.primaryTicker}
@@ -683,7 +683,7 @@ export function DriverDetailClient({
                               size="sm"
                             />
                             <div className="min-w-0">
-                              <div className="font-mono font-bold text-[#172B4D]">{c.primaryTicker}</div>
+                              <div className="font-mono font-bold text-[#0B1221]">{c.primaryTicker}</div>
                               <div className="truncate max-w-[180px] text-[11px] text-[#64748B]">
                                 {c.officialName}
                               </div>
@@ -691,7 +691,7 @@ export function DriverDetailClient({
                           </Link>
                         </td>
                         <td className="px-2.5 py-2 text-[11px]">
-                          <div className="font-medium text-[#17202D]">
+                          <div className="font-medium text-[#0B1221]">
                             {c.sectorCode} · {c.sectorName}
                           </div>
                           <div className="truncate max-w-[190px] text-[#64748B]">
@@ -702,8 +702,8 @@ export function DriverDetailClient({
                           <span
                             className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
                               c.linkBasis === "sub_industry"
-                                ? "border-[#23856D]/30 bg-[#ECFDF5] text-[#166534]"
-                                : "border-[#CBD5E1] bg-[#F8FAFC] text-[#475569]"
+                                ? "border-[#059669]/30 bg-[#ECFDF5] text-[#166534]"
+                                : "border-[#CBD5E1] bg-[#F8FAFD] text-[#475569]"
                             }`}
                           >
                             {c.linkBasis === "sub_industry" ? "Sub-Industri" : "Sektor GICS"}
@@ -713,13 +713,13 @@ export function DriverDetailClient({
                           <div className="inline-flex items-center gap-1.5">
                             <Link
                               href={`/companies/${c.primaryTicker}`}
-                              className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] font-medium text-[#172B4D] hover:bg-[#F1F5F9]"
+                              className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] font-medium text-[#0B1221] hover:bg-[#F1F5F9]"
                             >
                               Lihat
                             </Link>
                             <Link
                               href={`/compare?ticker=${c.primaryTicker}`}
-                              className="rounded border border-[#3973B9]/40 bg-[#EBF2FA] px-2 py-0.5 text-[11px] font-medium text-[#172B4D] hover:bg-[#DBEAFE]"
+                              className="rounded border border-[#2563EB]/40 bg-[#EBF2FA] px-2 py-0.5 text-[11px] font-medium text-[#0B1221] hover:bg-[#DBEAFE]"
                             >
                               Compare
                             </Link>
@@ -743,7 +743,7 @@ export function DriverDetailClient({
                   type="button"
                   disabled={safeCompPage <= 1}
                   onClick={() => setCompanyPage((p) => Math.max(1, p - 1))}
-                  className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[#172B4D] disabled:opacity-45"
+                  className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[#0B1221] disabled:opacity-45"
                 >
                   Prev
                 </button>
@@ -751,7 +751,7 @@ export function DriverDetailClient({
                   type="button"
                   disabled={safeCompPage >= totalCompanyPages}
                   onClick={() => setCompanyPage((p) => Math.min(totalCompanyPages, p + 1))}
-                  className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[#172B4D] disabled:opacity-45"
+                  className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[#0B1221] disabled:opacity-45"
                 >
                   Next
                 </button>

@@ -102,11 +102,11 @@ interface DriverPolicyModalProps {
 const POLICY_BADGE: Record<DriverUpdatePolicy, { label: string; cls: string }> = {
   AUTO: {
     label: "AUTO",
-    cls: "border-[#23856D]/40 bg-[#ECFDF5] text-[#166534]",
+    cls: "border-[#059669]/40 bg-[#ECFDF5] text-[#166534]",
   },
   MANUAL: {
     label: "MANUAL",
-    cls: "border-[#3973B9]/35 bg-[#EFF6FF] text-[#1E40AF]",
+    cls: "border-[#2563EB]/35 bg-[#EFF6FF] text-[#1E40AF]",
   },
   UNAVAILABLE: {
     label: "UNAVAILABLE",
@@ -129,7 +129,7 @@ const CONNECTION_BADGE: Record<DriverConnectionStatus, { label: string; cls: str
   },
   manual_only: {
     label: "Manual / CSV",
-    cls: "bg-[#F8FAFC] text-[#475569] border-[#E2E8F0]",
+    cls: "bg-[#F8FAFD] text-[#475569] border-[#E6ECF5]",
   },
   unavailable: {
     label: "Belum Tersedia",
@@ -303,26 +303,26 @@ export function DriverPolicyModal({
       const pBadge = POLICY_BADGE[d.updatePolicy] ?? POLICY_BADGE.MANUAL;
       const cBadge = CONNECTION_BADGE[d.connectionStatus] ?? CONNECTION_BADGE.manual_only;
       return (
-        <tr key={`${d.driverCode}-${d.importance ?? "m"}`} className="align-top hover:bg-[#F8FAFC]">
+        <tr key={`${d.driverCode}-${d.importance ?? "m"}`} className="align-top hover:bg-[#F8FAFD]">
           <td className="px-3 py-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="rounded bg-[#172B4D] px-1 py-0.5 font-mono text-[9.5px] font-semibold text-white">
+              <span className="rounded bg-[#0B1221] px-1 py-0.5 font-mono text-[9.5px] font-semibold text-white">
                 L{d.layer}
               </span>
-              <span className="font-mono text-[10.5px] font-semibold text-[#3973B9]">
+              <span className="font-mono text-[10.5px] font-semibold text-[#2563EB]">
                 {d.driverCode}
               </span>
               {showImportance && d.importance && (
-                <span className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-1 py-0.5 text-[9.5px] font-medium text-[#475569]">
+                <span className="rounded border border-[#E6ECF5] bg-[#F8FAFD] px-1 py-0.5 text-[9.5px] font-medium text-[#475569]">
                   {d.importance === "primary" ? "Utama" : d.importance === "secondary" ? "Pendukung" : "Kondisional"}
                 </span>
               )}
             </div>
-            <div className="mt-0.5 font-semibold text-[#172B4D]">{d.driverName}</div>
+            <div className="mt-0.5 font-semibold text-[#0B1221]">{d.driverName}</div>
             <div className="mt-0.5 text-[10px] text-[#64748B] tabular-nums">
               {d.observationCount > 0 ? (
                 <>
-                  Aktual: <strong className="text-[#17202D]">{formatNullableNumber(d.latestValue, { decimals: 2 })} {d.unit}</strong>{" "}
+                  Aktual: <strong className="text-[#0B1221]">{formatNullableNumber(d.latestValue, { decimals: 2 })} {d.unit}</strong>{" "}
                   ({d.latestDate} · {d.observationCount} obs)
                 </>
               ) : (
@@ -338,13 +338,13 @@ export function DriverPolicyModal({
               Jadwal: {d.syncSchedule}
             </div>
             {d.verifiedConnectorId && (
-              <div className="mt-0.5 font-mono text-[9.5px] text-[#23856D]">
+              <div className="mt-0.5 font-mono text-[9.5px] text-[#059669]">
                 {d.verifiedConnectorId}
               </div>
             )}
           </td>
           <td className="px-3 py-2.5 text-[11px] text-[#334155]">
-            <div className="font-medium text-[#172B4D]">{d.sourceName || "Tier 1 / 2 Referensi"}</div>
+            <div className="font-medium text-[#0B1221]">{d.sourceName || "Tier 1 / 2 Referensi"}</div>
             <div className="text-[10px] text-[#64748B]">Frekuensi: {d.frequency}</div>
           </td>
           <td className="px-3 py-2.5 whitespace-nowrap">
@@ -380,7 +380,7 @@ export function DriverPolicyModal({
                 <button
                   type="button"
                   onClick={() => onOpenManualInput(d.driverCode)}
-                  className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[10.5px] font-semibold text-[#172B4D] hover:border-[#3973B9] hover:text-[#3973B9]"
+                  className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[10.5px] font-semibold text-[#0B1221] hover:border-[#2563EB] hover:text-[#2563EB]"
                 >
                   <Pencil className="h-3 w-3" />
                   Input Manual
@@ -421,8 +421,8 @@ export function DriverPolicyModal({
                   }
                   className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] font-semibold ${
                     d.hasVerifiedConnectorAvailable
-                      ? "border-[#23856D]/40 bg-[#ECFDF5] text-[#166534] hover:bg-[#D1FAE5]"
-                      : "border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B] hover:border-[#CBD5E1]"
+                      ? "border-[#059669]/40 bg-[#ECFDF5] text-[#166534] hover:bg-[#D1FAE5]"
+                      : "border-[#E6ECF5] bg-[#F8FAFD] text-[#64748B] hover:border-[#CBD5E1]"
                   }`}
                 >
                   <ArrowRightLeft className="h-3 w-3" />
@@ -445,7 +445,7 @@ export function DriverPolicyModal({
     >
       <div className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg border border-[#CBD5E1] bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[#E2E8F0] bg-[#172B4D] px-5 py-4 text-white">
+        <div className="flex items-start justify-between gap-3 border-b border-[#E6ECF5] bg-[#0B1221] px-5 py-4 text-white">
           <div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-4.5 w-4.5 text-[#6EE7B7]" />
@@ -508,9 +508,9 @@ export function DriverPolicyModal({
 
           {/* Inline Transition Confirmation Box */}
           {transitionTarget && (
-            <div className="rounded-md border border-[#3973B9] bg-[#EFF6FF] p-3.5 text-[12px]">
+            <div className="rounded-md border border-[#2563EB] bg-[#EFF6FF] p-3.5 text-[12px]">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="font-semibold text-[#172B4D]">
+                <div className="font-semibold text-[#0B1221]">
                   Konfirmasi Perpindahan Mode: <span className="font-mono">{transitionTarget.driver.driverCode}</span>{" "}
                   ({transitionTarget.driver.updatePolicy} → {transitionTarget.toPolicy})
                 </div>
@@ -533,13 +533,13 @@ export function DriverPolicyModal({
                     setTransitionTarget({ ...transitionTarget, reason: e.target.value })
                   }
                   placeholder="Alasan perubahan mode (minimal 5 karakter)..."
-                  className="flex-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#17202D]"
+                  className="flex-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#0B1221]"
                 />
                 <button
                   type="button"
                   disabled={submittingTransition || transitionTarget.reason.trim().length < 5}
                   onClick={handleConfirmTransition}
-                  className="rounded bg-[#172B4D] px-3.5 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#294765] disabled:opacity-50"
+                  className="rounded bg-[#0B1221] px-3.5 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#1E293B] disabled:opacity-50"
                 >
                   {submittingTransition ? "Memproses..." : `Terapkan ${transitionTarget.toPolicy}`}
                 </button>
@@ -555,9 +555,9 @@ export function DriverPolicyModal({
             <>
               {/* 5 Summary KPI Cards */}
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-                <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                <div className="rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-3">
                   <div className="text-[10px] font-semibold uppercase text-[#64748B]">Total Driver</div>
-                  <div className="mt-0.5 text-[20px] font-bold text-[#172B4D] tabular-nums">
+                  <div className="mt-0.5 text-[20px] font-bold text-[#0B1221] tabular-nums">
                     {data.summary.totalDrivers}
                   </div>
                   <div className="text-[10px] text-[#64748B]">
@@ -597,7 +597,7 @@ export function DriverPolicyModal({
               </div>
 
               {/* Verified Connectors Registry Strip */}
-              <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+              <div className="rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-3">
                 <div className="text-[10.5px] font-semibold uppercase tracking-wide text-[#475569]">
                   Konektor Otomatis Terverifikasi Aktif ({data.connectors.length} Sumber Resmi)
                 </div>
@@ -605,10 +605,10 @@ export function DriverPolicyModal({
                   {data.connectors.map((c) => (
                     <div
                       key={c.connectorId}
-                      className="rounded border border-[#E2E8F0] bg-white px-3 py-2 text-[11px]"
+                      className="rounded border border-[#E6ECF5] bg-white px-3 py-2 text-[11px]"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[#172B4D]">{c.providerName}</span>
+                        <span className="font-semibold text-[#0B1221]">{c.providerName}</span>
                         <span className="rounded bg-[#ECFDF5] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#166534]">
                           {c.seriesCount} seri
                         </span>
@@ -623,7 +623,7 @@ export function DriverPolicyModal({
               </div>
 
               {/* View Tabs & Filters */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6ECF5] pb-3">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {(
                     [
@@ -638,8 +638,8 @@ export function DriverPolicyModal({
                       onClick={() => setViewMode(t.id)}
                       className={`rounded-md px-3 py-1.5 text-[11.5px] font-semibold ${
                         viewMode === t.id
-                          ? "bg-[#172B4D] text-white"
-                          : "border border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F8FAFC]"
+                          ? "bg-[#0B1221] text-white"
+                          : "border border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F8FAFD]"
                       }`}
                     >
                       {t.label}
@@ -654,7 +654,7 @@ export function DriverPolicyModal({
                         aria-label="Filter sektor"
                         value={sectorFilter}
                         onChange={(e) => setSectorFilter(e.target.value)}
-                        className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[11.5px] font-medium text-[#172B4D]"
+                        className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[11.5px] font-medium text-[#0B1221]"
                       >
                         <option value="ALL">Semua 11 Sektor</option>
                         {data.perSector.map((s) => (
@@ -669,7 +669,7 @@ export function DriverPolicyModal({
                       aria-label="Filter mode pembaruan"
                       value={policyFilter}
                       onChange={(e) => setPolicyFilter(e.target.value as "ALL" | DriverUpdatePolicy)}
-                      className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[11.5px] font-medium text-[#172B4D]"
+                      className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[11.5px] font-medium text-[#0B1221]"
                     >
                       <option value="ALL">Semua Mode</option>
                       <option value="AUTO">AUTO saja</option>
@@ -695,10 +695,10 @@ export function DriverPolicyModal({
               {viewMode === "sector" && (
                 <div className="space-y-4">
                   {filteredSectors.map((sec) => (
-                    <div key={sec.sectorCode} className="overflow-hidden rounded-md border border-[#E2E8F0]">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2">
-                        <div className="font-semibold text-[13px] text-[#172B4D]">
-                          <span className="font-mono text-[#3973B9]">{sec.sectorCode}</span> · {sec.sectorName}
+                    <div key={sec.sectorCode} className="overflow-hidden rounded-md border border-[#E6ECF5]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6ECF5] bg-[#F8FAFD] px-3.5 py-2">
+                        <div className="font-semibold text-[13px] text-[#0B1221]">
+                          <span className="font-mono text-[#2563EB]">{sec.sectorCode}</span> · {sec.sectorName}
                         </div>
                         <div className="flex items-center gap-1.5 font-mono text-[10.5px]">
                           <span className="rounded bg-[#ECFDF5] px-1.5 py-0.5 font-semibold text-[#166534]">
@@ -715,7 +715,7 @@ export function DriverPolicyModal({
                       <div className="overflow-x-auto">
                         <table className="w-full border-collapse text-left text-[11.5px]">
                           <thead>
-                            <tr className="border-b border-[#E2E8F0] bg-white text-[10px] font-semibold uppercase text-[#64748B]">
+                            <tr className="border-b border-[#E6ECF5] bg-white text-[10px] font-semibold uppercase text-[#64748B]">
                               <th className="px-3 py-2">Driver &amp; Data Aktual</th>
                               <th className="px-3 py-2">Mode &amp; Jadwal</th>
                               <th className="px-3 py-2">Sumber &amp; Frekuensi</th>
@@ -724,7 +724,7 @@ export function DriverPolicyModal({
                               <th className="px-3 py-2 text-right">Aksi</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody className="divide-y divide-[#E6ECF5]">
                             {renderPolicyTableRows(sec.drivers, true)}
                           </tbody>
                         </table>
@@ -736,10 +736,10 @@ export function DriverPolicyModal({
 
               {/* View 2: All Master Drivers */}
               {viewMode === "master" && (
-                <div className="overflow-x-auto rounded-md border border-[#E2E8F0]">
+                <div className="overflow-x-auto rounded-md border border-[#E6ECF5]">
                   <table className="w-full border-collapse text-left text-[11.5px]">
                     <thead>
-                      <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-semibold uppercase text-[#64748B]">
+                      <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[10px] font-semibold uppercase text-[#64748B]">
                         <th className="px-3 py-2">Driver &amp; Data Aktual</th>
                         <th className="px-3 py-2">Mode &amp; Jadwal</th>
                         <th className="px-3 py-2">Sumber &amp; Frekuensi</th>
@@ -748,7 +748,7 @@ export function DriverPolicyModal({
                         <th className="px-3 py-2 text-right">Aksi</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E2E8F0]">
+                    <tbody className="divide-y divide-[#E6ECF5]">
                       {renderPolicyTableRows(filteredMasterRows, false)}
                     </tbody>
                   </table>
@@ -757,10 +757,10 @@ export function DriverPolicyModal({
 
               {/* View 3: Transition Audit History */}
               {viewMode === "history" && (
-                <div className="overflow-x-auto rounded-md border border-[#E2E8F0]">
+                <div className="overflow-x-auto rounded-md border border-[#E6ECF5]">
                   <table className="w-full border-collapse text-left text-[11.5px]">
                     <thead>
-                      <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-semibold uppercase text-[#64748B]">
+                      <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[10px] font-semibold uppercase text-[#64748B]">
                         <th className="px-3 py-2">Waktu</th>
                         <th className="px-3 py-2">Driver</th>
                         <th className="px-3 py-2">Perpindahan</th>
@@ -768,7 +768,7 @@ export function DriverPolicyModal({
                         <th className="px-3 py-2">Alasan</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E2E8F0]">
+                    <tbody className="divide-y divide-[#E6ECF5]">
                       {data.transitions.length === 0 ? (
                         <tr>
                           <td colSpan={5} className="px-4 py-8 text-center text-[#64748B]">
@@ -781,7 +781,7 @@ export function DriverPolicyModal({
                             <td className="px-3 py-2 font-mono text-[10.5px] text-[#64748B] whitespace-nowrap">
                               {t.createdAt.slice(0, 19).replace("T", " ")}Z
                             </td>
-                            <td className="px-3 py-2 font-mono font-semibold text-[#172B4D]">
+                            <td className="px-3 py-2 font-mono font-semibold text-[#0B1221]">
                               {t.driverCode}
                             </td>
                             <td className="px-3 py-2 whitespace-nowrap">
@@ -789,7 +789,7 @@ export function DriverPolicyModal({
                                 {t.fromPolicy} → {t.toPolicy}
                               </span>
                             </td>
-                            <td className="px-3 py-2 font-mono text-[10.5px] text-[#23856D]">
+                            <td className="px-3 py-2 font-mono text-[10.5px] text-[#059669]">
                               {t.verifiedConnectorId || "—"}
                             </td>
                             <td className="px-3 py-2 text-[#475569]">{t.reason}</td>

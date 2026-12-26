@@ -17,9 +17,9 @@ export default async function WorkspacePage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-2xl rounded-md border border-[#E2E8F0] bg-white p-6">
-        <div className="flex items-center gap-2 text-[#172B4D]">
-          <Lock className="h-4 w-4 text-[#3973B9]" />
+      <div className="mx-auto max-w-2xl rounded-xl border border-[#E6ECF5] bg-white p-6">
+        <div className="flex items-center gap-2 text-[#0B1221]">
+          <Lock className="h-4 w-4 text-[#2563EB]" />
           <h1 className="text-[19px] font-semibold">Research Workspace Pribadi</h1>
         </div>
         <p className="mt-2 text-[13px] leading-relaxed text-[#64748B]">
@@ -29,13 +29,13 @@ export default async function WorkspacePage() {
         <div className="mt-5 flex gap-2 text-[12px]">
           <Link
             href="/auth/sign-in"
-            className="rounded bg-[#172B4D] px-4 py-2 font-medium text-white hover:bg-[#294765]"
+            className="rounded bg-[#0B1221] px-4 py-2 font-medium text-white hover:bg-[#1E293B]"
           >
             Sign In / Daftar Akun
           </Link>
           <Link
             href="/watchlist"
-            className="rounded border border-[#CBD5E1] bg-white px-4 py-2 font-medium text-[#172B4D] hover:bg-[#F5F7FA]"
+            className="rounded border border-[#CBD5E1] bg-white px-4 py-2 font-medium text-[#0B1221] hover:bg-[#F6F8FC]"
           >
             Lihat Watchlist
           </Link>
@@ -56,16 +56,16 @@ export default async function WorkspacePage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-[20px] font-semibold tracking-tight text-[#172B4D]">
+          <h1 className="text-[20px] font-semibold tracking-tight text-[#0B1221]">
             Research Workspace — {user.name}
           </h1>
           <p className="mt-0.5 text-[12px] text-[#64748B]">
-            Role: <strong className="font-mono uppercase text-[#294765]">{user.roleCode}</strong> · {user.email} · Seluruh catatan &amp; tesis terisolasi per pemilik akun.
+            Role: <strong className="font-mono uppercase text-[#1E293B]">{user.roleCode}</strong> · {user.email} · Seluruh catatan &amp; tesis terisolasi per pemilik akun.
           </p>
         </div>
         <Link
           href="/watchlist"
-          className="rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-medium text-[#172B4D] hover:bg-[#F5F7FA]"
+          className="rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-medium text-[#0B1221] hover:bg-[#F6F8FC]"
         >
           Buka Watchlist →
         </Link>

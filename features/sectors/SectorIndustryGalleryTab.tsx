@@ -141,9 +141,9 @@ export function SectorIndustryGalleryTab({
   return (
     <div className="space-y-4">
       {/* Toolbar: Level Taksonomi + Status Perbandingan */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E2E8F0] bg-white px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E6ECF5] bg-white px-4 py-3">
         <div>
-          <h2 className="text-[14px] font-semibold text-[#172B4D]">
+          <h2 className="text-[14px] font-semibold text-[#0B1221]">
             Galeri {taxonomyView === "sub_industry" ? "Sub-Industri" : "Industri"} — {sectorName}
           </h2>
           <p className="mt-0.5 text-[11.5px] text-[#64748B]">
@@ -157,17 +157,17 @@ export function SectorIndustryGalleryTab({
           <div
             role="group"
             aria-label="Tingkat taksonomi GICS"
-            className="inline-flex rounded-md border border-[#CBD5E1] bg-[#F8FAFC] p-0.5 text-[11px]"
+            className="inline-flex rounded-md border border-[#CBD5E1] bg-[#F8FAFD] p-0.5 text-[11px]"
           >
             <button
               type="button"
               data-testid="taxonomy-toggle-sub"
               onClick={() => handleTaxonomySwitch("sub_industry")}
               aria-pressed={taxonomyView === "sub_industry"}
-              className={`rounded px-2.5 py-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] ${
+              className={`rounded px-2.5 py-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
                 taxonomyView === "sub_industry"
-                  ? "bg-[#172B4D] text-white"
-                  : "text-[#475569] hover:text-[#172B4D]"
+                  ? "bg-[#0B1221] text-white"
+                  : "text-[#475569] hover:text-[#0B1221]"
               }`}
             >
               Sub-Industri ({subIndustries.length})
@@ -177,10 +177,10 @@ export function SectorIndustryGalleryTab({
               data-testid="taxonomy-toggle-ind"
               onClick={() => handleTaxonomySwitch("industry")}
               aria-pressed={taxonomyView === "industry"}
-              className={`rounded px-2.5 py-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] ${
+              className={`rounded px-2.5 py-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
                 taxonomyView === "industry"
-                  ? "bg-[#172B4D] text-white"
-                  : "text-[#475569] hover:text-[#172B4D]"
+                  ? "bg-[#0B1221] text-white"
+                  : "text-[#475569] hover:text-[#0B1221]"
               }`}
             >
               Industri ({industries.length})
@@ -194,24 +194,24 @@ export function SectorIndustryGalleryTab({
         <div
           role="region"
           aria-label="Pilihan perbandingan industri"
-          className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-[#3973B9]/40 bg-[#EEF4FB] px-4 py-2.5 text-[12px]"
+          className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-[#2563EB]/40 bg-[#EEF4FB] px-4 py-2.5 text-[12px]"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-[#172B4D]">
+            <span className="font-semibold text-[#0B1221]">
               Dipilih untuk dibandingkan ({selectedItems.length}/4):
             </span>
             {selectedItems.map((item) => (
               <span
                 key={item.code}
-                className="inline-flex items-center gap-1 rounded-full border border-[#BFDBFE] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#172B4D]"
+                className="inline-flex items-center gap-1 rounded-full border border-[#BFDBFE] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#0B1221]"
               >
-                <span className="font-mono text-[10px] text-[#3973B9]">{item.code}</span>
+                <span className="font-mono text-[10px] text-[#2563EB]">{item.code}</span>
                 <span className="max-w-[140px] truncate">{item.name}</span>
                 <button
                   type="button"
                   onClick={() => handleToggleCompare(item.code)}
                   aria-label={`Hapus ${item.name} dari perbandingan`}
-                  className="text-[#64748B] hover:text-[#172B4D]"
+                  className="text-[#64748B] hover:text-[#0B1221]"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -225,7 +225,7 @@ export function SectorIndustryGalleryTab({
               data-testid="open-industry-compare-btn"
               disabled={selectedItems.length < 2}
               onClick={() => setShowComparePanel((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#172B4D] px-3 py-1.5 text-[11.5px] font-medium text-white hover:bg-[#294765] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#0B1221] px-3 py-1.5 text-[11.5px] font-medium text-white hover:bg-[#1E293B] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
             >
               <Scale className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
@@ -243,7 +243,7 @@ export function SectorIndustryGalleryTab({
                 setShowComparePanel(false);
                 setLimitNotice(false);
               }}
-              className="rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[11.5px] font-medium text-[#475569] hover:bg-[#F5F7FA]"
+              className="rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[11.5px] font-medium text-[#475569] hover:bg-[#F6F8FC]"
             >
               Hapus Pilihan
             </button>
@@ -291,7 +291,7 @@ export function SectorIndustryGalleryTab({
 
       {/* Galeri Kartu Industri / Sub-Industri (Container-Query Grid: 4 >=1200px, 3 960-1199px, 2 600-959px, 1 <600px) */}
       {activeItems.length === 0 ? (
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-8 text-center text-[12px] text-[#64748B]">
+        <div className="rounded-lg border border-[#E6ECF5] bg-white p-8 text-center text-[12px] text-[#64748B]">
           Belum ada data industri terwakili pada sektor ini.
         </div>
       ) : (
@@ -310,10 +310,10 @@ export function SectorIndustryGalleryTab({
               return (
                 <article
                   key={item.code}
-                  className={`group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border bg-white transition-all duration-150 motion-reduce:transition-none ${
+                  className={`group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border bg-white transition-colors duration-150 motion-reduce:transition-none ${
                     isSelected
-                      ? "border-[#3973B9] ring-2 ring-[#3973B9]/25 shadow-sm"
-                      : "border-[#D8E2EE] hover:border-[#3973B9] hover:shadow-md"
+                      ? "border-[#2563EB] ring-2 ring-[#2563EB]/25 shadow-sm"
+                      : "border-[#D8E2EE] hover:border-[#2563EB] hover:shadow-md"
                   }`}
                 >
                   {/* Cover Preview 16:9 (R2 or curated business fallback) */}
@@ -384,7 +384,7 @@ export function SectorIndustryGalleryTab({
                         <span className="rounded border border-white/25 bg-[#0F172A]/80 px-2 py-0.5 font-mono text-[10.5px] font-bold text-white backdrop-blur-[2px]">
                           {item.code}
                         </span>
-                        <span className="rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-[#172B4D]">
+                        <span className="rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-[#0B1221]">
                           {item.taxonomyLevel === "sub_industry" ? "Sub-Industri" : "Industri"}
                         </span>
                       </div>
@@ -406,7 +406,7 @@ export function SectorIndustryGalleryTab({
                           disabled={uploadingCode === item.code}
                           onClick={() => handleTriggerUpload(item)}
                           aria-label={`Unggah foto cover 16:9 untuk ${item.name}`}
-                          className="inline-flex items-center gap-1 rounded border border-white/25 bg-[#172B4D]/90 px-2 py-0.5 text-[10px] font-medium text-white hover:bg-[#3973B9] disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded border border-white/25 bg-[#0B1221]/90 px-2 py-0.5 text-[10px] font-medium text-white hover:bg-[#2563EB] disabled:opacity-50"
                         >
                           <Camera className="h-3 w-3" aria-hidden="true" />
                           <span>{uploadingCode === item.code ? "..." : "Foto"}</span>
@@ -431,7 +431,7 @@ export function SectorIndustryGalleryTab({
                     <div className="flex items-start justify-between gap-2">
                       <Link
                         href={`/industries/${item.code}`}
-                        className="min-w-0 flex-1 break-words text-[13.5px] font-semibold leading-snug text-[#172B4D] hover:text-[#3973B9] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] rounded"
+                        className="min-w-0 flex-1 break-words text-[13.5px] font-semibold leading-snug text-[#0B1221] hover:text-[#2563EB] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded"
                       >
                         {item.name}
                       </Link>
@@ -447,16 +447,16 @@ export function SectorIndustryGalleryTab({
 
                     <div className="mt-auto pt-3 space-y-2.5">
                       {/* Emiten unik & Coverage LK */}
-                      <div className="grid grid-cols-2 gap-2 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2 text-[11px] tabular-nums">
+                      <div className="grid grid-cols-2 gap-2 rounded-md border border-[#E6ECF5] bg-[#F8FAFD] px-2.5 py-2 text-[11px] tabular-nums">
                         <div className="min-w-0">
                           <div className="text-[10px] uppercase text-[#64748B]">Emiten Unik</div>
-                          <div className="font-bold text-[#172B4D]">
+                          <div className="font-bold text-[#0B1221]">
                             {formatTileInteger(item.issuerCount)} emiten
                           </div>
                         </div>
                         <div className="min-w-0 text-right">
                           <div className="text-[10px] uppercase text-[#64748B]">Coverage LK</div>
-                          <div className="font-bold text-[#17202D]">
+                          <div className="font-bold text-[#0B1221]">
                             {item.issuersWithFinancials}/{item.issuerCount} (
                             {formatTilePct(item.financialCoveragePct, 0)})
                           </div>
@@ -470,14 +470,14 @@ export function SectorIndustryGalleryTab({
                           data-testid={`compare-ind-${item.code}`}
                           onClick={() => handleToggleCompare(item.code)}
                           aria-pressed={isSelected}
-                          className={`inline-flex items-center gap-1 rounded px-2 py-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] ${
+                          className={`inline-flex items-center gap-1 rounded px-2 py-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
                             isSelected
-                              ? "bg-[#EEF4FB] text-[#172B4D]"
-                              : "text-[#475569] hover:bg-[#F5F7FA] hover:text-[#172B4D]"
+                              ? "bg-[#EEF4FB] text-[#0B1221]"
+                              : "text-[#475569] hover:bg-[#F6F8FC] hover:text-[#0B1221]"
                           }`}
                         >
                           {isSelected ? (
-                            <CheckSquare className="h-3.5 w-3.5 text-[#3973B9]" aria-hidden="true" />
+                            <CheckSquare className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
                           ) : (
                             <Square className="h-3.5 w-3.5 text-[#94A3B8]" aria-hidden="true" />
                           )}
@@ -489,15 +489,15 @@ export function SectorIndustryGalleryTab({
                             type="button"
                             data-testid={`view-issuers-ind-${item.code}`}
                             onClick={() => onViewIssuersForTaxonomy(item)}
-                            className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 font-medium text-[#172B4D] hover:border-[#3973B9] hover:bg-[#EEF4FB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
+                            className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 font-medium text-[#0B1221] hover:border-[#2563EB] hover:bg-[#EEF4FB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
                           >
-                            <Filter className="h-3 w-3 text-[#3973B9]" aria-hidden="true" />
+                            <Filter className="h-3 w-3 text-[#2563EB]" aria-hidden="true" />
                             <span>Lihat Emiten</span>
                           </button>
                           <Link
                             href={`/industries/${item.code}`}
                             aria-label={`Detail profil ${item.name}`}
-                            className="inline-flex items-center rounded bg-[#172B4D] p-1.5 text-white hover:bg-[#294765] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
+                            className="inline-flex items-center rounded bg-[#0B1221] p-1.5 text-white hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
                           >
                             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                           </Link>
@@ -536,9 +536,9 @@ function IndustryComparisonPanel({
     <section
       data-testid="industry-comparison-panel"
       aria-label="Perbandingan Industri Berdampingan"
-      className="overflow-hidden rounded-xl border border-[#3973B9]/40 bg-white shadow-md"
+      className="overflow-hidden rounded-xl border border-[#2563EB]/40 bg-white shadow-md"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#172B4D] px-4 py-3 text-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0B1221] px-4 py-3 text-white">
         <div>
           <h3 className="text-[14px] font-semibold">
             Perbandingan {items.length} Industri Berdampingan
@@ -559,7 +559,7 @@ function IndustryComparisonPanel({
 
       {/* Peringatan kesebandingan bila archetype atau periode berbeda */}
       {(distinctArchetypes.size > 1 || distinctPeriods.size > 1 || isFinancialSector) && (
-        <div className="flex items-start gap-2 border-b border-[#E2E8F0] bg-[#FFFBEB] px-4 py-2.5 text-[11.5px] text-[#92400E]">
+        <div className="flex items-start gap-2 border-b border-[#E6ECF5] bg-[#FFFBEB] px-4 py-2.5 text-[11.5px] text-[#92400E]">
           <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div className="space-y-0.5">
             {isFinancialSector && (
@@ -587,11 +587,11 @@ function IndustryComparisonPanel({
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] border-collapse text-left text-[12px]">
           <thead>
-            <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold text-[#172B4D]">
+            <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[11px] font-semibold text-[#0B1221]">
               <th className="w-[180px] px-4 py-2.5 text-[#64748B] uppercase">Dimensi</th>
               {items.map((item) => (
                 <th key={item.code} className="px-4 py-2.5">
-                  <div className="font-mono text-[10px] text-[#3973B9]">{item.code}</div>
+                  <div className="font-mono text-[10px] text-[#2563EB]">{item.code}</div>
                   <Link href={`/industries/${item.code}`} className="hover:underline">
                     {item.name}
                   </Link>
@@ -599,11 +599,11 @@ function IndustryComparisonPanel({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E2E8F0]">
+          <tbody className="divide-y divide-[#E6ECF5]">
             <tr>
               <td className="px-4 py-2.5 font-medium text-[#64748B]">Struktur Bisnis</td>
               {items.map((item) => (
-                <td key={item.code} className="px-4 py-2.5 align-top text-[11.5px] text-[#17202D]">
+                <td key={item.code} className="px-4 py-2.5 align-top text-[11.5px] text-[#0B1221]">
                   <div className="mb-1">
                     <ArchetypeBadge archetype={item.accountingArchetype} />
                   </div>
@@ -617,7 +617,7 @@ function IndustryComparisonPanel({
               <td className="px-4 py-2.5 font-medium text-[#64748B]">Emiten Unik &amp; Coverage LK</td>
               {items.map((item) => (
                 <td key={item.code} className="px-4 py-2.5 tabular-nums">
-                  <div className="font-semibold text-[#172B4D]">
+                  <div className="font-semibold text-[#0B1221]">
                     {formatTileInteger(item.issuerCount)} emiten
                   </div>
                   <div className="text-[11px] text-[#64748B]">
@@ -658,7 +658,7 @@ function IndustryComparisonPanel({
                   }
                   return (
                     <td key={item.code} className="px-4 py-2 tabular-nums">
-                      <span className="font-semibold text-[#17202D]">
+                      <span className="font-semibold text-[#0B1221]">
                         {formatRatioMetricValue(r.median, r.format)}
                       </span>
                       <span className="ml-1.5 text-[10.5px] text-[#64748B]">
@@ -696,7 +696,7 @@ function IndustryComparisonPanel({
                   ) : (
                     <div className="space-y-1">
                       {item.catalysts.slice(0, 2).map((c) => (
-                        <div key={c} className="text-[#23856D]">
+                        <div key={c} className="text-[#059669]">
                           + {c}
                         </div>
                       ))}

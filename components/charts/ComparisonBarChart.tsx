@@ -49,7 +49,7 @@ export function ComparisonBarChart({ title, valueFormat, data }: ComparisonBarCh
   const numericPoints = data.filter((d) => typeof d.value === "number" && Number.isFinite(d.value));
   if (numericPoints.length === 0) {
     return (
-      <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-5 text-[12px] text-[#64748B]">
+      <div className="rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFD] p-5 text-[12px] text-[#64748B]">
         No numeric observations available to chart for <strong>{title}</strong> yet.
       </div>
     );
@@ -67,9 +67,9 @@ export function ComparisonBarChart({ title, valueFormat, data }: ComparisonBarCh
   }));
 
   return (
-    <div className="rounded-md border border-[#E2E8F0] bg-white p-4">
+    <div className="rounded-xl border border-[#E6ECF5] bg-white p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-[13px] font-semibold text-[#172B4D]">{title}</h3>
+        <h3 className="text-[13px] font-semibold text-[#0B1221]">{title}</h3>
         <span className="text-[11px] text-[#64748B] tabular-nums">
           {numericPoints.length} of {data.length} entities populated · Skala mulai dari 0
         </span>
@@ -81,10 +81,10 @@ export function ComparisonBarChart({ title, valueFormat, data }: ComparisonBarCh
             barCategoryGap="28%"
             margin={{ top: 20, right: 16, left: 6, bottom: data.length > 5 ? 36 : 16 }}
           >
-            <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF5" vertical={false} />
             <XAxis
               dataKey="entity"
-              tick={{ fill: "#172B4D", fontSize: 11, fontWeight: 600 }}
+              tick={{ fill: "#0B1221", fontSize: 11, fontWeight: 600 }}
               axisLine={{ stroke: "#CBD5E1" }}
               tickLine={false}
               interval={0}
@@ -109,12 +109,12 @@ export function ComparisonBarChart({ title, valueFormat, data }: ComparisonBarCh
                 fontSize: "12px",
               }}
             />
-            <Bar dataKey="value" fill="#294765" radius={[4, 4, 0, 0]} maxBarSize={56}>
+            <Bar dataKey="value" fill="#1E293B" radius={[4, 4, 0, 0]} maxBarSize={56}>
               <LabelList
                 dataKey="displayLabel"
                 position="top"
                 offset={6}
-                style={{ fill: "#172B4D", fontSize: 11, fontWeight: 600 }}
+                style={{ fill: "#0B1221", fontSize: 11, fontWeight: 600 }}
               />
             </Bar>
           </BarChart>

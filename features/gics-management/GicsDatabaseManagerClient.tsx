@@ -257,9 +257,9 @@ export function GicsDatabaseManagerClient({
   function renderSortIcon(column: SortKey) {
     if (sortBy !== column) return <ArrowUpDown className="h-3 w-3 text-[#94A3B8]" />;
     return sortDir === "asc" ? (
-      <ArrowUp className="h-3 w-3 text-[#172B4D]" />
+      <ArrowUp className="h-3 w-3 text-[#0B1221]" />
     ) : (
-      <ArrowDown className="h-3 w-3 text-[#172B4D]" />
+      <ArrowDown className="h-3 w-3 text-[#0B1221]" />
     );
   }
 
@@ -422,20 +422,20 @@ export function GicsDatabaseManagerClient({
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E6ECF5] pb-4">
         <div>
           <div className="flex items-center gap-2 text-[11px] font-medium text-[#64748B]">
-            <Link href="/" className="hover:text-[#172B4D]">
+            <Link href="/" className="hover:text-[#0B1221]">
               Home
             </Link>
             <span>/</span>
-            <Link href="/admin" className="hover:text-[#172B4D]">
+            <Link href="/admin" className="hover:text-[#0B1221]">
               Admin &amp; Governance
             </Link>
             <span>/</span>
-            <span className="text-[#172B4D]">GICS Database Management</span>
+            <span className="text-[#0B1221]">GICS Database Management</span>
           </div>
-          <h1 className="mt-1 text-[22px] font-semibold tracking-tight text-[#172B4D]">
+          <h1 className="mt-1 text-[22px] font-semibold tracking-tight text-[#0B1221]">
             GICS Database Management
           </h1>
           <p className="mt-1 max-w-3xl text-[12px] text-[#64748B]">
@@ -445,10 +445,10 @@ export function GicsDatabaseManagerClient({
 
         <div className="flex flex-wrap items-center gap-2">
           {userRole ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#CBD5E1] bg-white px-3 py-1 text-[11px] font-medium text-[#172B4D]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#CBD5E1] bg-white px-3 py-1 text-[11px] font-medium text-[#0B1221]">
               <span
                 className={`h-2 w-2 rounded-full ${
-                  isAdmin ? "bg-[#23856D]" : canEdit ? "bg-[#3973B9]" : "bg-[#D69B32]"
+                  isAdmin ? "bg-[#059669]" : canEdit ? "bg-[#2563EB]" : "bg-[#D97706]"
                 }`}
               />
               Role: <strong className="uppercase">{userRole}</strong>
@@ -456,9 +456,9 @@ export function GicsDatabaseManagerClient({
           ) : (
             <Link
               href="/auth/sign-in"
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#3973B9] bg-[#EBF2FA] px-3 py-1.5 text-[12px] font-semibold text-[#172B4D] hover:bg-[#DBEAFE]"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#2563EB] bg-[#EBF2FA] px-3 py-1.5 text-[12px] font-semibold text-[#0B1221] hover:bg-[#DBEAFE]"
             >
-              <ShieldAlert className="h-3.5 w-3.5 text-[#3973B9]" />
+              <ShieldAlert className="h-3.5 w-3.5 text-[#2563EB]" />
               Sign In untuk Mengelola Database
             </Link>
           )}
@@ -467,7 +467,7 @@ export function GicsDatabaseManagerClient({
 
       {/* RBAC Read-Only Notice */}
       {!canEdit && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#D69B32]/40 bg-[#FFFBF0] px-4 py-2.5 text-[12px] text-[#7A540E]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#D97706]/40 bg-[#FFFBF0] px-4 py-2.5 text-[12px] text-[#7A540E]">
           <div className="flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 shrink-0" />
             <span>
@@ -475,7 +475,7 @@ export function GicsDatabaseManagerClient({
             </span>
           </div>
           {!userRole && (
-            <Link href="/auth/sign-in" className="font-semibold text-[#172B4D] underline">
+            <Link href="/auth/sign-in" className="font-semibold text-[#0B1221] underline">
               Masuk sekarang
             </Link>
           )}
@@ -487,8 +487,8 @@ export function GicsDatabaseManagerClient({
         <div
           className={`flex items-center justify-between gap-3 rounded-md border px-4 py-2.5 text-[12px] ${
             banner.type === "success"
-              ? "border-[#23856D]/40 bg-[#ECFDF5] text-[#166534]"
-              : "border-[#C65353]/40 bg-[#FFF5F5] text-[#A83838]"
+              ? "border-[#059669]/40 bg-[#ECFDF5] text-[#166534]"
+              : "border-[#E11D48]/40 bg-[#FFF5F5] text-[#A83838]"
           }`}
         >
           <div className="flex items-center gap-2">
@@ -511,12 +511,12 @@ export function GicsDatabaseManagerClient({
 
       {/* Dashboard Summary KPI Cards (6 Cards) */}
       <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <div className="rounded-md border border-[#E2E8F0] bg-white p-3.5">
+        <div className="rounded-xl border border-[#E6ECF5] bg-white p-3.5">
           <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
             <span>Total Perusahaan</span>
-            <Building2 className="h-3.5 w-3.5 text-[#3973B9]" />
+            <Building2 className="h-3.5 w-3.5 text-[#2563EB]" />
           </div>
-          <div className="mt-1.5 text-[22px] font-bold text-[#172B4D] tabular-nums">
+          <div className="mt-1.5 text-[22px] font-bold text-[#0B1221] tabular-nums">
             {summary.totalCompanies.toLocaleString("id-ID")}
           </div>
           <div className="mt-0.5 text-[11px] text-[#64748B] tabular-nums">
@@ -524,12 +524,12 @@ export function GicsDatabaseManagerClient({
           </div>
         </div>
 
-        <div className="rounded-md border border-[#E2E8F0] bg-white p-3.5">
+        <div className="rounded-xl border border-[#E6ECF5] bg-white p-3.5">
           <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
             <span>Total Sektor</span>
-            <Layers className="h-3.5 w-3.5 text-[#23856D]" />
+            <Layers className="h-3.5 w-3.5 text-[#059669]" />
           </div>
-          <div className="mt-1.5 text-[22px] font-bold text-[#172B4D] tabular-nums">
+          <div className="mt-1.5 text-[22px] font-bold text-[#0B1221] tabular-nums">
             {summary.totalSectors}
           </div>
           <div className="mt-0.5 text-[11px] text-[#64748B] tabular-nums">
@@ -537,12 +537,12 @@ export function GicsDatabaseManagerClient({
           </div>
         </div>
 
-        <div className="rounded-md border border-[#E2E8F0] bg-white p-3.5">
+        <div className="rounded-xl border border-[#E6ECF5] bg-white p-3.5">
           <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
             <span>Total Industri</span>
-            <Database className="h-3.5 w-3.5 text-[#294765]" />
+            <Database className="h-3.5 w-3.5 text-[#1E293B]" />
           </div>
-          <div className="mt-1.5 text-[22px] font-bold text-[#172B4D] tabular-nums">
+          <div className="mt-1.5 text-[22px] font-bold text-[#0B1221] tabular-nums">
             {summary.totalIndustries}
           </div>
           <div className="mt-0.5 text-[11px] text-[#64748B] tabular-nums">
@@ -558,15 +558,15 @@ export function GicsDatabaseManagerClient({
           }}
           className={`rounded-md border p-3.5 text-left transition-colors ${
             logoFilter === "missing"
-              ? "border-[#D69B32] bg-[#FFFBF0]"
-              : "border-[#E2E8F0] bg-white hover:border-[#D69B32]"
+              ? "border-[#D97706] bg-[#FFFBF0]"
+              : "border-[#E6ECF5] bg-white hover:border-[#D97706]"
           }`}
         >
           <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
             <span>Tanpa Logo</span>
-            <ImageOff className="h-3.5 w-3.5 text-[#D69B32]" />
+            <ImageOff className="h-3.5 w-3.5 text-[#D97706]" />
           </div>
-          <div className="mt-1.5 text-[22px] font-bold text-[#172B4D] tabular-nums">
+          <div className="mt-1.5 text-[22px] font-bold text-[#0B1221] tabular-nums">
             {summary.missingLogoCount.toLocaleString("id-ID")}
           </div>
           <div className="mt-0.5 text-[11px] text-[#64748B] tabular-nums">
@@ -574,12 +574,12 @@ export function GicsDatabaseManagerClient({
           </div>
         </button>
 
-        <div className="rounded-md border border-[#E2E8F0] bg-white p-3.5">
+        <div className="rounded-xl border border-[#E6ECF5] bg-white p-3.5">
           <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
             <span>Update Terakhir</span>
-            <Clock className="h-3.5 w-3.5 text-[#3973B9]" />
+            <Clock className="h-3.5 w-3.5 text-[#2563EB]" />
           </div>
-          <div className="mt-1.5 text-[13px] font-semibold text-[#172B4D] tabular-nums leading-snug">
+          <div className="mt-1.5 text-[13px] font-semibold text-[#0B1221] tabular-nums leading-snug">
             {formatTimestamp(summary.syncConfig.lastRunAt ?? summary.lastUpdatedAt)}
           </div>
           <div className="mt-1 text-[11px] text-[#64748B]">
@@ -587,18 +587,18 @@ export function GicsDatabaseManagerClient({
           </div>
         </div>
 
-        <div className="rounded-md border border-[#E2E8F0] bg-white p-3.5">
+        <div className="rounded-xl border border-[#E6ECF5] bg-white p-3.5">
           <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
             <span>Auto-Update</span>
-            <CalendarClock className="h-3.5 w-3.5 text-[#23856D]" />
+            <CalendarClock className="h-3.5 w-3.5 text-[#059669]" />
           </div>
           <div className="mt-1.5 flex items-center gap-1.5">
             <span
               className={`inline-block h-2 w-2 rounded-full ${
-                summary.syncConfig.enabled ? "bg-[#23856D]" : "bg-[#94A3B8]"
+                summary.syncConfig.enabled ? "bg-[#059669]" : "bg-[#94A3B8]"
               }`}
             />
-            <span className="text-[14px] font-bold text-[#172B4D]">
+            <span className="text-[14px] font-bold text-[#0B1221]">
               {scheduleLabel(summary.syncConfig.schedule, summary.syncConfig.enabled)}
             </span>
           </div>
@@ -612,43 +612,43 @@ export function GicsDatabaseManagerClient({
 
       {/* Classification Review Progress & Visual Asset Coverage Strip */}
       <section className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <div className="rounded-md border border-[#E2E8F0] bg-white p-4">
+        <div className="rounded-xl border border-[#E6ECF5] bg-white p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-[13px] font-semibold text-[#172B4D]">
+              <h2 className="text-[13px] font-semibold text-[#0B1221]">
                 Progres Review &amp; Verifikasi Klasifikasi GICS
               </h2>
               <p className="text-[11px] text-[#64748B]">
                 Sisa belum diverifikasi:{" "}
-                <strong className="font-mono text-[#172B4D]">
+                <strong className="font-mono text-[#0B1221]">
                   {(summary.provisionalCompanies + summary.pendingCompanies).toLocaleString("id-ID")}
                 </strong>{" "}
                 emiten ({summary.provisionalCompanies} provisional · {summary.pendingCompanies} pending)
               </p>
             </div>
-            <span className="font-mono text-[13px] font-bold text-[#23856D]">
+            <span className="font-mono text-[13px] font-bold text-[#059669]">
               {summary.totalCompanies > 0
                 ? `${((summary.verifiedCompanies / summary.totalCompanies) * 100).toFixed(1)}% Verified`
                 : "0%"}
             </span>
           </div>
-          <div className="mt-2.5 flex h-2.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+          <div className="mt-2.5 flex h-2.5 w-full overflow-hidden rounded-full bg-[#E6ECF5]">
             <div
-              className="bg-[#23856D]"
+              className="bg-[#059669]"
               style={{
                 width: `${summary.totalCompanies > 0 ? (summary.verifiedCompanies / summary.totalCompanies) * 100 : 0}%`,
               }}
               title={`Verified: ${summary.verifiedCompanies}`}
             />
             <div
-              className="bg-[#3973B9]"
+              className="bg-[#2563EB]"
               style={{
                 width: `${summary.totalCompanies > 0 ? (summary.provisionalCompanies / summary.totalCompanies) * 100 : 0}%`,
               }}
               title={`Provisional: ${summary.provisionalCompanies}`}
             />
             <div
-              className="bg-[#D69B32]"
+              className="bg-[#D97706]"
               style={{
                 width: `${summary.totalCompanies > 0 ? (summary.pendingCompanies / summary.totalCompanies) * 100 : 0}%`,
               }}
@@ -658,9 +658,9 @@ export function GicsDatabaseManagerClient({
           <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px]">
             {(
               [
-                { key: "verified", label: `Verified (${summary.verifiedCompanies})`, cls: "border-[#23856D]/40 text-[#166534] bg-[#ECFDF5]" },
-                { key: "provisional", label: `Provisional (${summary.provisionalCompanies})`, cls: "border-[#3973B9]/40 text-[#1E3A8A] bg-[#EBF2FA]" },
-                { key: "pending", label: `Pending (${summary.pendingCompanies})`, cls: "border-[#D69B32]/40 text-[#7A540E] bg-[#FFFBF0]" },
+                { key: "verified", label: `Verified (${summary.verifiedCompanies})`, cls: "border-[#059669]/40 text-[#166534] bg-[#ECFDF5]" },
+                { key: "provisional", label: `Provisional (${summary.provisionalCompanies})`, cls: "border-[#2563EB]/40 text-[#1E3A8A] bg-[#EBF2FA]" },
+                { key: "pending", label: `Pending (${summary.pendingCompanies})`, cls: "border-[#D97706]/40 text-[#7A540E] bg-[#FFFBF0]" },
               ] as const
             ).map((pill) => (
               <button
@@ -670,8 +670,8 @@ export function GicsDatabaseManagerClient({
                   setClassificationStatusFilter((prev) => (prev === pill.key ? "all" : pill.key));
                   setPage(1);
                 }}
-                className={`rounded-full border px-2.5 py-0.5 font-semibold transition-all ${pill.cls} ${
-                  classificationStatusFilter === pill.key ? "ring-2 ring-[#172B4D]/30" : "opacity-85 hover:opacity-100"
+                className={`rounded-full border px-2.5 py-0.5 font-semibold transition-colors ${pill.cls} ${
+                  classificationStatusFilter === pill.key ? "ring-2 ring-[#0B1221]/30" : "opacity-85 hover:opacity-100"
                 }`}
               >
                 {pill.label}
@@ -680,24 +680,24 @@ export function GicsDatabaseManagerClient({
           </div>
         </div>
 
-        <div className="rounded-md border border-[#E2E8F0] bg-white p-4">
+        <div className="rounded-xl border border-[#E6ECF5] bg-white p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-[13px] font-semibold text-[#172B4D]">
+              <h2 className="text-[13px] font-semibold text-[#0B1221]">
                 Cakupan Aset Visual (Logo &amp; Cover Sektor/Industri)
               </h2>
               <p className="text-[11px] text-[#64748B]">
                 Fallback monogram konsisten aktif untuk emiten tanpa logo; optimasi WebP/SVG otomatis.
               </p>
             </div>
-            <Link href="/sectors" className="text-[11px] font-semibold text-[#3973B9] hover:underline">
+            <Link href="/sectors" className="text-[11px] font-semibold text-[#2563EB] hover:underline">
               Kelola Cover Sektor →
             </Link>
           </div>
           <div className="mt-2.5 grid grid-cols-3 gap-2.5 text-[11px]">
-            <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2">
+            <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-2">
               <div className="text-[#64748B]">Logo Emiten</div>
-              <div className="mt-0.5 font-mono text-[13px] font-bold text-[#172B4D]">
+              <div className="mt-0.5 font-mono text-[13px] font-bold text-[#0B1221]">
                 {summary.withLogoCount} / {summary.totalCompanies}
               </div>
               <div className="text-[10px] text-[#64748B]">
@@ -706,9 +706,9 @@ export function GicsDatabaseManagerClient({
                   : "0%"}
               </div>
             </div>
-            <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2">
+            <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-2">
               <div className="text-[#64748B]">Cover Sektor</div>
-              <div className="mt-0.5 font-mono text-[13px] font-bold text-[#172B4D]">
+              <div className="mt-0.5 font-mono text-[13px] font-bold text-[#0B1221]">
                 {summary.visualAssets?.sectorsWithCover ?? 0} / {summary.visualAssets?.totalSectors ?? 11}
               </div>
               <div className="text-[10px] text-[#64748B]">
@@ -717,9 +717,9 @@ export function GicsDatabaseManagerClient({
                   : "0%"}
               </div>
             </div>
-            <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2">
+            <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-2">
               <div className="text-[#64748B]">Cover Industri</div>
-              <div className="mt-0.5 font-mono text-[13px] font-bold text-[#172B4D]">
+              <div className="mt-0.5 font-mono text-[13px] font-bold text-[#0B1221]">
                 {summary.visualAssets?.industriesWithCover ?? 0} / {summary.visualAssets?.totalIndustries ?? 74}
               </div>
               <div className="text-[10px] text-[#64748B]">
@@ -733,11 +733,11 @@ export function GicsDatabaseManagerClient({
       </section>
 
       {/* Main Database Toolbar & Table Card */}
-      <section className="rounded-md border border-[#E2E8F0] bg-white">
+      <section className="rounded-xl border border-[#E6ECF5] bg-white">
         {/* Action Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6ECF5] px-4 py-3">
           <div>
-            <h2 className="text-[14px] font-semibold text-[#172B4D]">
+            <h2 className="text-[14px] font-semibold text-[#0B1221]">
               Database Perusahaan &amp; Klasifikasi GICS
             </h2>
             <p className="text-[11px] text-[#64748B] tabular-nums">
@@ -750,16 +750,16 @@ export function GicsDatabaseManagerClient({
               type="button"
               disabled={!isAdmin || selectedCompanyObjects.length === 0}
               onClick={() => setBatchReviewOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded border border-[#23856D] bg-[#ECFDF5] px-3 py-1.5 text-[12px] font-semibold text-[#166534] hover:bg-[#D1FAE5] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex items-center gap-1.5 rounded border border-[#059669] bg-[#ECFDF5] px-3 py-1.5 text-[12px] font-semibold text-[#166534] hover:bg-[#D1FAE5] disabled:cursor-not-allowed disabled:opacity-45"
             >
-              <ShieldCheck className="h-3.5 w-3.5 text-[#23856D]" />
+              <ShieldCheck className="h-3.5 w-3.5 text-[#059669]" />
               Batch Review ({selectedCompanyObjects.length})
             </button>
             <button
               type="button"
               disabled={!canEdit}
               onClick={() => setCompanyModal({ open: true, mode: "create", company: null })}
-              className="inline-flex items-center gap-1.5 rounded bg-[#172B4D] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#294765] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex items-center gap-1.5 rounded bg-[#0B1221] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1E293B] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Company
@@ -768,34 +768,34 @@ export function GicsDatabaseManagerClient({
               type="button"
               disabled={!canEdit}
               onClick={() => setImportModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#172B4D] hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD] disabled:cursor-not-allowed disabled:opacity-45"
             >
-              <FileSpreadsheet className="h-3.5 w-3.5 text-[#23856D]" />
+              <FileSpreadsheet className="h-3.5 w-3.5 text-[#059669]" />
               Import Data
             </button>
             <button
               type="button"
               disabled={!canEdit}
               onClick={() => setLogoModal({ open: true, company: null })}
-              className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#172B4D] hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD] disabled:cursor-not-allowed disabled:opacity-45"
             >
-              <ImagePlus className="h-3.5 w-3.5 text-[#3973B9]" />
+              <ImagePlus className="h-3.5 w-3.5 text-[#2563EB]" />
               Upload Logo
             </button>
             <button
               type="button"
               disabled={!isAdmin || runningUpdateNow}
               onClick={handleUpdateNow}
-              className="inline-flex items-center gap-1.5 rounded border border-[#3973B9] bg-[#EBF2FA] px-3 py-1.5 text-[12px] font-semibold text-[#172B4D] hover:bg-[#DBEAFE] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex items-center gap-1.5 rounded border border-[#2563EB] bg-[#EBF2FA] px-3 py-1.5 text-[12px] font-semibold text-[#0B1221] hover:bg-[#DBEAFE] disabled:cursor-not-allowed disabled:opacity-45"
             >
-              <RefreshCw className={`h-3.5 w-3.5 text-[#3973B9] ${runningUpdateNow ? "animate-spin" : ""}`} />
+              <RefreshCw className={`h-3.5 w-3.5 text-[#2563EB] ${runningUpdateNow ? "animate-spin" : ""}`} />
               {runningUpdateNow ? "Updating..." : "Update Now"}
             </button>
           </div>
         </div>
 
         {/* Search & Filter Toolbar */}
-        <div className="grid grid-cols-1 gap-2.5 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 md:grid-cols-12">
+        <div className="grid grid-cols-1 gap-2.5 border-b border-[#E6ECF5] bg-[#F8FAFD] px-4 py-3 md:grid-cols-12">
           <div className="relative md:col-span-3">
             <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#64748B]" aria-hidden="true" />
             <input
@@ -804,7 +804,7 @@ export function GicsDatabaseManagerClient({
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Cari nama perusahaan atau ticker..."
-              className="w-full rounded border border-[#CBD5E1] bg-white py-1.5 pl-8 pr-2.5 text-[12px] text-[#17202D] focus:border-[#3973B9]"
+              className="w-full rounded border border-[#CBD5E1] bg-white py-1.5 pl-8 pr-2.5 text-[12px] text-[#0B1221] focus:border-[#2563EB]"
             />
           </div>
 
@@ -849,7 +849,7 @@ export function GicsDatabaseManagerClient({
                 setCountryFilter(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+              className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
             >
               <option value="ALL">Negara</option>
               {summary.countries.map((c) => (
@@ -868,7 +868,7 @@ export function GicsDatabaseManagerClient({
                 setExchangeFilter(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+              className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
             >
               <option value="ALL">Bursa</option>
               {summary.exchanges.map((ex) => (
@@ -887,7 +887,7 @@ export function GicsDatabaseManagerClient({
                 setStatusFilter(e.target.value as "all" | "active" | "inactive");
                 setPage(1);
               }}
-              className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+              className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
             >
               <option value="all">Status</option>
               <option value="active">Aktif</option>
@@ -905,7 +905,7 @@ export function GicsDatabaseManagerClient({
                 );
                 setPage(1);
               }}
-              className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+              className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
             >
               <option value="all">Klasifikasi</option>
               <option value="verified">Verified</option>
@@ -919,7 +919,7 @@ export function GicsDatabaseManagerClient({
                 setLogoFilter(e.target.value as "all" | "missing" | "present");
                 setPage(1);
               }}
-              className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+              className="w-full rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
             >
               <option value="all">Logo</option>
               <option value="missing">Tanpa Logo</option>
@@ -929,7 +929,7 @@ export function GicsDatabaseManagerClient({
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="shrink-0 rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[11px] font-medium text-[#475569] hover:bg-[#E2E8F0]"
+                className="shrink-0 rounded border border-[#CBD5E1] bg-white px-2 py-1.5 text-[11px] font-medium text-[#475569] hover:bg-[#E6ECF5]"
               >
                 Reset
               </button>
@@ -972,8 +972,8 @@ export function GicsDatabaseManagerClient({
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-[12px]">
             <thead>
-              <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
-                <th className="sticky left-0 z-10 w-9 min-w-[36px] max-w-[36px] bg-[#F8FAFC] px-2.5 py-2.5">
+              <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+                <th className="sticky left-0 z-10 w-9 min-w-[36px] max-w-[36px] bg-[#F8FAFD] px-2.5 py-2.5">
                   <input
                     type="checkbox"
                     aria-label="Pilih semua emiten di halaman ini"
@@ -983,11 +983,11 @@ export function GicsDatabaseManagerClient({
                   />
                 </th>
                 <th className="px-3 py-2.5">Logo</th>
-                <th className="sticky left-9 z-10 bg-[#F8FAFC] px-3 py-2.5 shadow-[inset_-1px_0_0_#E2E8F0]">
+                <th className="sticky left-9 z-10 bg-[#F8FAFD] px-3 py-2.5 shadow-[inset_-1px_0_0_#E6ECF5]">
                   <button
                     type="button"
                     onClick={() => handleSort("ticker")}
-                    className="inline-flex items-center gap-1 hover:text-[#172B4D]"
+                    className="inline-flex items-center gap-1 hover:text-[#0B1221]"
                   >
                     Ticker {renderSortIcon("ticker")}
                   </button>
@@ -996,7 +996,7 @@ export function GicsDatabaseManagerClient({
                   <button
                     type="button"
                     onClick={() => handleSort("name")}
-                    className="inline-flex items-center gap-1 hover:text-[#172B4D]"
+                    className="inline-flex items-center gap-1 hover:text-[#0B1221]"
                   >
                     Perusahaan {renderSortIcon("name")}
                   </button>
@@ -1005,7 +1005,7 @@ export function GicsDatabaseManagerClient({
                   <button
                     type="button"
                     onClick={() => handleSort("sector")}
-                    className="inline-flex items-center gap-1 hover:text-[#172B4D]"
+                    className="inline-flex items-center gap-1 hover:text-[#0B1221]"
                   >
                     GICS Sector {renderSortIcon("sector")}
                   </button>
@@ -1014,7 +1014,7 @@ export function GicsDatabaseManagerClient({
                   <button
                     type="button"
                     onClick={() => handleSort("industry")}
-                    className="inline-flex items-center gap-1 hover:text-[#172B4D]"
+                    className="inline-flex items-center gap-1 hover:text-[#0B1221]"
                   >
                     Industry &amp; Sub-Industry {renderSortIcon("industry")}
                   </button>
@@ -1023,7 +1023,7 @@ export function GicsDatabaseManagerClient({
                   <button
                     type="button"
                     onClick={() => handleSort("updatedAt")}
-                    className="inline-flex items-center gap-1 hover:text-[#172B4D]"
+                    className="inline-flex items-center gap-1 hover:text-[#0B1221]"
                   >
                     Sumber &amp; Update {renderSortIcon("updatedAt")}
                   </button>
@@ -1032,7 +1032,7 @@ export function GicsDatabaseManagerClient({
                   <button
                     type="button"
                     onClick={() => handleSort("status")}
-                    className="inline-flex items-center gap-1 hover:text-[#172B4D]"
+                    className="inline-flex items-center gap-1 hover:text-[#0B1221]"
                   >
                     Status {renderSortIcon("status")}
                   </button>
@@ -1040,7 +1040,7 @@ export function GicsDatabaseManagerClient({
                 <th className="px-3 py-2.5 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody className="divide-y divide-[#E6ECF5]">
               {loadingTable && companies.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="px-4 py-8 text-center text-[#64748B]">
@@ -1055,8 +1055,8 @@ export function GicsDatabaseManagerClient({
                 </tr>
               ) : (
                 companies.map((comp) => (
-                  <tr key={comp.companyId} className="group align-middle hover:bg-[#F5F7FA]">
-                    <td className="sticky left-0 z-10 w-9 min-w-[36px] max-w-[36px] bg-white px-2.5 py-2 group-hover:bg-[#F5F7FA]">
+                  <tr key={comp.companyId} className="group align-middle hover:bg-[#F6F8FC]">
+                    <td className="sticky left-0 z-10 w-9 min-w-[36px] max-w-[36px] bg-white px-2.5 py-2 group-hover:bg-[#F6F8FC]">
                       <input
                         type="checkbox"
                         aria-label={`Pilih ${comp.primaryTicker}`}
@@ -1086,16 +1086,16 @@ export function GicsDatabaseManagerClient({
                           size="md"
                         />
                         {comp.logoUrl && (
-                          <span className="absolute -bottom-1 -right-1 h-2.5 w-2.5 rounded-full border border-white bg-[#23856D]" />
+                          <span className="absolute -bottom-1 -right-1 h-2.5 w-2.5 rounded-full border border-white bg-[#059669]" />
                         )}
                       </button>
                     </td>
 
                     {/* Ticker & Exchange */}
-                    <td className="sticky left-9 z-10 bg-white px-3 py-2 whitespace-nowrap shadow-[inset_-1px_0_0_#E2E8F0] group-hover:bg-[#F5F7FA]">
+                    <td className="sticky left-9 z-10 bg-white px-3 py-2 whitespace-nowrap shadow-[inset_-1px_0_0_#E6ECF5] group-hover:bg-[#F6F8FC]">
                       <Link
                         href={`/companies/${comp.primaryTicker}`}
-                        className="font-mono text-[12px] font-bold text-[#172B4D] hover:text-[#3973B9] hover:underline"
+                        className="font-mono text-[12px] font-bold text-[#0B1221] hover:text-[#2563EB] hover:underline"
                       >
                         {comp.primaryTicker}
                       </Link>
@@ -1106,7 +1106,7 @@ export function GicsDatabaseManagerClient({
 
                     {/* Company Name & Website */}
                     <td className="px-3 py-2 max-w-[260px]">
-                      <div className="truncate font-medium text-[#17202D]" title={comp.officialName}>
+                      <div className="truncate font-medium text-[#0B1221]" title={comp.officialName}>
                         {comp.officialName}
                       </div>
                       <div className="mt-0.5 flex items-center gap-2 text-[10px] text-[#64748B]">
@@ -1116,7 +1116,7 @@ export function GicsDatabaseManagerClient({
                             href={comp.officialWebsite}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-0.5 text-[#3973B9] hover:underline truncate max-w-[160px]"
+                            className="inline-flex items-center gap-0.5 text-[#2563EB] hover:underline truncate max-w-[160px]"
                           >
                             {comp.officialWebsite.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}
                             <ExternalLink className="h-2.5 w-2.5 shrink-0" />
@@ -1129,10 +1129,10 @@ export function GicsDatabaseManagerClient({
                     <td className="px-3 py-2 whitespace-nowrap">
                       {comp.sectorCode ? (
                         <div>
-                          <span className="rounded bg-[#EBF2FA] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#172B4D]">
+                          <span className="rounded bg-[#EBF2FA] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#0B1221]">
                             {comp.sectorCode}
                           </span>
-                          <span className="ml-1.5 font-medium text-[#17202D]">{comp.sectorName}</span>
+                          <span className="ml-1.5 font-medium text-[#0B1221]">{comp.sectorName}</span>
                           {comp.industryGroupCode && (
                             <div className="mt-0.5 text-[10px] text-[#64748B]">
                               IG {comp.industryGroupCode} · {comp.industryGroupName ?? "—"}
@@ -1140,7 +1140,7 @@ export function GicsDatabaseManagerClient({
                           )}
                         </div>
                       ) : (
-                        <span className="rounded border border-[#D69B32]/40 bg-[#FFFBF0] px-1.5 py-0.5 text-[10px] font-semibold text-[#8F6412]">
+                        <span className="rounded border border-[#D97706]/40 bg-[#FFFBF0] px-1.5 py-0.5 text-[10px] font-semibold text-[#8F6412]">
                           Pending GICS
                         </span>
                       )}
@@ -1150,7 +1150,7 @@ export function GicsDatabaseManagerClient({
                     <td className="px-3 py-2 max-w-[260px]">
                       {comp.industryCode ? (
                         <div>
-                          <div className="truncate text-[11px] font-medium text-[#17202D]" title={`${comp.industryCode} ${comp.industryName ?? ""}`}>
+                          <div className="truncate text-[11px] font-medium text-[#0B1221]" title={`${comp.industryCode} ${comp.industryName ?? ""}`}>
                             <span className="font-mono text-[10px] text-[#64748B]">{comp.industryCode}</span>{" "}
                             {comp.industryName ?? "—"}
                           </div>
@@ -1179,7 +1179,7 @@ export function GicsDatabaseManagerClient({
                       <div>
                         {comp.isActive ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#166534]">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#23856D]" />
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#059669]" />
                             Aktif
                           </span>
                         ) : (
@@ -1212,7 +1212,7 @@ export function GicsDatabaseManagerClient({
                           disabled={!canEdit}
                           onClick={() => setLogoModal({ open: true, company: comp })}
                           title="Upload / Ganti Logo"
-                          className="rounded border border-[#E2E8F0] bg-white p-1.5 text-[#3973B9] hover:bg-[#EBF2FA] disabled:cursor-not-allowed disabled:opacity-40"
+                          className="rounded border border-[#E6ECF5] bg-white p-1.5 text-[#2563EB] hover:bg-[#EBF2FA] disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <ImagePlus className="h-3.5 w-3.5" />
                         </button>
@@ -1221,7 +1221,7 @@ export function GicsDatabaseManagerClient({
                           disabled={!canEdit}
                           onClick={() => setCompanyModal({ open: true, mode: "edit", company: comp })}
                           title="Edit Perusahaan"
-                          className="rounded border border-[#E2E8F0] bg-white p-1.5 text-[#172B4D] hover:bg-[#F1F5F9] disabled:cursor-not-allowed disabled:opacity-40"
+                          className="rounded border border-[#E6ECF5] bg-white p-1.5 text-[#0B1221] hover:bg-[#F1F5F9] disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
@@ -1230,7 +1230,7 @@ export function GicsDatabaseManagerClient({
                           disabled={!isAdmin}
                           onClick={() => setDeleteTarget(comp)}
                           title={isAdmin ? "Hapus Perusahaan" : "Hanya Admin dapat menghapus"}
-                          className="rounded border border-[#E2E8F0] bg-white p-1.5 text-[#A83838] hover:bg-[#FFF5F5] disabled:cursor-not-allowed disabled:opacity-40"
+                          className="rounded border border-[#E6ECF5] bg-white p-1.5 text-[#A83838] hover:bg-[#FFF5F5] disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -1244,11 +1244,11 @@ export function GicsDatabaseManagerClient({
         </div>
 
         {/* Pagination Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 text-[12px]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E6ECF5] bg-[#F8FAFD] px-4 py-2.5 text-[12px]">
           <div className="flex items-center gap-2 text-[#64748B] tabular-nums">
             <span>
-              Halaman <strong className="text-[#172B4D]">{page}</strong> dari{" "}
-              <strong className="text-[#172B4D]">{totalPages}</strong> ({total.toLocaleString("id-ID")} data)
+              Halaman <strong className="text-[#0B1221]">{page}</strong> dari{" "}
+              <strong className="text-[#0B1221]">{totalPages}</strong> ({total.toLocaleString("id-ID")} data)
             </span>
             <select
               aria-label="Jumlah baris per halaman"
@@ -1257,7 +1257,7 @@ export function GicsDatabaseManagerClient({
                 setPageSize(Number(e.target.value));
                 setPage(1);
               }}
-              className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] text-[#17202D]"
+              className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] text-[#0B1221]"
             >
               <option value={25}>25 / halaman</option>
               <option value={50}>50 / halaman</option>
@@ -1269,7 +1269,7 @@ export function GicsDatabaseManagerClient({
               type="button"
               disabled={page <= 1 || loadingTable}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#172B4D] hover:bg-[#EBF2FA] disabled:opacity-45"
+              className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#0B1221] hover:bg-[#EBF2FA] disabled:opacity-45"
             >
               Sebelumnya
             </button>
@@ -1277,7 +1277,7 @@ export function GicsDatabaseManagerClient({
               type="button"
               disabled={page >= totalPages || loadingTable}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#172B4D] hover:bg-[#EBF2FA] disabled:opacity-45"
+              className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#0B1221] hover:bg-[#EBF2FA] disabled:opacity-45"
             >
               Berikutnya
             </button>
@@ -1288,9 +1288,9 @@ export function GicsDatabaseManagerClient({
       {/* Bottom 2-Column Operations Grid: Periodic Auto-Update Schedule + Update History */}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Periodic Update Schedule Settings */}
-        <div className="rounded-md border border-[#E2E8F0] bg-white lg:col-span-5">
-          <div className="border-b border-[#E2E8F0] px-4 py-3">
-            <h2 className="text-[14px] font-semibold text-[#172B4D]">
+        <div className="rounded-xl border border-[#E6ECF5] bg-white lg:col-span-5">
+          <div className="border-b border-[#E6ECF5] px-4 py-3">
+            <h2 className="text-[14px] font-semibold text-[#0B1221]">
               Pengaturan Pembaruan Berkala
             </h2>
             <p className="mt-0.5 text-[11px] text-[#64748B]">
@@ -1323,8 +1323,8 @@ export function GicsDatabaseManagerClient({
                     }}
                     className={`rounded border px-2 py-1.5 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
                       schedule === opt.value
-                        ? "border-[#172B4D] bg-[#172B4D] text-white"
-                        : "border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F8FAFC]"
+                        ? "border-[#0B1221] bg-[#0B1221] text-white"
+                        : "border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F8FAFD]"
                     }`}
                   >
                     {opt.label}
@@ -1334,7 +1334,7 @@ export function GicsDatabaseManagerClient({
             </div>
 
             {schedule !== "manual" && (
-              <label className="flex items-center gap-2 text-[12px] text-[#17202D]">
+              <label className="flex items-center gap-2 text-[12px] text-[#0B1221]">
                 <input
                   type="checkbox"
                   disabled={!isAdmin}
@@ -1359,7 +1359,7 @@ export function GicsDatabaseManagerClient({
                 disabled={!isAdmin}
                 value={syncSourceName}
                 onChange={(e) => setSyncSourceName(e.target.value)}
-                className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#17202D] disabled:bg-[#F8FAFC]"
+                className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#0B1221] disabled:bg-[#F8FAFD]"
               />
             </div>
 
@@ -1377,18 +1377,18 @@ export function GicsDatabaseManagerClient({
                 value={syncSourceUrl}
                 onChange={(e) => setSyncSourceUrl(e.target.value)}
                 placeholder="https://provider-berlisensi.contoh/gics-idx-feed.json"
-                className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#17202D] disabled:bg-[#F8FAFC]"
+                className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#0B1221] disabled:bg-[#F8FAFD]"
               />
               <p className="mt-1 text-[10px] text-[#64748B]">
                 Kepatuhan Lisensi: Standar GICS adalah merek dagang MSCI &amp; S&amp;P Dow Jones Indices. Jika feed API berlisensi belum diisi, <strong>Update Now</strong> menjalankan verifikasi &amp; sinkronisasi internal non-destruktif tanpa memalsukan data eksternal.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6ECF5] pt-3">
               <button
                 type="submit"
                 disabled={!isAdmin || savingSchedule}
-                className="rounded bg-[#172B4D] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#294765] disabled:opacity-45"
+                className="rounded bg-[#0B1221] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1E293B] disabled:opacity-45"
               >
                 {savingSchedule ? "Menyimpan..." : "Simpan Jadwal"}
               </button>
@@ -1396,7 +1396,7 @@ export function GicsDatabaseManagerClient({
                 type="button"
                 disabled={!isAdmin || runningUpdateNow}
                 onClick={handleUpdateNow}
-                className="inline-flex items-center gap-1.5 rounded border border-[#3973B9] bg-[#EBF2FA] px-3.5 py-1.5 text-[12px] font-semibold text-[#172B4D] hover:bg-[#DBEAFE] disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 rounded border border-[#2563EB] bg-[#EBF2FA] px-3.5 py-1.5 text-[12px] font-semibold text-[#0B1221] hover:bg-[#DBEAFE] disabled:opacity-45"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${runningUpdateNow ? "animate-spin" : ""}`} />
                 {runningUpdateNow ? "Menjalankan..." : "Update Now"}
@@ -1406,10 +1406,10 @@ export function GicsDatabaseManagerClient({
         </div>
 
         {/* Update History Table */}
-        <div className="rounded-md border border-[#E2E8F0] bg-white lg:col-span-7">
-          <div className="flex items-center justify-between border-b border-[#E2E8F0] px-4 py-3">
+        <div className="rounded-xl border border-[#E6ECF5] bg-white lg:col-span-7">
+          <div className="flex items-center justify-between border-b border-[#E6ECF5] px-4 py-3">
             <div>
-              <h2 className="text-[14px] font-semibold text-[#172B4D]">
+              <h2 className="text-[14px] font-semibold text-[#0B1221]">
                 Riwayat Pembaruan &amp; Log Perubahan ({history.length})
               </h2>
               <p className="mt-0.5 text-[11px] text-[#64748B]">
@@ -1420,8 +1420,8 @@ export function GicsDatabaseManagerClient({
 
           <div className="max-h-[340px] overflow-auto">
             <table className="w-full border-collapse text-left text-[11px]">
-              <thead className="sticky top-0 bg-[#F8FAFC] text-[10px] font-semibold uppercase text-[#64748B]">
-                <tr className="border-b border-[#E2E8F0]">
+              <thead className="sticky top-0 bg-[#F8FAFD] text-[10px] font-semibold uppercase text-[#64748B]">
+                <tr className="border-b border-[#E6ECF5]">
                   <th className="px-3 py-2">Waktu</th>
                   <th className="px-3 py-2">Mode &amp; Sumber</th>
                   <th className="px-3 py-2">Status</th>
@@ -1429,7 +1429,7 @@ export function GicsDatabaseManagerClient({
                   <th className="px-3 py-2">Pesan / Error</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-[#E6ECF5]">
                 {history.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-8 text-center text-[#64748B]">
@@ -1438,12 +1438,12 @@ export function GicsDatabaseManagerClient({
                   </tr>
                 ) : (
                   history.map((run) => (
-                    <tr key={run.id} className="align-top hover:bg-[#F8FAFC]">
+                    <tr key={run.id} className="align-top hover:bg-[#F8FAFD]">
                       <td className="px-3 py-2 whitespace-nowrap tabular-nums text-[#64748B]">
                         {formatTimestamp(run.createdAt)}
                       </td>
                       <td className="px-3 py-2">
-                        <div className="font-semibold text-[#172B4D]">{run.sourceName}</div>
+                        <div className="font-semibold text-[#0B1221]">{run.sourceName}</div>
                         <div className="font-mono text-[10px] uppercase text-[#64748B]">
                           {run.runMode.replace("_", " ")}
                         </div>
@@ -1470,14 +1470,14 @@ export function GicsDatabaseManagerClient({
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-2 whitespace-nowrap text-right font-mono tabular-nums text-[#17202D]">
-                        <span className="text-[#23856D]">+{run.recordsInserted}</span>{" "}
-                        <span className="text-[#3973B9]">~{run.recordsUpdated}</span>{" "}
+                      <td className="px-3 py-2 whitespace-nowrap text-right font-mono tabular-nums text-[#0B1221]">
+                        <span className="text-[#059669]">+{run.recordsInserted}</span>{" "}
+                        <span className="text-[#2563EB]">~{run.recordsUpdated}</span>{" "}
                         {run.recordsDeleted > 0 && (
                           <span className="text-[#A83838]">-{run.recordsDeleted}</span>
                         )}{" "}
                         {run.recordsFailed > 0 && (
-                          <span className="text-[#D69B32]">!{run.recordsFailed}</span>
+                          <span className="text-[#D97706]">!{run.recordsFailed}</span>
                         )}
                       </td>
                       <td className="px-3 py-2 text-[#64748B] max-w-[200px]">
@@ -1565,7 +1565,7 @@ export function GicsDatabaseManagerClient({
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
-                <h3 id="delete-confirm-title" className="text-[15px] font-semibold text-[#172B4D]">
+                <h3 id="delete-confirm-title" className="text-[15px] font-semibold text-[#0B1221]">
                   Konfirmasi Penghapusan Perusahaan
                 </h3>
                 <p className="mt-1 text-[12px] text-[#475569]">
@@ -1577,7 +1577,7 @@ export function GicsDatabaseManagerClient({
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
-                className="rounded border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#475569] hover:bg-[#F8FAFC]"
+                className="rounded border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#475569] hover:bg-[#F8FAFD]"
               >
                 Batal
               </button>
@@ -1585,7 +1585,7 @@ export function GicsDatabaseManagerClient({
                 type="button"
                 disabled={deleting}
                 onClick={handleConfirmDelete}
-                className="rounded bg-[#C65353] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#A83838] disabled:opacity-50"
+                className="rounded bg-[#E11D48] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#A83838] disabled:opacity-50"
               >
                 {deleting ? "Menghapus..." : `Ya, Hapus ${deleteTarget.primaryTicker}`}
               </button>

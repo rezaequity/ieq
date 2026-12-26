@@ -20,10 +20,10 @@ export default async function IndustriesPage({
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#3973B9]">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#2563EB]">
             Module 03 · Industry &amp; Sub-Industry Intelligence
           </div>
-          <h1 className="mt-0.5 text-[20px] font-semibold text-[#172B4D]">
+          <h1 className="mt-0.5 text-[20px] font-semibold text-[#0B1221]">
             GICS Sub-Industries ({items.length} shown)
           </h1>
           <p className="mt-1 text-[12px] text-[#64748B]">
@@ -36,8 +36,8 @@ export default async function IndustriesPage({
             href="/industries?representedOnly=true"
             className={`rounded border px-3 py-1.5 font-medium ${
               representedOnly
-                ? "border-[#172B4D] bg-[#172B4D] text-white"
-                : "border-[#CBD5E1] bg-white text-[#172B4D] hover:bg-[#F5F7FA]"
+                ? "border-[#0B1221] bg-[#0B1221] text-white"
+                : "border-[#CBD5E1] bg-white text-[#0B1221] hover:bg-[#F6F8FC]"
             }`}
           >
             Represented Profiles (35)
@@ -46,8 +46,8 @@ export default async function IndustriesPage({
             href="/industries"
             className={`rounded border px-3 py-1.5 font-medium ${
               !representedOnly
-                ? "border-[#172B4D] bg-[#172B4D] text-white"
-                : "border-[#CBD5E1] bg-white text-[#172B4D] hover:bg-[#F5F7FA]"
+                ? "border-[#0B1221] bg-[#0B1221] text-white"
+                : "border-[#CBD5E1] bg-white text-[#0B1221] hover:bg-[#F6F8FC]"
             }`}
           >
             All Official Sub-Industries (163)
@@ -55,10 +55,10 @@ export default async function IndustriesPage({
         </div>
       </div>
 
-      <section className="overflow-x-auto rounded-md border border-[#E2E8F0] bg-white">
+      <section className="overflow-x-auto rounded-xl border border-[#E6ECF5] bg-white">
         <table className="w-full border-collapse text-left text-[12px]">
           <thead>
-            <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+            <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
               <th className="px-3 py-2.5">Code</th>
               <th className="px-3 py-2.5">Sub-Industry</th>
               <th className="px-3 py-2.5">Sector / Industry</th>
@@ -67,16 +67,16 @@ export default async function IndustriesPage({
               <th className="px-3 py-2.5 text-right">IDX Profile</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E2E8F0]">
+          <tbody className="divide-y divide-[#E6ECF5]">
             {items.map((sub) => (
-              <tr key={sub.code} className="hover:bg-[#F5F7FA]">
-                <td className="px-3 py-2 font-mono text-[11px] font-semibold text-[#3973B9]">
+              <tr key={sub.code} className="hover:bg-[#F6F8FC]">
+                <td className="px-3 py-2 font-mono text-[11px] font-semibold text-[#2563EB]">
                   {sub.code}
                 </td>
                 <td className="px-3 py-2">
                   <Link
                     href={`/industries/${sub.code}`}
-                    className="font-semibold text-[#172B4D] hover:text-[#3973B9] hover:underline"
+                    className="font-semibold text-[#0B1221] hover:text-[#2563EB] hover:underline"
                   >
                     {sub.name}
                   </Link>
@@ -93,14 +93,14 @@ export default async function IndustriesPage({
                 <td className="px-3 py-2">
                   <ArchetypeBadge archetype={sub.accountingArchetype} />
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums font-semibold text-[#17202D]">
+                <td className="px-3 py-2 text-right tabular-nums font-semibold text-[#0B1221]">
                   {sub.issuerCount}
                 </td>
                 <td className="px-3 py-2 text-right">
                   {sub.hasProfile ? (
                     <Link
                       href={`/industries/${sub.code}`}
-                      className="rounded border border-[#23856D]/30 bg-[#23856D]/10 px-2 py-0.5 text-[11px] font-medium text-[#23856D] hover:bg-[#23856D]/20"
+                      className="rounded border border-[#059669]/30 bg-[#059669]/10 px-2 py-0.5 text-[11px] font-medium text-[#059669] hover:bg-[#059669]/20"
                     >
                       View Profile
                     </Link>

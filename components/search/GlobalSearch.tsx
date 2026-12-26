@@ -225,7 +225,7 @@ export function GlobalSearch({
             ? `flex h-9 w-full items-center ${
                 compact ? "justify-center sm:justify-between px-2 sm:px-3" : "justify-between px-3"
               } gap-2 rounded-[9px] border border-[#E6ECF5] bg-[#F8FAFD] text-[12px] text-[#64748B] transition-colors hover:border-[#2563EB]/45 hover:bg-white hover:text-[#0B1221]`
-            : "flex h-8 w-full items-center justify-center md:justify-between gap-2 rounded border border-white/20 bg-[#294765]/70 px-2 md:px-2.5 text-[12px] text-slate-200 transition-colors hover:border-white/35 hover:bg-[#294765]"
+            : "flex h-8 w-full items-center justify-center md:justify-between gap-2 rounded border border-white/20 bg-[#1E293B]/70 px-2 md:px-2.5 text-[12px] text-slate-200 transition-colors hover:border-white/35 hover:bg-[#1E293B]"
         }
       >
         <span className="flex min-w-0 items-center gap-2">
@@ -283,7 +283,7 @@ export function GlobalSearch({
                   type="button"
                   onClick={() => setQuery("")}
                   aria-label="Hapus pencarian"
-                  className="rounded p-1 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#172B4D]"
+                  className="rounded p-1 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0B1221]"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -291,7 +291,7 @@ export function GlobalSearch({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded border border-[#E2E8F0] px-1.5 py-0.5 font-mono text-[10px] text-[#64748B] hover:bg-[#F8FAFC]"
+                className="rounded border border-[#E6ECF5] px-1.5 py-0.5 font-mono text-[10px] text-[#64748B] hover:bg-[#F8FAFD]"
               >
                 ESC
               </button>
@@ -307,7 +307,7 @@ export function GlobalSearch({
 
               {!loading && query.trim() && flatItems.length === 0 && (
                 <div className="px-3 py-8 text-center text-[12px] text-[#64748B]">
-                  Tidak ada hasil untuk &ldquo;<strong className="text-[#172B4D]">{query}</strong>&rdquo;.
+                  Tidak ada hasil untuk &ldquo;<strong className="text-[#0B1221]">{query}</strong>&rdquo;.
                 </div>
               )}
 
@@ -327,7 +327,7 @@ export function GlobalSearch({
                             onMouseEnter={() => setActiveIndex(index)}
                             onClick={() => navigateTo(item.href)}
                             className={`flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-2 text-left transition-colors ${
-                              isActive ? "bg-[#F0F6FC] text-[#172B4D]" : "hover:bg-[#F8FAFC]"
+                              isActive ? "bg-[#F0F6FC] text-[#0B1221]" : "hover:bg-[#F8FAFD]"
                             }`}
                           >
                             <div className="flex min-w-0 items-center gap-2.5">
@@ -338,17 +338,17 @@ export function GlobalSearch({
                                   size="xs"
                                 />
                               ) : item.kind === "driver" ? (
-                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-[#3973B9]/25 bg-[#EBF2FA] text-[#3973B9]">
+                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-[#2563EB]/25 bg-[#EBF2FA] text-[#2563EB]">
                                   <SlidersHorizontal className="h-3 w-3" />
                                 </span>
                               ) : (
-                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-[#E2E8F0] bg-[#F8FAFC] text-[#294765]">
+                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded border border-[#E6ECF5] bg-[#F8FAFD] text-[#1E293B]">
                                   <Layers className="h-3 w-3" />
                                 </span>
                               )}
 
                               <div className="min-w-0">
-                                <div className="truncate text-[12px] font-semibold text-[#172B4D]">
+                                <div className="truncate text-[12px] font-semibold text-[#0B1221]">
                                   {item.title}
                                 </div>
                                 {item.subtitle && (
@@ -362,11 +362,11 @@ export function GlobalSearch({
                             <div className="flex shrink-0 items-center gap-2">
                               {item.status && <ClassificationStatusBadge status={item.status} />}
                               {item.badge && (
-                                <span className="rounded border border-[#E2E8F0] bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#294765]">
+                                <span className="rounded border border-[#E6ECF5] bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#1E293B]">
                                   {item.badge}
                                 </span>
                               )}
-                              {isActive && <ArrowRight className="h-3.5 w-3.5 text-[#3973B9]" />}
+                              {isActive && <ArrowRight className="h-3.5 w-3.5 text-[#2563EB]" />}
                             </div>
                           </button>
                         );
@@ -377,7 +377,7 @@ export function GlobalSearch({
             </div>
 
             {/* Keyboard Footer Hint */}
-            <div className="flex items-center justify-between border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 text-[11px] text-[#64748B]">
+            <div className="flex items-center justify-between border-t border-[#E6ECF5] bg-[#F8FAFD] px-4 py-2 text-[11px] text-[#64748B]">
               <div className="flex items-center gap-3">
                 <span>
                   <kbd className="rounded border border-[#CBD5E1] bg-white px-1 font-mono text-[10px]">↑</kbd>{" "}

@@ -208,7 +208,7 @@ export function WorkspaceClient({
   return (
     <div className="space-y-4">
       {/* Workspace Tabs */}
-      <div className="flex flex-wrap items-center gap-1 rounded-md border border-[#E2E8F0] bg-white px-3">
+      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#E6ECF5] bg-white px-3">
         {(
           [
             { id: "notes", label: `Catatan Riset Terversi (${notes.length})` },
@@ -222,7 +222,7 @@ export function WorkspaceClient({
             type="button"
             onClick={() => setTab(t.id)}
             className={`border-b-2 px-3 py-2.5 text-[12px] font-semibold transition-colors ${
-              tab === t.id ? "border-[#172B4D] text-[#172B4D]" : "border-transparent text-[#64748B] hover:text-[#172B4D]"
+              tab === t.id ? "border-[#0B1221] text-[#0B1221]" : "border-transparent text-[#64748B] hover:text-[#0B1221]"
             }`}
           >
             {t.label}
@@ -231,7 +231,7 @@ export function WorkspaceClient({
       </div>
 
       {statusMsg && (
-        <div className="rounded border border-[#23856D]/40 bg-[#23856D]/10 px-4 py-2 text-[12px] text-[#1B6B56]">
+        <div className="rounded border border-[#059669]/40 bg-[#059669]/10 px-4 py-2 text-[12px] text-[#1B6B56]">
           {statusMsg}
         </div>
       )}
@@ -239,9 +239,9 @@ export function WorkspaceClient({
       {/* TAB 1: VERSIONED RESEARCH NOTES */}
       {tab === "notes" && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
-            <h2 className="flex items-center gap-1.5 text-[14px] font-semibold text-[#172B4D]">
-              <FileText className="h-4 w-4 text-[#3973B9]" />
+          <section className="rounded-xl border border-[#E6ECF5] bg-white p-4">
+            <h2 className="flex items-center gap-1.5 text-[14px] font-semibold text-[#0B1221]">
+              <FileText className="h-4 w-4 text-[#2563EB]" />
               <span>{editingNoteId ? "Edit Catatan (Membuat Versi Baru)" : "Tulis Catatan Riset Baru"}</span>
             </h2>
             <form onSubmit={handleSaveNote} className="mt-3 space-y-3 text-[12px]">
@@ -278,7 +278,7 @@ export function WorkspaceClient({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="rounded bg-[#172B4D] px-4 py-1.5 font-medium text-white hover:bg-[#294765] disabled:opacity-50"
+                  className="rounded bg-[#0B1221] px-4 py-1.5 font-medium text-white hover:bg-[#1E293B] disabled:opacity-50"
                 >
                   {editingNoteId ? "Simpan Versi Baru" : "Simpan Catatan (v1)"}
                 </button>
@@ -299,21 +299,21 @@ export function WorkspaceClient({
             </form>
           </section>
 
-          <section className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-3">
-            <h2 className="text-[14px] font-semibold text-[#172B4D]">Daftar Catatan Pribadi</h2>
+          <section className="rounded-xl border border-[#E6ECF5] bg-white p-4 space-y-3">
+            <h2 className="text-[14px] font-semibold text-[#0B1221]">Daftar Catatan Pribadi</h2>
             {notes.length === 0 ? (
               <p className="text-[12px] text-[#64748B]">Belum ada catatan riset tersimpan.</p>
             ) : (
               <div className="space-y-2.5">
                 {notes.map((n) => (
-                  <div key={n.id} className="rounded border border-[#E2E8F0] p-3 text-[12px]">
+                  <div key={n.id} className="rounded border border-[#E6ECF5] p-3 text-[12px]">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="rounded bg-[#F5F7FA] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#172B4D]">
+                        <span className="rounded bg-[#F6F8FC] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#0B1221]">
                           {n.entityId}
                         </span>{" "}
-                        <span className="font-semibold text-[#172B4D]">{n.title}</span>
-                        <span className="ml-2 font-mono text-[10px] text-[#3973B9]">v{n.versionNo}</span>
+                        <span className="font-semibold text-[#0B1221]">{n.title}</span>
+                        <span className="ml-2 font-mono text-[10px] text-[#2563EB]">v{n.versionNo}</span>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
@@ -323,21 +323,21 @@ export function WorkspaceClient({
                             setNoteTitle(n.title);
                             setNoteBody(n.bodyMarkdown);
                           }}
-                          className="text-[11px] font-medium text-[#3973B9] hover:underline"
+                          className="text-[11px] font-medium text-[#2563EB] hover:underline"
                         >
                           Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => handleInspectHistory(n.id)}
-                          className="inline-flex items-center gap-0.5 text-[11px] text-[#294765] hover:underline"
+                          className="inline-flex items-center gap-0.5 text-[11px] text-[#1E293B] hover:underline"
                         >
                           <History className="h-3 w-3" /> History
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteNote(n.id)}
-                          className="text-[#64748B] hover:text-[#C65353]"
+                          className="text-[#64748B] hover:text-[#E11D48]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -353,19 +353,19 @@ export function WorkspaceClient({
             )}
 
             {historyData && (
-              <div className="rounded border border-[#3973B9]/40 bg-[#F0F6FC] p-3 text-[11px] space-y-2">
-                <div className="flex items-center justify-between font-semibold text-[#172B4D]">
+              <div className="rounded border border-[#2563EB]/40 bg-[#F0F6FC] p-3 text-[11px] space-y-2">
+                <div className="flex items-center justify-between font-semibold text-[#0B1221]">
                   <span>Riwayat Versi: {historyData.note.title} (v{historyData.note.versionNo})</span>
                   <button type="button" onClick={() => setHistoryData(null)} className="text-[#64748B]">
                     Tutup
                   </button>
                 </div>
                 {historyData.history.map((h) => (
-                  <div key={h.versionNo} className="rounded bg-white p-2 border border-[#E2E8F0]">
-                    <div className="font-mono font-semibold text-[#3973B9]">
+                  <div key={h.versionNo} className="rounded bg-white p-2 border border-[#E6ECF5]">
+                    <div className="font-mono font-semibold text-[#2563EB]">
                       v{h.versionNo} · {h.editedAt.slice(0, 19).replace("T", " ")} UTC
                     </div>
-                    <div className="font-medium text-[#172B4D]">{h.title}</div>
+                    <div className="font-medium text-[#0B1221]">{h.title}</div>
                     <div className="text-[#64748B]">{h.bodyMarkdown}</div>
                   </div>
                 ))}
@@ -378,8 +378,8 @@ export function WorkspaceClient({
       {/* TAB 2: INVESTMENT THESES */}
       {tab === "theses" && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
-            <h2 className="text-[14px] font-semibold text-[#172B4D]">Simpan / Perbarui Investment Thesis</h2>
+          <section className="rounded-xl border border-[#E6ECF5] bg-white p-4">
+            <h2 className="text-[14px] font-semibold text-[#0B1221]">Simpan / Perbarui Investment Thesis</h2>
             <form onSubmit={handleSaveThesis} className="mt-3 space-y-2.5 text-[12px]">
               <div className="grid grid-cols-2 gap-2">
                 <select
@@ -435,25 +435,25 @@ export function WorkspaceClient({
               <button
                 type="submit"
                 disabled={busy}
-                className="rounded bg-[#172B4D] px-4 py-1.5 font-medium text-white hover:bg-[#294765] disabled:opacity-50"
+                className="rounded bg-[#0B1221] px-4 py-1.5 font-medium text-white hover:bg-[#1E293B] disabled:opacity-50"
               >
                 Simpan Investment Thesis
               </button>
             </form>
           </section>
 
-          <section className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-2.5">
-            <h2 className="text-[14px] font-semibold text-[#172B4D]">Tesis Tersimpan ({theses.length})</h2>
+          <section className="rounded-xl border border-[#E6ECF5] bg-white p-4 space-y-2.5">
+            <h2 className="text-[14px] font-semibold text-[#0B1221]">Tesis Tersimpan ({theses.length})</h2>
             {theses.length === 0 ? (
               <p className="text-[12px] text-[#64748B]">Belum ada investment thesis tersimpan.</p>
             ) : (
               theses.map((t) => (
-                <div key={t.id} className="rounded border border-[#E2E8F0] p-3 text-[12px]">
+                <div key={t.id} className="rounded border border-[#E6ECF5] p-3 text-[12px]">
                   <div className="flex items-center justify-between">
-                    <Link href={`/companies/${t.primaryTicker}`} className="font-mono font-bold text-[#172B4D] hover:text-[#3973B9]">
+                    <Link href={`/companies/${t.primaryTicker}`} className="font-mono font-bold text-[#0B1221] hover:text-[#2563EB]">
                       {t.primaryTicker}
                     </Link>
-                    <span className="rounded bg-[#EBF2FA] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#294765]">
+                    <span className="rounded bg-[#EBF2FA] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#1E293B]">
                       {t.stance ?? "watch"}
                     </span>
                   </div>
@@ -476,20 +476,20 @@ export function WorkspaceClient({
       {/* TAB 3: SAVED SNAPSHOTS & COMPARISONS */}
       {tab === "saved" && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <section className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-2">
-            <h2 className="text-[14px] font-semibold text-[#172B4D]">Stock Picker Snapshots ({initialSnapshots.length})</h2>
+          <section className="rounded-xl border border-[#E6ECF5] bg-white p-4 space-y-2">
+            <h2 className="text-[14px] font-semibold text-[#0B1221]">Stock Picker Snapshots ({initialSnapshots.length})</h2>
             {initialSnapshots.length === 0 ? (
               <p className="text-[12px] text-[#64748B]">
                 Belum ada snapshot ranking tersimpan. Simpan snapshot dari halaman{" "}
-                <Link href="/stock-picker" className="text-[#3973B9] hover:underline">
+                <Link href="/stock-picker" className="text-[#2563EB] hover:underline">
                   Stock Picker
                 </Link>
                 .
               </p>
             ) : (
               initialSnapshots.map((s) => (
-                <div key={s.id} className="rounded border border-[#E2E8F0] p-2.5 text-[12px]">
-                  <div className="font-semibold text-[#172B4D]">{s.universeScope}</div>
+                <div key={s.id} className="rounded border border-[#E6ECF5] p-2.5 text-[12px]">
+                  <div className="font-semibold text-[#0B1221]">{s.universeScope}</div>
                   <div className="text-[11px] text-[#64748B] tabular-nums">
                     Eligible: {s.eligibleCount} · Ineligible: {s.ineligibleCount} · {s.createdAt.slice(0, 10)}
                   </div>
@@ -498,23 +498,23 @@ export function WorkspaceClient({
             )}
           </section>
 
-          <section className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-2">
-            <h2 className="flex items-center gap-1.5 text-[14px] font-semibold text-[#172B4D]">
-              <Scale className="h-4 w-4 text-[#3973B9]" />
+          <section className="rounded-xl border border-[#E6ECF5] bg-white p-4 space-y-2">
+            <h2 className="flex items-center gap-1.5 text-[14px] font-semibold text-[#0B1221]">
+              <Scale className="h-4 w-4 text-[#2563EB]" />
               <span>Saved Comparisons ({comparisons.length})</span>
             </h2>
             {comparisons.length === 0 ? (
               <p className="text-[12px] text-[#64748B]">Belum ada perbandingan tersimpan.</p>
             ) : (
               comparisons.map((c) => (
-                <div key={c.id} className="flex items-center justify-between rounded border border-[#E2E8F0] p-2.5 text-[12px]">
+                <div key={c.id} className="flex items-center justify-between rounded border border-[#E6ECF5] p-2.5 text-[12px]">
                   <div>
-                    <div className="font-semibold text-[#172B4D]">{c.name}</div>
+                    <div className="font-semibold text-[#0B1221]">{c.name}</div>
                     <div className="font-mono text-[11px] text-[#64748B]">{c.entityIds.join(" · ")}</div>
                   </div>
                   <Link
                     href={`/compare?tickers=${encodeURIComponent(c.entityIds.join(","))}`}
-                    className="text-[11px] font-medium text-[#3973B9] hover:underline"
+                    className="text-[11px] font-medium text-[#2563EB] hover:underline"
                   >
                     Buka →
                   </Link>
@@ -527,9 +527,9 @@ export function WorkspaceClient({
 
       {/* TAB 4: SUPPORT / DATA ISSUE TICKETS */}
       {tab === "support" && (
-        <section className="max-w-xl rounded-md border border-[#E2E8F0] bg-white p-5">
-          <h2 className="flex items-center gap-2 text-[15px] font-semibold text-[#172B4D]">
-            <LifeBuoy className="h-4 w-4 text-[#3973B9]" />
+        <section className="max-w-xl rounded-xl border border-[#E6ECF5] bg-white p-5">
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold text-[#0B1221]">
+            <LifeBuoy className="h-4 w-4 text-[#2563EB]" />
             <span>Lapor Isu Data / Permintaan Cakupan Emiten</span>
           </h2>
           <form onSubmit={handleSubmitTicket} className="mt-3 space-y-3 text-[12px]">
@@ -564,7 +564,7 @@ export function WorkspaceClient({
             <button
               type="submit"
               disabled={busy}
-              className="rounded bg-[#172B4D] px-4 py-1.5 font-medium text-white hover:bg-[#294765] disabled:opacity-50"
+              className="rounded bg-[#0B1221] px-4 py-1.5 font-medium text-white hover:bg-[#1E293B] disabled:opacity-50"
             >
               Kirim Laporan
             </button>

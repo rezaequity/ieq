@@ -191,20 +191,20 @@ export function IssuerDirectoryClient({
   };
 
   return (
-    <section className="rounded-md border border-[#E2E8F0] bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] px-4 py-3">
+    <section className="rounded-xl border border-[#E6ECF5] bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6ECF5] px-4 py-3">
         <div>
-          <h2 className="text-[15px] font-semibold text-[#172B4D]">IDX Issuer Directory</h2>
+          <h2 className="text-[15px] font-semibold text-[#0B1221]">IDX Issuer Directory</h2>
           <p className="text-[11px] text-[#64748B]">
-            Showing <span className="tabular-nums font-medium text-[#17202D]">{rows.length}</span> of{" "}
-            <span className="tabular-nums font-medium text-[#17202D]">{meta.total}</span> matching
+            Showing <span className="tabular-nums font-medium text-[#0B1221]">{rows.length}</span> of{" "}
+            <span className="tabular-nums font-medium text-[#0B1221]">{meta.total}</span> matching
             issuers · Missing financial figures remain blank (&ldquo;—&rdquo;), never coerced to zero.
           </p>
         </div>
         <button
           type="button"
           onClick={exportCsv}
-          className="inline-flex items-center gap-1.5 rounded border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#172B4D] hover:bg-[#F5F7FA]"
+          className="inline-flex items-center gap-1.5 rounded border border-[#E6ECF5] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#0B1221] hover:bg-[#F6F8FC]"
         >
           <Download className="h-3.5 w-3.5" />
           <span>Export Page CSV</span>
@@ -212,7 +212,7 @@ export function IssuerDirectoryClient({
       </div>
 
       {/* Focus Scope Quick Presets */}
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-[#E2E8F0] bg-white px-4 py-2.5 text-[11px]">
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-[#E6ECF5] bg-white px-4 py-2.5 text-[11px]">
         <span className="mr-1 font-semibold uppercase tracking-wide text-[#64748B]">Fokus:</span>
         <button
           type="button"
@@ -228,8 +228,8 @@ export function IssuerDirectoryClient({
           }}
           className={`rounded-full px-3 py-1 font-semibold transition-colors ${
             hasFinancials === "true"
-              ? "bg-[#23856D] text-white"
-              : "border border-[#23856D]/40 bg-[#ECFDF5] text-[#166534] hover:bg-[#D1FAE5]"
+              ? "bg-[#059669] text-white"
+              : "border border-[#059669]/40 bg-[#ECFDF5] text-[#166534] hover:bg-[#D1FAE5]"
           }`}
         >
           Emiten Ber-LK Lengkap ({meta.coverage?.withFinancialsCount ?? 0})
@@ -248,8 +248,8 @@ export function IssuerDirectoryClient({
           }}
           className={`rounded-full px-3 py-1 font-medium transition-colors ${
             mappedOnly === "true" && !board && !specialCase && !hasFinancials
-              ? "bg-[#172B4D] text-white"
-              : "border border-[#E2E8F0] bg-[#F8FAFC] text-[#294765] hover:border-[#3973B9]"
+              ? "bg-[#0B1221] text-white"
+              : "border border-[#E6ECF5] bg-[#F8FAFD] text-[#1E293B] hover:border-[#2563EB]"
           }`}
         >
           GICS Terpetakan ({meta.coverage?.mappedCount ?? 0})
@@ -268,8 +268,8 @@ export function IssuerDirectoryClient({
           }}
           className={`rounded-full px-3 py-1 font-medium transition-colors ${
             board === "Main" && !mappedOnly && !hasFinancials
-              ? "bg-[#172B4D] text-white"
-              : "border border-[#E2E8F0] bg-[#F8FAFC] text-[#294765] hover:border-[#3973B9]"
+              ? "bg-[#0B1221] text-white"
+              : "border border-[#E6ECF5] bg-[#F8FAFD] text-[#1E293B] hover:border-[#2563EB]"
           }`}
         >
           Papan Utama / Main ({meta.coverage?.mainBoardCount ?? 0})
@@ -288,8 +288,8 @@ export function IssuerDirectoryClient({
           }}
           className={`rounded-full px-3 py-1 font-medium transition-colors ${
             specialCase === "true"
-              ? "bg-[#172B4D] text-white"
-              : "border border-[#E2E8F0] bg-[#F8FAFC] text-[#294765] hover:border-[#3973B9]"
+              ? "bg-[#0B1221] text-white"
+              : "border border-[#E6ECF5] bg-[#F8FAFD] text-[#1E293B] hover:border-[#2563EB]"
           }`}
         >
           Konglomerasi Pending
@@ -311,22 +311,22 @@ export function IssuerDirectoryClient({
           }}
           className={`rounded-full px-3 py-1 font-medium transition-colors ${
             !board && !mappedOnly && !specialCase && !status && !sector && !hasFinancials && !exchange
-              ? "bg-[#172B4D] text-white"
-              : "border border-[#E2E8F0] bg-[#F8FAFC] text-[#294765] hover:border-[#3973B9]"
+              ? "bg-[#0B1221] text-white"
+              : "border border-[#E6ECF5] bg-[#F8FAFD] text-[#1E293B] hover:border-[#2563EB]"
           }`}
         >
           Semua Universe ({meta.coverage?.totalUniverse ?? meta.total})
         </button>
         <Link
           href="/financial-database"
-          className="ml-auto text-[11px] font-semibold text-[#3973B9] hover:underline"
+          className="ml-auto text-[11px] font-semibold text-[#2563EB] hover:underline"
         >
           + Unggah LK Emiten →
         </Link>
       </div>
 
       {/* Filters */}
-      <div className="grid grid-cols-1 gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:grid-cols-2 lg:grid-cols-9">
+      <div className="grid grid-cols-1 gap-2 border-b border-[#E6ECF5] bg-[#F8FAFD] px-4 py-3 sm:grid-cols-2 lg:grid-cols-9">
         <div className="relative lg:col-span-2">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#94A3B8]" aria-hidden="true" />
           <input
@@ -349,7 +349,7 @@ export function IssuerDirectoryClient({
             setExchange(e.target.value);
             setPage(1);
           }}
-          className="h-8 rounded border border-[#CBD5E1] bg-white px-2 text-[12px] text-[#17202D]"
+          className="h-8 rounded border border-[#CBD5E1] bg-white px-2 text-[12px] text-[#0B1221]"
         >
           <option value="">All Exchanges (7)</option>
           <option value="IDX">IDX (Indonesia · IDR)</option>
@@ -368,7 +368,7 @@ export function IssuerDirectoryClient({
             setBoard(e.target.value);
             setPage(1);
           }}
-          className="h-8 rounded border border-[#CBD5E1] bg-white px-2 text-[12px] text-[#17202D]"
+          className="h-8 rounded border border-[#CBD5E1] bg-white px-2 text-[12px] text-[#0B1221]"
         >
           <option value="">All Boards (IDX)</option>
           <option value="Main">Main (Utama)</option>
@@ -397,7 +397,7 @@ export function IssuerDirectoryClient({
             setStatus(e.target.value);
             setPage(1);
           }}
-          className="h-8 rounded border border-[#CBD5E1] bg-white px-2 text-[12px] text-[#17202D]"
+          className="h-8 rounded border border-[#CBD5E1] bg-white px-2 text-[12px] text-[#0B1221]"
         >
           <option value="">All Statuses</option>
           <option value="provisional">Provisional</option>
@@ -413,7 +413,7 @@ export function IssuerDirectoryClient({
             setConfidence(e.target.value);
             setPage(1);
           }}
-          className="h-8 rounded border border-[#CBD5E1] bg-white px-2 text-[12px] text-[#17202D]"
+          className="h-8 rounded border border-[#CBD5E1] bg-white px-2 text-[12px] text-[#0B1221]"
         >
           <option value="">All Confidence</option>
           <option value="high">High</option>
@@ -429,7 +429,7 @@ export function IssuerDirectoryClient({
             setSpecialCase(e.target.value);
             setPage(1);
           }}
-          className="h-8 rounded border border-[#CBD5E1] bg-white px-2 text-[12px] text-[#17202D]"
+          className="h-8 rounded border border-[#CBD5E1] bg-white px-2 text-[12px] text-[#0B1221]"
         >
           <option value="">Special Case: All</option>
           <option value="true">Conglomerate / Special Case</option>
@@ -495,25 +495,25 @@ export function IssuerDirectoryClient({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-[12px]">
           <thead>
-            <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
-              <th className="ieq-sticky-col bg-[#F8FAFC] px-3 py-2">
-                <button type="button" onClick={() => handleSort("ticker")} className="hover:text-[#172B4D]">
+            <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+              <th className="ieq-sticky-col bg-[#F8FAFD] px-3 py-2">
+                <button type="button" onClick={() => handleSort("ticker")} className="hover:text-[#0B1221]">
                   Ticker {sort === "ticker" ? (order === "asc" ? "↑" : "↓") : ""}
                 </button>
               </th>
               <th className="px-3 py-2">
-                <button type="button" onClick={() => handleSort("name")} className="hover:text-[#172B4D]">
+                <button type="button" onClick={() => handleSort("name")} className="hover:text-[#0B1221]">
                   Company Name {sort === "name" ? (order === "asc" ? "↑" : "↓") : ""}
                 </button>
               </th>
               <th className="px-3 py-2">
-                <button type="button" onClick={() => handleSort("sector")} className="hover:text-[#172B4D]">
+                <button type="button" onClick={() => handleSort("sector")} className="hover:text-[#0B1221]">
                   GICS Sector &amp; Sub-Industry {sort === "sector" ? (order === "asc" ? "↑" : "↓") : ""}
                 </button>
               </th>
               <th className="px-3 py-2">Archetype</th>
               <th className="px-3 py-2">
-                <button type="button" onClick={() => handleSort("status")} className="hover:text-[#172B4D]">
+                <button type="button" onClick={() => handleSort("status")} className="hover:text-[#0B1221]">
                   Status
                 </button>
               </th>
@@ -523,19 +523,19 @@ export function IssuerDirectoryClient({
               <th className="px-3 py-2 text-right">ROE</th>
               <th className="px-3 py-2 text-right">Financials</th>
               <th className="px-3 py-2 text-right">
-                <button type="button" onClick={() => handleSort("completeness")} className="hover:text-[#172B4D]">
+                <button type="button" onClick={() => handleSort("completeness")} className="hover:text-[#0B1221]">
                   Coverage {sort === "completeness" ? (order === "asc" ? "↑" : "↓") : ""}
                 </button>
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E2E8F0]">
+          <tbody className="divide-y divide-[#E6ECF5]">
             {rows.map((r) => (
-              <tr key={r.companyId} className="group hover:bg-[#F5F7FA]">
-                <td className="ieq-sticky-col bg-white px-3 py-2 font-semibold text-[#172B4D] whitespace-nowrap group-hover:bg-[#F5F7FA]">
+              <tr key={r.companyId} className="group hover:bg-[#F6F8FC]">
+                <td className="ieq-sticky-col bg-white px-3 py-2 font-semibold text-[#0B1221] whitespace-nowrap group-hover:bg-[#F6F8FC]">
                   <Link
                     href={`/companies/${r.primaryTicker}`}
-                    className="inline-flex items-center gap-2 hover:text-[#3973B9]"
+                    className="inline-flex items-center gap-2 hover:text-[#2563EB]"
                   >
                     <CompanyLogo
                       ticker={r.primaryTicker}
@@ -548,16 +548,16 @@ export function IssuerDirectoryClient({
                   </Link>
                 </td>
                 <td className="px-3 py-2 max-w-[230px]">
-                  <Link href={`/companies/${r.primaryTicker}`} className="block truncate text-[#17202D] hover:text-[#3973B9]">
+                  <Link href={`/companies/${r.primaryTicker}`} className="block truncate text-[#0B1221] hover:text-[#2563EB]">
                     {r.officialName}
                   </Link>
                   {r.listingBoard && (
                     <span
                       className={`mt-0.5 inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${
                         r.listingBoard === "Main"
-                          ? "bg-[#172B4D]/10 text-[#172B4D]"
+                          ? "bg-[#0B1221]/10 text-[#0B1221]"
                           : r.listingBoard === "Watchlist"
-                            ? "bg-[#C65353]/10 text-[#A83838]"
+                            ? "bg-[#E11D48]/10 text-[#A83838]"
                             : "bg-[#F1F5F9] text-[#64748B]"
                       }`}
                     >
@@ -578,7 +578,7 @@ export function IssuerDirectoryClient({
                     <div className="leading-snug">
                       <Link
                         href={`/industries/${r.subIndustryCode}`}
-                        className="font-medium text-[#294765] hover:text-[#3973B9] hover:underline"
+                        className="font-medium text-[#1E293B] hover:text-[#2563EB] hover:underline"
                       >
                         {r.subIndustryName}
                       </Link>
@@ -617,7 +617,7 @@ export function IssuerDirectoryClient({
                       : "unavailable_missing_input"
                   )}
                 </td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums text-[#172B4D]">
+                <td className="px-3 py-2 text-right font-mono tabular-nums text-[#0B1221]">
                   {formatRatioDisplayValue(
                     r.roePct ?? null,
                     "percent",
@@ -628,7 +628,7 @@ export function IssuerDirectoryClient({
                 </td>
                 <td className="px-3 py-2 text-right text-[11px] text-[#64748B]">
                   {r.hasFinancials ? (
-                    <span className="font-medium text-[#23856D]">Available</span>
+                    <span className="font-medium text-[#059669]">Available</span>
                   ) : (
                     <span>Not captured</span>
                   )}
@@ -653,17 +653,17 @@ export function IssuerDirectoryClient({
       </div>
 
       {/* Pagination */}
-      <div className="flex items-center justify-between border-t border-[#E2E8F0] px-4 py-2.5 text-[12px] text-[#64748B]">
+      <div className="flex items-center justify-between border-t border-[#E6ECF5] px-4 py-2.5 text-[12px] text-[#64748B]">
         <div className="tabular-nums">
-          Page <strong className="text-[#17202D]">{meta.page}</strong> of{" "}
-          <strong className="text-[#17202D]">{meta.totalPages}</strong> ({meta.total} total)
+          Page <strong className="text-[#0B1221]">{meta.page}</strong> of{" "}
+          <strong className="text-[#0B1221]">{meta.totalPages}</strong> ({meta.total} total)
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             disabled={meta.page <= 1 || loading}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[12px] font-medium text-[#172B4D] disabled:opacity-40 hover:bg-[#F5F7FA]"
+            className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[12px] font-medium text-[#0B1221] disabled:opacity-40 hover:bg-[#F6F8FC]"
           >
             Previous
           </button>
@@ -671,7 +671,7 @@ export function IssuerDirectoryClient({
             type="button"
             disabled={meta.page >= meta.totalPages || loading}
             onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
-            className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[12px] font-medium text-[#172B4D] disabled:opacity-40 hover:bg-[#F5F7FA]"
+            className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[12px] font-medium text-[#0B1221] disabled:opacity-40 hover:bg-[#F6F8FC]"
           >
             Next
           </button>

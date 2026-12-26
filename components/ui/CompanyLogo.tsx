@@ -36,7 +36,7 @@ export function CompanyLogo({
     return (
       <span
         title={name ? `${cleanTicker} — ${name}` : cleanTicker}
-        className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden border border-[#E2E8F0] bg-white ${dims.box} ${dims.pad}`}
+        className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden border border-[#E6ECF5] bg-white ${dims.box} ${dims.pad}`}
       >
         <img
           src={src}

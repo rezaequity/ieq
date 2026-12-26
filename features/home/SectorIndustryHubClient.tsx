@@ -44,7 +44,7 @@ const DONUT_COLORS = [
   "#059669",
   "#94A3B8",
   "#CBD5E1",
-  "#E2E8F0",
+  "#E6ECF5",
 ];
 
 export function SectorIndustryHubClient({

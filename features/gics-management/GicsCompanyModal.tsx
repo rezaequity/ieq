@@ -195,9 +195,9 @@ export function GicsCompanyModal({
       aria-labelledby="gics-company-modal-title"
     >
       <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-[#CBD5E1] bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-[#F8FAFC] px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-[#E6ECF5] bg-[#F8FAFD] px-5 py-3.5">
           <div>
-            <h2 id="gics-company-modal-title" className="text-[15px] font-semibold text-[#172B4D]">
+            <h2 id="gics-company-modal-title" className="text-[15px] font-semibold text-[#0B1221]">
               {mode === "create" ? "Tambah Perusahaan Baru (GICS)" : `Edit Perusahaan — ${initialCompany?.primaryTicker}`}
             </h2>
             <p className="text-[11px] text-[#64748B]">
@@ -208,7 +208,7 @@ export function GicsCompanyModal({
             type="button"
             onClick={onClose}
             aria-label="Tutup modal"
-            className="rounded p-1 text-[#64748B] hover:bg-[#E2E8F0] hover:text-[#172B4D]"
+            className="rounded p-1 text-[#64748B] hover:bg-[#E6ECF5] hover:text-[#0B1221]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -216,14 +216,14 @@ export function GicsCompanyModal({
 
         <form onSubmit={handleSubmit} className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
           {error && (
-            <div className="rounded border border-[#C65353]/40 bg-[#FFF5F5] px-3 py-2 text-[12px] text-[#A83838]">
+            <div className="rounded border border-[#E11D48]/40 bg-[#FFF5F5] px-3 py-2 text-[12px] text-[#A83838]">
               {error}
             </div>
           )}
 
           {/* Existing Logo Preview & Controls (Edit mode) */}
           {mode === "edit" && initialCompany && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#E6ECF5] bg-[#F8FAFD] px-3.5 py-2.5">
               <div className="flex items-center gap-3">
                 <CompanyLogo
                   ticker={initialCompany.primaryTicker}
@@ -233,7 +233,7 @@ export function GicsCompanyModal({
                   size="lg"
                 />
                 <div>
-                  <div className="text-[12px] font-semibold text-[#172B4D]">
+                  <div className="text-[12px] font-semibold text-[#0B1221]">
                     {initialCompany.logoUrl ? "Logo Perusahaan Tersimpan (R2)" : "Belum Ada Logo Perusahaan"}
                   </div>
                   <div className="text-[11px] text-[#64748B]">
@@ -248,9 +248,9 @@ export function GicsCompanyModal({
                   <button
                     type="button"
                     onClick={() => onOpenLogoUpload(initialCompany)}
-                    className="inline-flex items-center gap-1.5 rounded border border-[#3973B9] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#172B4D] hover:bg-[#EBF2FA]"
+                    className="inline-flex items-center gap-1.5 rounded border border-[#2563EB] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#0B1221] hover:bg-[#EBF2FA]"
                   >
-                    <ImagePlus className="h-3.5 w-3.5 text-[#3973B9]" />
+                    <ImagePlus className="h-3.5 w-3.5 text-[#2563EB]" />
                     {initialCompany.logoUrl ? "Ganti Logo" : "Upload Logo"}
                   </button>
                 )}
@@ -259,7 +259,7 @@ export function GicsCompanyModal({
                     type="button"
                     disabled={deletingLogo}
                     onClick={handleDeleteLogo}
-                    className="inline-flex items-center gap-1 rounded border border-[#C65353]/40 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#A83838] hover:bg-[#FFF5F5] disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded border border-[#E11D48]/40 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#A83838] hover:bg-[#FFF5F5] disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     {deletingLogo ? "Menghapus..." : "Hapus Logo"}
@@ -281,7 +281,7 @@ export function GicsCompanyModal({
                 value={primaryTicker}
                 onChange={(e) => setPrimaryTicker(e.target.value.toUpperCase())}
                 placeholder="BBCA"
-                className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 font-mono text-[12px] font-semibold text-[#172B4D] uppercase focus:border-[#3973B9] focus:outline-none"
+                className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 font-mono text-[12px] font-semibold text-[#0B1221] uppercase focus:border-[#2563EB] focus:outline-none"
               />
             </div>
             <div className="sm:col-span-2">
@@ -294,7 +294,7 @@ export function GicsCompanyModal({
                 value={officialName}
                 onChange={(e) => setOfficialName(e.target.value)}
                 placeholder="Bank Central Asia Tbk."
-                className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+                className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
               />
             </div>
           </div>
@@ -310,7 +310,7 @@ export function GicsCompanyModal({
                 value={exchangeCode}
                 onChange={(e) => setExchangeCode(e.target.value.toUpperCase())}
                 placeholder="IDX"
-                className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 font-mono text-[12px] text-[#17202D] uppercase focus:border-[#3973B9] focus:outline-none"
+                className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 font-mono text-[12px] text-[#0B1221] uppercase focus:border-[#2563EB] focus:outline-none"
               />
             </div>
             <div>
@@ -323,7 +323,7 @@ export function GicsCompanyModal({
                 value={countryName}
                 onChange={(e) => setCountryName(e.target.value)}
                 placeholder="Indonesia"
-                className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+                className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
               />
             </div>
             <div>
@@ -333,7 +333,7 @@ export function GicsCompanyModal({
               <select
                 value={listingBoard}
                 onChange={(e) => setListingBoard(e.target.value)}
-                className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+                className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
               >
                 <option value="">— Belum Ditentukan —</option>
                 <option value="Main">Main (Papan Utama)</option>
@@ -347,16 +347,16 @@ export function GicsCompanyModal({
           </div>
 
           {/* 4-Level GICS Classification */}
-          <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 space-y-3">
+          <div className="rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-3.5 space-y-3">
             <div className="flex items-center justify-between">
-              <div className="text-[12px] font-semibold text-[#172B4D]">
+              <div className="text-[12px] font-semibold text-[#0B1221]">
                 Klasifikasi GICS (4-Level Hirarki)
               </div>
               {subIndustryCode && (
                 <button
                   type="button"
                   onClick={() => handleSectorChange("")}
-                  className="text-[11px] font-medium text-[#3973B9] hover:underline"
+                  className="text-[11px] font-medium text-[#2563EB] hover:underline"
                 >
                   Reset ke Pending
                 </button>
@@ -371,7 +371,7 @@ export function GicsCompanyModal({
                 <select
                   value={sectorCode}
                   onChange={(e) => handleSectorChange(e.target.value)}
-                  className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+                  className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
                 >
                   <option value="">Pending / Belum Dipetakan</option>
                   {taxonomy.sectors.map((s) => (
@@ -389,7 +389,7 @@ export function GicsCompanyModal({
                 <select
                   value={industryGroupCode}
                   onChange={(e) => handleGroupChange(e.target.value)}
-                  className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+                  className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
                 >
                   <option value="">Pilih Industry Group...</option>
                   {filteredGroups.map((g) => (
@@ -407,7 +407,7 @@ export function GicsCompanyModal({
                 <select
                   value={industryCode}
                   onChange={(e) => handleIndustryChange(e.target.value)}
-                  className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+                  className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
                 >
                   <option value="">Pilih Industry...</option>
                   {filteredIndustries.map((i) => (
@@ -425,7 +425,7 @@ export function GicsCompanyModal({
                 <select
                   value={subIndustryCode}
                   onChange={(e) => handleSubIndustryChange(e.target.value)}
-                  className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+                  className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
                 >
                   <option value="">Pilih Sub-Industry...</option>
                   {filteredSubIndustries.map((sub) => (
@@ -449,7 +449,7 @@ export function GicsCompanyModal({
                 value={officialWebsite}
                 onChange={(e) => setOfficialWebsite(e.target.value)}
                 placeholder="https://www.bca.co.id"
-                className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+                className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
               />
             </div>
             <div>
@@ -461,7 +461,7 @@ export function GicsCompanyModal({
                 value={dataSourceLabel}
                 onChange={(e) => setDataSourceLabel(e.target.value)}
                 placeholder="IDX Official + MSCI GICS Review"
-                className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+                className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
               />
             </div>
           </div>
@@ -477,7 +477,7 @@ export function GicsCompanyModal({
                   onClick={() => setIsActive(true)}
                   className={`rounded border px-3 py-1.5 text-[12px] font-medium transition-colors ${
                     isActive
-                      ? "border-[#23856D] bg-[#ECFDF5] text-[#166534]"
+                      ? "border-[#059669] bg-[#ECFDF5] text-[#166534]"
                       : "border-[#CBD5E1] bg-white text-[#64748B]"
                   }`}
                 >
@@ -488,7 +488,7 @@ export function GicsCompanyModal({
                   onClick={() => setIsActive(false)}
                   className={`rounded border px-3 py-1.5 text-[12px] font-medium transition-colors ${
                     !isActive
-                      ? "border-[#C65353] bg-[#FFF5F5] text-[#A83838]"
+                      ? "border-[#E11D48] bg-[#FFF5F5] text-[#A83838]"
                       : "border-[#CBD5E1] bg-white text-[#64748B]"
                   }`}
                 >
@@ -505,23 +505,23 @@ export function GicsCompanyModal({
                 value={rationale}
                 onChange={(e) => setRationale(e.target.value)}
                 placeholder="Alasan pembaruan klasifikasi atau metadata..."
-                className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none"
+                className="w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 border-t border-[#E2E8F0] pt-3">
+          <div className="flex items-center justify-end gap-2 border-t border-[#E6ECF5] pt-3">
             <button
               type="button"
               onClick={onClose}
-              className="rounded border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#475569] hover:bg-[#F8FAFC]"
+              className="rounded border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#475569] hover:bg-[#F8FAFD]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded bg-[#172B4D] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#294765] disabled:opacity-50"
+              className="rounded bg-[#0B1221] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1E293B] disabled:opacity-50"
             >
               {submitting
                 ? "Menyimpan..."

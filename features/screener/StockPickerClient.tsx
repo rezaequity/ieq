@@ -343,10 +343,10 @@ export function StockPickerClient({
   return (
     <div className="space-y-5">
       {/* Header & Mode Switch */}
-      <section className="rounded-md border border-[#E2E8F0] bg-white p-5">
+      <section className="rounded-xl border border-[#E6ECF5] bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-[20px] font-semibold tracking-tight text-[#172B4D]">
+            <h1 className="text-[20px] font-semibold tracking-tight text-[#0B1221]">
               Explainable 9-Pillar Stock Picker
             </h1>
             <p className="mt-1 max-w-3xl text-[12px] text-[#64748B]">
@@ -365,8 +365,8 @@ export function StockPickerClient({
               }}
               className={`inline-flex items-center gap-1.5 rounded border px-3 py-1.5 font-medium transition-colors ${
                 simulationMode
-                  ? "border-[#3973B9] bg-[#3973B9] text-white"
-                  : "border-[#3973B9]/40 bg-[#EBF2FA] text-[#172B4D] hover:bg-[#DCEAF8]"
+                  ? "border-[#2563EB] bg-[#2563EB] text-white"
+                  : "border-[#2563EB]/40 bg-[#EBF2FA] text-[#0B1221] hover:bg-[#DCEAF8]"
               }`}
             >
               <FlaskConical className="h-3.5 w-3.5" />
@@ -376,7 +376,7 @@ export function StockPickerClient({
             <button
               type="button"
               onClick={exportCsv}
-              className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 font-medium text-[#172B4D] hover:bg-[#F5F7FA]"
+              className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 font-medium text-[#0B1221] hover:bg-[#F6F8FC]"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Export CSV</span>
@@ -387,7 +387,7 @@ export function StockPickerClient({
               disabled={saving || simulationMode}
               onClick={handleSaveSnapshot}
               title={simulationMode ? "Simulasi sintetis tidak dapat disimpan sebagai snapshot resmi" : "Simpan snapshot ranking"}
-              className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 font-medium text-[#172B4D] hover:bg-[#F5F7FA] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 font-medium text-[#0B1221] hover:bg-[#F6F8FC] disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5" />
               <span>{saving ? "Menyimpan..." : "Simpan Snapshot"}</span>
@@ -396,7 +396,7 @@ export function StockPickerClient({
         </div>
 
         {/* Template Selector (Compact select on Mobile to keep KPIs above fold; wrapped pills on Desktop) */}
-        <div className="mt-4 border-t border-[#E2E8F0] pt-4">
+        <div className="mt-4 border-t border-[#E6ECF5] pt-4">
           <div className="mb-2 flex items-center justify-between gap-2">
             <label
               htmlFor="stock-picker-template-select"
@@ -414,7 +414,7 @@ export function StockPickerClient({
             id="stock-picker-template-select"
             value={templateCode}
             onChange={(e) => handleTemplateSelect(e.target.value)}
-            className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-2 text-[12px] font-medium text-[#172B4D] md:hidden"
+            className="w-full rounded border border-[#CBD5E1] bg-white px-2.5 py-2 text-[12px] font-medium text-[#0B1221] md:hidden"
           >
             {templates.map((t) => (
               <option key={t.code} value={t.code}>
@@ -432,8 +432,8 @@ export function StockPickerClient({
                 onClick={() => handleTemplateSelect(t.code)}
                 className={`rounded border px-3 py-1.5 text-[12px] font-medium transition-colors ${
                   templateCode === t.code
-                    ? "border-[#172B4D] bg-[#172B4D] text-white"
-                    : "border-[#CBD5E1] bg-white text-[#172B4D] hover:bg-[#F5F7FA]"
+                    ? "border-[#0B1221] bg-[#0B1221] text-white"
+                    : "border-[#CBD5E1] bg-white text-[#0B1221] hover:bg-[#F6F8FC]"
                 }`}
               >
                 {t.name}
@@ -446,8 +446,8 @@ export function StockPickerClient({
         </div>
 
         {/* 5 Ranking Lenses + Filters */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] pt-4">
-          <div className="inline-flex flex-wrap rounded-md border border-[#CBD5E1] bg-[#F8FAFC] p-0.5 text-[12px]">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#E6ECF5] pt-4">
+          <div className="inline-flex flex-wrap rounded-md border border-[#CBD5E1] bg-[#F8FAFD] p-0.5 text-[12px]">
             {LENSES.map((l) => (
               <button
                 key={l.id}
@@ -458,7 +458,7 @@ export function StockPickerClient({
                   void executePreview({ nextLens: l.id });
                 }}
                 className={`rounded px-3 py-1.5 font-medium transition-colors ${
-                  lens === l.id ? "bg-[#294765] text-white" : "text-[#64748B] hover:text-[#172B4D]"
+                  lens === l.id ? "bg-[#1E293B] text-white" : "text-[#64748B] hover:text-[#0B1221]"
                 }`}
               >
                 {l.label}
@@ -478,8 +478,8 @@ export function StockPickerClient({
                   }}
                   className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
                     onlyWithFinancials
-                      ? "bg-[#23856D] text-white"
-                      : "border border-[#23856D]/40 bg-[#ECFDF5] text-[#166534] hover:bg-[#D1FAE5]"
+                      ? "bg-[#059669] text-white"
+                      : "border border-[#059669]/40 bg-[#ECFDF5] text-[#166534] hover:bg-[#D1FAE5]"
                   }`}
                 >
                   Emiten Ber-LK Lengkap ({preview.coverageSummary?.withFinancialsCount ?? 0} /{" "}
@@ -497,7 +497,7 @@ export function StockPickerClient({
                   }}
                 />
 
-                <label className="inline-flex items-center gap-1.5 text-[11px] text-[#294765]">
+                <label className="inline-flex items-center gap-1.5 text-[11px] text-[#1E293B]">
                   <input
                     type="checkbox"
                     checked={excludePending}
@@ -505,7 +505,7 @@ export function StockPickerClient({
                       setExcludePending(e.target.checked);
                       void executePreview({ nextExcludePending: e.target.checked });
                     }}
-                    className="accent-[#172B4D]"
+                    className="accent-[#0B1221]"
                   />
                   <span>Kecualikan Pending GICS</span>
                 </label>
@@ -514,7 +514,7 @@ export function StockPickerClient({
 
             {/* 2-Mode Completeness Gate Preset: Strict 60% vs Early Coverage 40% */}
             <div
-              className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFC] p-0.5 text-[11px]"
+              className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFD] p-0.5 text-[11px]"
               title="Pilih ambang kelengkapan data minimum sebelum emiten masuk ranking"
             >
               <button
@@ -525,8 +525,8 @@ export function StockPickerClient({
                 }}
                 className={`rounded px-2 py-1 font-medium transition-colors ${
                   minCompleteness === 60
-                    ? "bg-[#172B4D] text-white"
-                    : "text-[#64748B] hover:text-[#172B4D]"
+                    ? "bg-[#0B1221] text-white"
+                    : "text-[#64748B] hover:text-[#0B1221]"
                 }`}
               >
                 Strict 60%
@@ -540,7 +540,7 @@ export function StockPickerClient({
                 className={`rounded px-2 py-1 font-medium transition-colors ${
                   minCompleteness === 40
                     ? "bg-[#8F6412] text-white"
-                    : "text-[#64748B] hover:text-[#172B4D]"
+                    : "text-[#64748B] hover:text-[#0B1221]"
                 }`}
               >
                 Early 40%
@@ -552,8 +552,8 @@ export function StockPickerClient({
               onClick={() => setShowWeights((prev) => !prev)}
               className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-[11px] font-medium ${
                 showWeights
-                  ? "border-[#3973B9] bg-[#EBF2FA] text-[#172B4D]"
-                  : "border-[#CBD5E1] bg-white text-[#294765] hover:bg-[#F5F7FA]"
+                  ? "border-[#2563EB] bg-[#EBF2FA] text-[#0B1221]"
+                  : "border-[#CBD5E1] bg-white text-[#1E293B] hover:bg-[#F6F8FC]"
               }`}
             >
               <Sliders className="h-3.5 w-3.5" />
@@ -564,17 +564,17 @@ export function StockPickerClient({
 
         {/* Collapsible 9-Pillar Weight Studio */}
         {showWeights && (
-          <div className="mt-4 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-3">
+          <div className="mt-4 rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-[12px] font-semibold text-[#172B4D]">
+              <div className="text-[12px] font-semibold text-[#0B1221]">
                 Kustomisasi Bobot 9 Pilar (Harus Berjumlah 100%)
               </div>
               <div className="flex items-center gap-2 text-[11px]">
                 <span
                   className={`rounded px-2 py-0.5 font-mono font-semibold ${
                     Math.abs(totalWeight - 100) <= 0.05
-                      ? "bg-[#23856D]/15 text-[#1B6B56]"
-                      : "bg-[#C65353]/15 text-[#A83838]"
+                      ? "bg-[#059669]/15 text-[#1B6B56]"
+                      : "bg-[#E11D48]/15 text-[#A83838]"
                   }`}
                 >
                   Total: {totalWeight.toFixed(1)}%
@@ -582,7 +582,7 @@ export function StockPickerClient({
                 <button
                   type="button"
                   onClick={handleResetWeights}
-                  className="inline-flex items-center gap-1 text-[#3973B9] hover:underline"
+                  className="inline-flex items-center gap-1 text-[#2563EB] hover:underline"
                 >
                   <RotateCcw className="h-3 w-3" /> Reset Default
                 </button>
@@ -591,9 +591,9 @@ export function StockPickerClient({
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               {activeTemplate.pillars.map((p) => (
-                <div key={p.pillarCode} className="rounded border border-[#E2E8F0] bg-white p-2.5">
+                <div key={p.pillarCode} className="rounded border border-[#E6ECF5] bg-white p-2.5">
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-semibold text-[#172B4D]">{formatPillarTitle(p.pillarCode)}</span>
+                    <span className="font-semibold text-[#0B1221]">{formatPillarTitle(p.pillarCode)}</span>
                     <input
                       type="number"
                       min={0}
@@ -622,7 +622,7 @@ export function StockPickerClient({
                   max={100}
                   value={minCompleteness}
                   onChange={(e) => setMinCompleteness(Number(e.target.value))}
-                  className="w-16 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-right font-mono tabular-nums text-[#17202D]"
+                  className="w-16 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-right font-mono tabular-nums text-[#0B1221]"
                 />
                 <span>%</span>
               </label>
@@ -631,7 +631,7 @@ export function StockPickerClient({
                 type="button"
                 disabled={loading || Math.abs(totalWeight - 100) > 0.05}
                 onClick={() => executePreview()}
-                className="rounded bg-[#172B4D] px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-[#294765] disabled:opacity-50"
+                className="rounded bg-[#0B1221] px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-[#1E293B] disabled:opacity-50"
               >
                 {loading ? "Menghitung..." : "Terapkan Bobot & Hitung Ulang"}
               </button>
@@ -642,7 +642,7 @@ export function StockPickerClient({
 
       {/* Banners & Feedback */}
       {errorMsg && (
-        <div className="rounded-md border border-[#C65353]/40 bg-[#C65353]/5 px-4 py-3 text-[12px] text-[#A83838]">
+        <div className="rounded-md border border-[#E11D48]/40 bg-[#E11D48]/5 px-4 py-3 text-[12px] text-[#A83838]">
           {errorMsg}
         </div>
       )}
@@ -651,10 +651,10 @@ export function StockPickerClient({
         <div
           className={`flex items-center justify-between gap-2 rounded-md border px-4 py-2.5 text-[12px] ${
             saveFeedback.type === "ok"
-              ? "border-[#23856D]/40 bg-[#23856D]/10 text-[#1B6B56]"
+              ? "border-[#059669]/40 bg-[#059669]/10 text-[#1B6B56]"
               : saveFeedback.type === "auth"
-                ? "border-[#3973B9]/40 bg-[#F0F6FC] text-[#172B4D]"
-                : "border-[#C65353]/40 bg-[#C65353]/5 text-[#A83838]"
+                ? "border-[#2563EB]/40 bg-[#F0F6FC] text-[#0B1221]"
+                : "border-[#E11D48]/40 bg-[#E11D48]/5 text-[#A83838]"
           }`}
         >
           <span className="flex items-center gap-1.5">
@@ -662,7 +662,7 @@ export function StockPickerClient({
             {saveFeedback.msg}
           </span>
           {saveFeedback.type === "auth" && (
-            <Link href="/auth/sign-in" className="rounded bg-[#172B4D] px-2.5 py-1 text-[11px] font-medium text-white">
+            <Link href="/auth/sign-in" className="rounded bg-[#0B1221] px-2.5 py-1 text-[11px] font-medium text-white">
               Sign In
             </Link>
           )}
@@ -670,8 +670,8 @@ export function StockPickerClient({
       )}
 
       {minCompleteness < 60 && (
-        <div className="flex items-start gap-2 rounded-md border border-[#D69B32]/50 bg-[#FFFBF0] px-4 py-2.5 text-[12px] text-[#7A540E]">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D69B32]" />
+        <div className="flex items-start gap-2 rounded-md border border-[#D97706]/50 bg-[#FFFBF0] px-4 py-2.5 text-[12px] text-[#7A540E]">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
           <span>
             <strong>Mode Early Coverage ({minCompleteness}% · Provisional):</strong> Ambang kelengkapan diturunkan sementara untuk tahap awal ingest data. Untuk keputusan final institusional, kembalikan ke <strong>Strict 60%</strong>.
           </span>
@@ -679,8 +679,8 @@ export function StockPickerClient({
       )}
 
       {preview.isSyntheticSimulation ? (
-        <div className="flex items-start gap-2.5 rounded-md border border-[#3973B9]/40 bg-[#F0F6FC] px-4 py-3 text-[12px] text-[#172B4D]">
-          <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-[#3973B9]" />
+        <div className="flex items-start gap-2.5 rounded-md border border-[#2563EB]/40 bg-[#F0F6FC] px-4 py-3 text-[12px] text-[#0B1221]">
+          <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
           <div>
             <strong>Mode Simulasi Sintetis Aktif (Terisolasi):</strong> Menjalankan mesin scoring 9-pillar asli pada{" "}
             <strong>12 benchmark sintetis (<code className="font-mono">SIM*</code>)</strong> — BUKAN data emiten IDX sungguhan. Perhatikan bahwa{" "}
@@ -690,8 +690,8 @@ export function StockPickerClient({
         </div>
       ) : (
         r.eligibleCount === 0 && (
-          <div className="flex items-start gap-2.5 rounded-md border border-[#D69B32]/40 bg-[#FFFBF0] px-4 py-3 text-[12px] text-[#7A540E]">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D69B32]" />
+          <div className="flex items-start gap-2.5 rounded-md border border-[#D97706]/40 bg-[#FFFBF0] px-4 py-3 text-[12px] text-[#7A540E]">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
             <div>
               <strong>Gerbang Kecukupan Data Aktif (Zero Fabrication):</strong> Saat ini{" "}
               <strong>0 / {r.cohortCount} emiten IDX live</strong> lolos ambang kelengkapan finansial{" "}
@@ -702,7 +702,7 @@ export function StockPickerClient({
                   setSimulationMode(true);
                   void executePreview({ nextSim: true });
                 }}
-                className="font-semibold text-[#172B4D] underline hover:text-[#3973B9]"
+                className="font-semibold text-[#0B1221] underline hover:text-[#2563EB]"
               >
                 Uji Simulasi Sintetis (12 Benchmark)
               </button>
@@ -714,24 +714,24 @@ export function StockPickerClient({
 
       {/* Cohort Summary KPI Strip */}
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <div className="rounded-md border border-[#E2E8F0] bg-white px-4 py-3">
+        <div className="rounded-xl border border-[#E6ECF5] bg-white px-4 py-3">
           <div className="text-[11px] uppercase text-[#64748B]">Cohort Terfilter</div>
-          <div className="mt-0.5 text-[20px] font-semibold text-[#172B4D] tabular-nums">{r.cohortCount}</div>
+          <div className="mt-0.5 text-[20px] font-semibold text-[#0B1221] tabular-nums">{r.cohortCount}</div>
           <div className="text-[11px] text-[#64748B]">{r.filteredOutCount} tersaring filter awal</div>
         </div>
-        <div className="rounded-md border border-[#E2E8F0] bg-white px-4 py-3">
+        <div className="rounded-xl border border-[#E6ECF5] bg-white px-4 py-3">
           <div className="text-[11px] uppercase text-[#64748B]">Eligible Ranked</div>
-          <div className="mt-0.5 text-[20px] font-semibold text-[#23856D] tabular-nums">{r.eligibleCount}</div>
+          <div className="mt-0.5 text-[20px] font-semibold text-[#059669] tabular-nums">{r.eligibleCount}</div>
           <div className="text-[11px] text-[#64748B]">Lolos gerbang ≥ {minCompleteness}%</div>
         </div>
-        <div className="rounded-md border border-[#E2E8F0] bg-white px-4 py-3">
+        <div className="rounded-xl border border-[#E6ECF5] bg-white px-4 py-3">
           <div className="text-[11px] uppercase text-[#64748B]">Ineligible (Isolated)</div>
           <div className="mt-0.5 text-[20px] font-semibold text-[#8F6412] tabular-nums">{r.ineligibleCount}</div>
           <div className="text-[11px] text-[#64748B]">Tidak mencemari persentil peer</div>
         </div>
-        <div className="rounded-md border border-[#E2E8F0] bg-white px-4 py-3">
+        <div className="rounded-xl border border-[#E6ECF5] bg-white px-4 py-3">
           <div className="text-[11px] uppercase text-[#64748B]">Winsorization (P5–P95)</div>
-          <div className="mt-0.5 text-[16px] font-semibold text-[#172B4D]">
+          <div className="mt-0.5 text-[16px] font-semibold text-[#0B1221]">
             {r.winsorizationActive ? "Aktif (n ≥ 10)" : "Exact Min-Max (n < 10)"}
           </div>
           <div className="text-[11px] text-[#64748B]">Formula {r.formulaVersion}</div>
@@ -739,16 +739,16 @@ export function StockPickerClient({
       </section>
 
       {/* Ranked & Ineligible Tables */}
-      <section className="overflow-hidden rounded-md border border-[#E2E8F0] bg-white">
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-[#F8FAFC] px-4">
+      <section className="overflow-hidden rounded-xl border border-[#E6ECF5] bg-white">
+        <div className="flex items-center justify-between border-b border-[#E6ECF5] bg-[#F8FAFD] px-4">
           <div className="flex gap-1">
             <button
               type="button"
               onClick={() => setActiveTableTab("eligible")}
               className={`border-b-2 px-3 py-2.5 text-[12px] font-semibold ${
                 activeTableTab === "eligible"
-                  ? "border-[#172B4D] text-[#172B4D]"
-                  : "border-transparent text-[#64748B] hover:text-[#172B4D]"
+                  ? "border-[#0B1221] text-[#0B1221]"
+                  : "border-transparent text-[#64748B] hover:text-[#0B1221]"
               }`}
             >
               Peringkat Eligible ({r.eligibleCount})
@@ -758,8 +758,8 @@ export function StockPickerClient({
               onClick={() => setActiveTableTab("ineligible")}
               className={`border-b-2 px-3 py-2.5 text-[12px] font-semibold ${
                 activeTableTab === "ineligible"
-                  ? "border-[#172B4D] text-[#172B4D]"
-                  : "border-transparent text-[#64748B] hover:text-[#172B4D]"
+                  ? "border-[#0B1221] text-[#0B1221]"
+                  : "border-transparent text-[#64748B] hover:text-[#0B1221]"
               }`}
             >
               Antrean Ineligible / Data Kurang ({r.ineligibleCount})
@@ -769,7 +769,7 @@ export function StockPickerClient({
             <button
               type="button"
               onClick={selectTopFour}
-              className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 font-medium text-[#294765] hover:border-[#3973B9] hover:text-[#3973B9]"
+              className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 font-medium text-[#1E293B] hover:border-[#2563EB] hover:text-[#2563EB]"
             >
               Pilih Top 4
             </button>
@@ -777,7 +777,7 @@ export function StockPickerClient({
               (preview.isSyntheticSimulation ? (
                 <span
                   title="Simulasi sintetis menggunakan ticker SIM*; pindah ke Data Live IDX untuk membandingkan emiten BEI asli di /compare"
-                  className="inline-flex items-center gap-1.5 rounded bg-[#294765] px-3 py-1 font-medium text-white"
+                  className="inline-flex items-center gap-1.5 rounded bg-[#1E293B] px-3 py-1 font-medium text-white"
                 >
                   <Scale className="h-3.5 w-3.5" />
                   <span>{selectedTickers.length} Simulasi Dipilih (Mode Demo)</span>
@@ -785,7 +785,7 @@ export function StockPickerClient({
               ) : (
                 <Link
                   href={`/compare?tickers=${encodeURIComponent(selectedTickers.join(","))}`}
-                  className="inline-flex items-center gap-1.5 rounded bg-[#3973B9] px-3 py-1 font-medium text-white transition-colors hover:bg-[#294765]"
+                  className="inline-flex items-center gap-1.5 rounded bg-[#2563EB] px-3 py-1 font-medium text-white transition-colors hover:bg-[#1E293B]"
                 >
                   <Scale className="h-3.5 w-3.5" />
                   <span>Bandingkan {selectedTickers.length} Saham Terpilih →</span>
@@ -795,7 +795,7 @@ export function StockPickerClient({
               <button
                 type="button"
                 onClick={() => setSelectedTickers([])}
-                className="text-[#64748B] hover:text-[#C65353]"
+                className="text-[#64748B] hover:text-[#E11D48]"
               >
                 Clear ({selectedTickers.length})
               </button>
@@ -813,7 +813,7 @@ export function StockPickerClient({
             ) : (
               <table className="w-full border-collapse text-left text-[12px]">
                 <thead>
-                  <tr className="border-b border-[#E2E8F0] bg-white text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+                  <tr className="border-b border-[#E6ECF5] bg-white text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
                     <th className="w-9 px-3 py-2.5 text-center">Pilih</th>
                     <th className="px-3 py-2.5 text-center">Rank</th>
                     <th className="px-3 py-2.5">Emiten</th>
@@ -845,10 +845,10 @@ export function StockPickerClient({
                           aria-label={`Pilih ${row.primaryTicker} untuk perbandingan`}
                           checked={selectedTickers.includes(row.primaryTicker)}
                           onChange={() => toggleSelectTicker(row.primaryTicker)}
-                          className="h-3.5 w-3.5 cursor-pointer accent-[#172B4D]"
+                          className="h-3.5 w-3.5 cursor-pointer accent-[#0B1221]"
                         />
                       </td>
-                      <td className="px-3 py-2.5 text-center font-mono font-bold text-[#172B4D] tabular-nums">
+                      <td className="px-3 py-2.5 text-center font-mono font-bold text-[#0B1221] tabular-nums">
                         #{row.overallRank}
                       </td>
                       <td className="px-3 py-2.5">
@@ -860,14 +860,14 @@ export function StockPickerClient({
                             size="xs"
                           />
                           <div className="min-w-0">
-                            <div className="font-mono font-bold text-[#172B4D]">{row.primaryTicker}</div>
+                            <div className="font-mono font-bold text-[#0B1221]">{row.primaryTicker}</div>
                             <div className="max-w-[200px] truncate text-[11px] text-[#64748B]">
                               {row.officialName}
                             </div>
                           </div>
                         </div>
                       </td>
-                      <td className="px-3 py-2.5 text-right font-mono font-bold text-[#3973B9] tabular-nums">
+                      <td className="px-3 py-2.5 text-right font-mono font-bold text-[#2563EB] tabular-nums">
                         {row.activeLensScore?.toFixed(1) ?? "—"}
                       </td>
                       <td className="px-3 py-2.5 text-right font-mono tabular-nums">{row.overallScore?.toFixed(1) ?? "—"}</td>
@@ -875,12 +875,12 @@ export function StockPickerClient({
                       <td className="px-3 py-2.5 text-right font-mono tabular-nums">{row.valueScore?.toFixed(1) ?? "—"}</td>
                       <td className="px-3 py-2.5 text-right font-mono tabular-nums">{row.qualityScore?.toFixed(1) ?? "—"}</td>
                       <td className="px-3 py-2.5 text-right font-mono tabular-nums">{row.riskAdjustedScore?.toFixed(1) ?? "—"}</td>
-                      <td className="px-3 py-2.5 text-right font-mono text-[#23856D] tabular-nums">
+                      <td className="px-3 py-2.5 text-right font-mono text-[#059669] tabular-nums">
                         {row.dataCoveragePct.toFixed(0)}%
                       </td>
                       <td className="px-3 py-2.5 text-right">
-                        <span className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] font-medium text-[#172B4D]">
-                          <Info className="h-3 w-3 text-[#3973B9]" />
+                        <span className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px] font-medium text-[#0B1221]">
+                          <Info className="h-3 w-3 text-[#2563EB]" />
                           Audit
                         </span>
                       </td>
@@ -892,7 +892,7 @@ export function StockPickerClient({
           ) : (
             <table className="w-full border-collapse text-left text-[12px]">
               <thead>
-                <tr className="border-b border-[#E2E8F0] bg-white text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+                <tr className="border-b border-[#E6ECF5] bg-white text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
                   <th className="w-9 px-3 py-2.5 text-center">Pilih</th>
                   <th className="px-3 py-2.5">Emiten</th>
                   <th className="px-3 py-2.5">Sektor / Archetype</th>
@@ -902,20 +902,20 @@ export function StockPickerClient({
               </thead>
               <tbody className="divide-y divide-[#F1F5F9]">
                 {r.ineligible.slice(0, 30).map((row) => (
-                  <tr key={row.companyId} className="hover:bg-[#F8FAFC]">
+                  <tr key={row.companyId} className="hover:bg-[#F8FAFD]">
                     <td className="px-3 py-2 text-center">
                       <input
                         type="checkbox"
                         aria-label={`Pilih ${row.primaryTicker} untuk perbandingan`}
                         checked={selectedTickers.includes(row.primaryTicker)}
                         onChange={() => toggleSelectTicker(row.primaryTicker)}
-                        className="h-3.5 w-3.5 cursor-pointer accent-[#172B4D]"
+                        className="h-3.5 w-3.5 cursor-pointer accent-[#0B1221]"
                       />
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">
                       <div className="flex items-center gap-2">
                         <CompanyLogo ticker={row.primaryTicker} sectorCode={row.sectorCode} size="xs" />
-                        <span className="font-mono font-bold text-[#172B4D]">{row.primaryTicker}</span>
+                        <span className="font-mono font-bold text-[#0B1221]">{row.primaryTicker}</span>
                         <span className="max-w-[180px] truncate text-[#64748B]">{row.officialName}</span>
                       </div>
                     </td>
@@ -947,7 +947,7 @@ export function StockPickerClient({
             onClick={(e) => e.stopPropagation()}
             className="flex h-full w-full max-w-xl flex-col overflow-y-auto overscroll-contain bg-white shadow-2xl"
           >
-            <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[#E2E8F0] bg-white px-5 py-4">
+            <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[#E6ECF5] bg-white px-5 py-4">
               <div className="flex items-center gap-3">
                 <CompanyLogo
                   ticker={drawerIssuer.primaryTicker}
@@ -957,10 +957,10 @@ export function StockPickerClient({
                 />
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-[15px] font-bold text-[#172B4D]">
+                    <span className="font-mono text-[15px] font-bold text-[#0B1221]">
                       {drawerIssuer.primaryTicker}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded bg-[#172B4D] px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
+                    <span className="inline-flex items-center gap-1 rounded bg-[#0B1221] px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
                       <Award className="h-3 w-3" /> Rank #{drawerIssuer.overallRank}
                     </span>
                   </div>
@@ -971,7 +971,7 @@ export function StockPickerClient({
                 type="button"
                 onClick={() => setDrawerIssuer(null)}
                 aria-label="Tutup drawer"
-                className="rounded p-1.5 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#172B4D]"
+                className="rounded p-1.5 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0B1221]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -980,21 +980,21 @@ export function StockPickerClient({
             <div className="space-y-5 p-5">
               {/* Top Score Cards */}
               <div className="grid grid-cols-3 gap-2.5 text-center">
-                <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
+                <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-2.5">
                   <div className="text-[10px] uppercase text-[#64748B]">Active Lens</div>
-                  <div className="mt-0.5 text-[20px] font-bold text-[#3973B9] tabular-nums">
+                  <div className="mt-0.5 text-[20px] font-bold text-[#2563EB] tabular-nums">
                     {drawerIssuer.activeLensScore?.toFixed(1) ?? "—"}
                   </div>
                 </div>
-                <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
+                <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-2.5">
                   <div className="text-[10px] uppercase text-[#64748B]">Overall 9-Pillar</div>
-                  <div className="mt-0.5 text-[20px] font-bold text-[#172B4D] tabular-nums">
+                  <div className="mt-0.5 text-[20px] font-bold text-[#0B1221] tabular-nums">
                     {drawerIssuer.overallScore?.toFixed(1) ?? "—"}
                   </div>
                 </div>
-                <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
+                <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-2.5">
                   <div className="text-[10px] uppercase text-[#64748B]">Cohort / Coverage</div>
-                  <div className="mt-0.5 text-[15px] font-bold text-[#23856D] tabular-nums">
+                  <div className="mt-0.5 text-[15px] font-bold text-[#059669] tabular-nums">
                     n={drawerIssuer.cohortSize} · {drawerIssuer.dataCoveragePct.toFixed(0)}%
                   </div>
                 </div>
@@ -1008,9 +1008,9 @@ export function StockPickerClient({
 
               {/* Strengths & Weaknesses */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded border border-[#23856D]/30 bg-[#23856D]/5 p-3">
+                <div className="rounded border border-[#059669]/30 bg-[#059669]/5 p-3">
                   <div className="text-[11px] font-semibold uppercase text-[#1B6B56]">Kekuatan Utama</div>
-                  <ul className="mt-1.5 space-y-1 text-[11px] text-[#17202D]">
+                  <ul className="mt-1.5 space-y-1 text-[11px] text-[#0B1221]">
                     {drawerIssuer.strengths.length > 0 ? (
                       drawerIssuer.strengths.map((s) => <li key={s}>• {s}</li>)
                     ) : (
@@ -1018,9 +1018,9 @@ export function StockPickerClient({
                     )}
                   </ul>
                 </div>
-                <div className="rounded border border-[#C65353]/30 bg-[#C65353]/5 p-3">
+                <div className="rounded border border-[#E11D48]/30 bg-[#E11D48]/5 p-3">
                   <div className="text-[11px] font-semibold uppercase text-[#A83838]">Area Lemah / Risiko</div>
-                  <ul className="mt-1.5 space-y-1 text-[11px] text-[#17202D]">
+                  <ul className="mt-1.5 space-y-1 text-[11px] text-[#0B1221]">
                     {drawerIssuer.weaknesses.length > 0 ? (
                       drawerIssuer.weaknesses.map((w) => <li key={w}>• {w}</li>)
                     ) : (
@@ -1032,24 +1032,24 @@ export function StockPickerClient({
 
               {/* 9-Pillar Breakdown Bars */}
               <div>
-                <h3 className="text-[13px] font-semibold text-[#172B4D]">
+                <h3 className="text-[13px] font-semibold text-[#0B1221]">
                   Rincian Skor 9 Pilar (Normalization: {drawerIssuer.normalizationScope})
                 </h3>
                 <div className="mt-2.5 space-y-2">
                   {Object.entries(drawerIssuer.pillarScores).map(([pcode, ps]) => (
                     <div key={pcode} className="space-y-1">
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-medium text-[#17202D]">
+                        <span className="font-medium text-[#0B1221]">
                           {formatPillarTitle(pcode)}{" "}
                           <span className="text-[#64748B]">(bobot {ps.weightPct}%)</span>
                         </span>
-                        <span className="font-mono font-semibold text-[#172B4D] tabular-nums">
+                        <span className="font-mono font-semibold text-[#0B1221] tabular-nums">
                           {ps.score !== null ? `${ps.score.toFixed(1)} / 100` : "—"}
                         </span>
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-[#EEF2F6]">
                         <div
-                          className="h-full rounded-full bg-[#3973B9]"
+                          className="h-full rounded-full bg-[#2563EB]"
                           style={{ width: `${Math.max(0, Math.min(100, ps.score ?? 0))}%` }}
                         />
                       </div>
@@ -1063,13 +1063,13 @@ export function StockPickerClient({
 
               {/* Metric-Level Contribution Audit Table */}
               <div>
-                <h3 className="text-[13px] font-semibold text-[#172B4D]">
+                <h3 className="text-[13px] font-semibold text-[#0B1221]">
                   Ledger Kontribusi Metrik (Raw vs Peer Median)
                 </h3>
-                <div className="mt-2 overflow-x-auto rounded border border-[#E2E8F0]">
+                <div className="mt-2 overflow-x-auto rounded border border-[#E6ECF5]">
                   <table className="w-full border-collapse text-left text-[11px]">
                     <thead>
-                      <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-semibold uppercase text-[#64748B]">
+                      <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[10px] font-semibold uppercase text-[#64748B]">
                         <th className="px-2.5 py-2">Metrik</th>
                         <th className="px-2.5 py-2 text-right">Raw</th>
                         <th className="px-2.5 py-2 text-right">Peer Med.</th>
@@ -1079,7 +1079,7 @@ export function StockPickerClient({
                     <tbody className="divide-y divide-[#F1F5F9]">
                       {drawerIssuer.metricContributions.map((mc) => (
                         <tr key={`${mc.pillarCode}_${mc.metricCode}`}>
-                          <td className="px-2.5 py-1.5 font-mono text-[#172B4D]">
+                          <td className="px-2.5 py-1.5 font-mono text-[#0B1221]">
                             {mc.metricCode}{" "}
                             <span className="text-[9px] text-[#64748B]">
                               ({mc.direction === "lower_better" ? "↓" : "↑"})
@@ -1091,7 +1091,7 @@ export function StockPickerClient({
                           <td className="px-2.5 py-1.5 text-right font-mono text-[#64748B] tabular-nums">
                             {formatMetricRaw(mc.metricCode, mc.peerMedian)}
                           </td>
-                          <td className="px-2.5 py-1.5 text-right font-mono font-semibold text-[#172B4D] tabular-nums">
+                          <td className="px-2.5 py-1.5 text-right font-mono font-semibold text-[#0B1221] tabular-nums">
                             {mc.normalizedScore !== null ? mc.normalizedScore.toFixed(1) : "—"}
                           </td>
                         </tr>
@@ -1102,16 +1102,16 @@ export function StockPickerClient({
               </div>
 
               {!preview.isSyntheticSimulation && (
-                <div className="flex gap-2 border-t border-[#E2E8F0] pt-3">
+                <div className="flex gap-2 border-t border-[#E6ECF5] pt-3">
                   <Link
                     href={`/companies/${drawerIssuer.primaryTicker}`}
-                    className="flex-1 rounded bg-[#172B4D] px-3 py-2 text-center text-[12px] font-medium text-white hover:bg-[#294765]"
+                    className="flex-1 rounded bg-[#0B1221] px-3 py-2 text-center text-[12px] font-medium text-white hover:bg-[#1E293B]"
                   >
                     Buka Workstation {drawerIssuer.primaryTicker}
                   </Link>
                   <Link
                     href={`/compare?ticker=${drawerIssuer.primaryTicker}`}
-                    className="rounded border border-[#CBD5E1] px-3 py-2 text-[12px] font-medium text-[#172B4D] hover:bg-[#F5F7FA]"
+                    className="rounded border border-[#CBD5E1] px-3 py-2 text-[12px] font-medium text-[#0B1221] hover:bg-[#F6F8FC]"
                   >
                     Compare Peer
                   </Link>

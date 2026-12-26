@@ -348,14 +348,14 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
           aria-label="Company Intelligence sections"
           className="no-scrollbar flex items-center gap-1 overflow-x-auto px-3 pr-8"
         >
-          <div className="mr-2 hidden sm:flex shrink-0 items-center gap-1.5 border-r border-[#E2E8F0] pr-3 py-2">
+          <div className="mr-2 hidden sm:flex shrink-0 items-center gap-1.5 border-r border-[#E6ECF5] pr-3 py-2">
             <CompanyLogo
               ticker={company.primaryTicker}
               name={company.officialName}
               sectorCode={snapshot?.sectorCode}
               size="xs"
             />
-            <span className="font-mono text-[11px] font-bold text-[#172B4D]">
+            <span className="font-mono text-[11px] font-bold text-[#0B1221]">
               {company.primaryTicker}
             </span>
           </div>
@@ -370,8 +370,8 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
                 onClick={() => setActiveTab(t.id)}
                 className={`border-b-2 px-3 py-2.5 text-[12px] font-semibold whitespace-nowrap transition-colors ${
                   active
-                    ? "border-[#172B4D] text-[#172B4D]"
-                    : "border-transparent text-[#64748B] hover:text-[#172B4D]"
+                    ? "border-[#0B1221] text-[#0B1221]"
+                    : "border-transparent text-[#64748B] hover:text-[#0B1221]"
                 }`}
               >
                 {t.label}
@@ -389,8 +389,8 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
       {activeTab === "overview" && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">
-            <section className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-3">
-              <h2 className="text-[14px] font-semibold text-[#172B4D]">
+            <section className="rounded-xl border border-[#E6ECF5] bg-white p-4 space-y-3">
+              <h2 className="text-[14px] font-semibold text-[#0B1221]">
                 Business Model &amp; Primary GICS Rationale
               </h2>
               <dl className="grid grid-cols-1 gap-3 text-[12px] sm:grid-cols-2">
@@ -398,19 +398,19 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
                   <dt className="text-[11px] font-semibold uppercase text-[#64748B]">
                     Principal Business Activity
                   </dt>
-                  <dd className="mt-1 text-[#17202D]">{profile?.principalBusinessActivity ?? "—"}</dd>
+                  <dd className="mt-1 text-[#0B1221]">{profile?.principalBusinessActivity ?? "—"}</dd>
                 </div>
                 <div>
                   <dt className="text-[11px] font-semibold uppercase text-[#64748B]">
                     Main Products / Services
                   </dt>
-                  <dd className="mt-1 text-[#17202D]">{profile?.mainProductsServices ?? "—"}</dd>
+                  <dd className="mt-1 text-[#0B1221]">{profile?.mainProductsServices ?? "—"}</dd>
                 </div>
                 <div className="sm:col-span-2">
                   <dt className="text-[11px] font-semibold uppercase text-[#64748B]">
                     Business Model Summary
                   </dt>
-                  <dd className="mt-1 leading-relaxed text-[#17202D]">
+                  <dd className="mt-1 leading-relaxed text-[#0B1221]">
                     {profile?.businessModelSummary ?? "—"}
                   </dd>
                 </div>
@@ -418,7 +418,7 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
                   <dt className="text-[11px] font-semibold uppercase text-[#64748B]">
                     Classification Rationale
                   </dt>
-                  <dd className="mt-1 leading-relaxed text-[#17202D]">
+                  <dd className="mt-1 leading-relaxed text-[#0B1221]">
                     {classification?.rationale ?? "—"}
                   </dd>
                 </div>
@@ -426,36 +426,36 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
             </section>
 
             {/* Analytical Archetype Summary */}
-            <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
-              <h2 className="text-[14px] font-semibold text-[#172B4D]">
+            <section className="rounded-xl border border-[#E6ECF5] bg-white p-4">
+              <h2 className="text-[14px] font-semibold text-[#0B1221]">
                 Accounting &amp; Analytical Framework ({policy.label})
               </h2>
               <p className="mt-1 text-[12px] text-[#64748B]">{policy.note}</p>
               <div className="mt-3 grid grid-cols-1 gap-3 text-[12px] md:grid-cols-2">
-                <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-                  <div className="text-[11px] font-semibold uppercase text-[#294765]">
+                <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-3">
+                  <div className="text-[11px] font-semibold uppercase text-[#1E293B]">
                     Primary Ratios &amp; KPIs
                   </div>
                   <div className="mt-1.5 flex flex-wrap gap-1">
                     {policy.primaryRatioCodes.map((code) => (
                       <span
                         key={code}
-                        className="rounded border border-[#CBD5E1] bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#172B4D]"
+                        className="rounded border border-[#CBD5E1] bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#0B1221]"
                       >
                         {code}
                       </span>
                     ))}
                   </div>
                 </div>
-                <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-                  <div className="text-[11px] font-semibold uppercase text-[#294765]">
+                <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-3">
+                  <div className="text-[11px] font-semibold uppercase text-[#1E293B]">
                     Recommended Valuation Methods
                   </div>
                   <div className="mt-1.5 flex flex-wrap gap-1">
                     {policy.recommendedValuationMethods.map((m) => (
                       <span
                         key={m}
-                        className="rounded border border-[#3973B9]/30 bg-[#3973B9]/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#172B4D]"
+                        className="rounded border border-[#2563EB]/30 bg-[#2563EB]/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#0B1221]"
                       >
                         {m}
                       </span>
@@ -467,12 +467,12 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
           </div>
 
           <aside className="space-y-4">
-            <div className="rounded-md border border-[#E2E8F0] bg-white p-4">
-              <h2 className="text-[14px] font-semibold text-[#172B4D]">Listing &amp; Provenance</h2>
+            <div className="rounded-xl border border-[#E6ECF5] bg-white p-4">
+              <h2 className="text-[14px] font-semibold text-[#0B1221]">Listing &amp; Provenance</h2>
               <dl className="mt-3 space-y-2 text-[12px]">
                 <div className="flex justify-between gap-2">
                   <dt className="text-[#64748B]">Listing Status</dt>
-                  <dd className="text-right font-medium text-[#17202D]">
+                  <dd className="text-right font-medium text-[#0B1221]">
                     {company.listingStatusNote ?? company.listingStatus}
                   </dd>
                 </div>
@@ -486,13 +486,13 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-[#64748B]">Review Status</dt>
-                  <dd className="text-right font-medium text-[#294765]">
+                  <dd className="text-right font-medium text-[#1E293B]">
                     {classification?.reviewStatus ?? "—"}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-[#64748B]">Date Accessed</dt>
-                  <dd className="tabular-nums text-[#17202D]">{classification?.dateAccessed ?? "—"}</dd>
+                  <dd className="tabular-nums text-[#0B1221]">{classification?.dateAccessed ?? "—"}</dd>
                 </div>
                 {classification?.sourceUrl && (
                   <div className="border-t border-[#F1F5F9] pt-2">
@@ -502,7 +502,7 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
                         href={classification.sourceUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] text-[#3973B9] hover:underline"
+                        className="text-[11px] text-[#2563EB] hover:underline"
                       >
                         {classification.sourceUrl}
                       </a>
@@ -512,8 +512,8 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
               </dl>
             </div>
 
-            <div className="rounded-md border border-[#E2E8F0] bg-white p-4">
-              <h2 className="text-[14px] font-semibold text-[#172B4D]">
+            <div className="rounded-xl border border-[#E6ECF5] bg-white p-4">
+              <h2 className="text-[14px] font-semibold text-[#0B1221]">
                 Sub-Industry Peers ({peers.length})
               </h2>
               {peers.length === 0 ? (
@@ -528,10 +528,10 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
                     <Link
                       key={p.primaryTicker}
                       href={`/companies/${p.primaryTicker}`}
-                      className="flex items-center justify-between py-2 text-[12px] hover:text-[#3973B9]"
+                      className="flex items-center justify-between py-2 text-[12px] hover:text-[#2563EB]"
                     >
                       <div className="min-w-0">
-                        <span className="font-semibold text-[#172B4D]">{p.primaryTicker}</span>
+                        <span className="font-semibold text-[#0B1221]">{p.primaryTicker}</span>
                         <span className="ml-2 truncate text-[#64748B]">{p.officialName}</span>
                       </div>
                       <ConfidenceBadge confidence={p.confidenceLevel} />
@@ -554,14 +554,14 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
             onOpenManager={(t) => setManagerTab(t)}
             onRefresh={reloadResearch}
           />
-          <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
-            <h2 className="text-[14px] font-semibold text-[#172B4D]">
+          <section className="rounded-xl border border-[#E6ECF5] bg-white p-4">
+            <h2 className="text-[14px] font-semibold text-[#0B1221]">
               Operating Segments &amp; Revenue/Profit Contribution
             </h2>
             {financials.segments.length === 0 ? (
-              <div className="mt-3 space-y-2.5 rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4 text-[12px] text-[#64748B]">
+              <div className="mt-3 space-y-2.5 rounded border border-dashed border-[#CBD5E1] bg-[#F8FAFD] p-4 text-[12px] text-[#64748B]">
                 <div>
-                  <strong className="text-[#172B4D]">
+                  <strong className="text-[#0B1221]">
                     Data segmen teraudit untuk {company.primaryTicker} belum diunggah.
                   </strong>{" "}
                   {profile?.operatingSegmentsSummary && (
@@ -569,10 +569,10 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
                   )}
                 </div>
                 <details className="text-[11px]">
-                  <summary className="cursor-pointer font-medium text-[#3973B9] hover:underline">
+                  <summary className="cursor-pointer font-medium text-[#2563EB] hover:underline">
                     Panduan Import Data (Admin)
                   </summary>
-                  <div className="mt-1.5 rounded border border-[#E2E8F0] bg-white p-2.5 font-mono text-[11px] text-[#294765]">
+                  <div className="mt-1.5 rounded border border-[#E6ECF5] bg-white p-2.5 font-mono text-[11px] text-[#1E293B]">
                     python data-pipeline/import_financials.py --segments-csv data/templates/segment_financials_template.csv
                   </div>
                 </details>
@@ -581,7 +581,7 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full border-collapse text-left text-[12px]">
                   <thead>
-                    <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase text-[#64748B]">
+                    <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[11px] font-semibold uppercase text-[#64748B]">
                       <th className="px-3 py-2">FY</th>
                       <th className="px-3 py-2">Segment</th>
                       <th className="px-3 py-2 text-right">Revenue</th>
@@ -591,11 +591,11 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
                       <th className="px-3 py-2 text-right">Assets</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
+                  <tbody className="divide-y divide-[#E6ECF5]">
                     {financials.segments.map((row, idx) => (
                       <tr key={idx}>
                         <td className="px-3 py-2 tabular-nums">FY{String(row.fiscalYear)}</td>
-                        <td className="px-3 py-2 font-medium text-[#172B4D]">{String(row.segmentName)}</td>
+                        <td className="px-3 py-2 font-medium text-[#0B1221]">{String(row.segmentName)}</td>
                         <td className="px-3 py-2 text-right tabular-nums">
                           {formatNullableNumber(row.revenue as number | null)}
                         </td>
@@ -620,8 +620,8 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
           </section>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
-              <h3 className="text-[13px] font-semibold text-[#172B4D]">
+            <section className="rounded-xl border border-[#E6ECF5] bg-white p-4">
+              <h3 className="text-[13px] font-semibold text-[#0B1221]">
                 Subsidiaries ({driversData.subsidiaries.length})
               </h3>
               {driversData.subsidiaries.length === 0 ? (
@@ -632,7 +632,7 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
                 <ul className="mt-2 divide-y divide-[#F1F5F9] text-[12px]">
                   {driversData.subsidiaries.map((s) => (
                     <li key={s.id} className="flex justify-between py-1.5">
-                      <span className="font-medium text-[#17202D]">{s.subsidiaryName}</span>
+                      <span className="font-medium text-[#0B1221]">{s.subsidiaryName}</span>
                       <span className="tabular-nums text-[#64748B]">
                         {formatNullablePercent(s.ownershipPct)}
                       </span>
@@ -642,8 +642,8 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
               )}
             </section>
 
-            <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
-              <h3 className="text-[13px] font-semibold text-[#172B4D]">
+            <section className="rounded-xl border border-[#E6ECF5] bg-white p-4">
+              <h3 className="text-[13px] font-semibold text-[#0B1221]">
                 Geographic Exposure ({driversData.geographicExposures.length})
               </h3>
               {driversData.geographicExposures.length === 0 ? (
@@ -674,19 +674,19 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
         <div className="space-y-4">
           {industryProfile && (
             <section className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              <div className="rounded-md border border-[#E2E8F0] bg-white p-4">
-                <h2 className="text-[12px] font-semibold uppercase text-[#294765]">
+              <div className="rounded-xl border border-[#E6ECF5] bg-white p-4">
+                <h2 className="text-[12px] font-semibold uppercase text-[#1E293B]">
                   Sub-Industry Key Drivers ({snapshot?.subIndustryName})
                 </h2>
-                <p className="mt-1.5 text-[12px] leading-relaxed text-[#17202D]">
+                <p className="mt-1.5 text-[12px] leading-relaxed text-[#0B1221]">
                   {industryProfile.keyIndustryDrivers}
                 </p>
               </div>
-              <div className="rounded-md border border-[#E2E8F0] bg-white p-4">
-                <h2 className="text-[12px] font-semibold uppercase text-[#294765]">
+              <div className="rounded-xl border border-[#E6ECF5] bg-white p-4">
+                <h2 className="text-[12px] font-semibold uppercase text-[#1E293B]">
                   Relevant Operating KPIs
                 </h2>
-                <p className="mt-1.5 text-[12px] leading-relaxed text-[#17202D]">
+                <p className="mt-1.5 text-[12px] leading-relaxed text-[#0B1221]">
                   {industryProfile.relevantOperatingKpis}
                 </p>
               </div>
@@ -694,8 +694,8 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
           )}
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
-              <h2 className="text-[14px] font-semibold text-[#172B4D]">
+            <section className="rounded-xl border border-[#E6ECF5] bg-white p-4">
+              <h2 className="text-[14px] font-semibold text-[#0B1221]">
                 Applicable 5-Layer Drivers ({driversData.inheritedDrivers.length})
               </h2>
               <div className="mt-3 space-y-2 text-[12px]">
@@ -708,16 +708,16 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
                     <Link
                       key={`${String(row.scope)}_${String(row.driverCode)}`}
                       href={`/drivers/${String(row.driverCode)}`}
-                      className="block rounded border border-[#E2E8F0] p-2.5 hover:border-[#3973B9] hover:bg-[#F8FAFC]"
+                      className="block rounded border border-[#E6ECF5] p-2.5 hover:border-[#2563EB] hover:bg-[#F8FAFD]"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[#172B4D]">
-                          <span className="mr-1.5 rounded bg-[#F5F7FA] px-1.5 py-0.5 font-mono text-[10px] text-[#294765]">
+                        <span className="font-semibold text-[#0B1221]">
+                          <span className="mr-1.5 rounded bg-[#F6F8FC] px-1.5 py-0.5 font-mono text-[10px] text-[#1E293B]">
                             L{String(row.layer)}
                           </span>
                           {String(row.driverName)}
                         </span>
-                        <span className="text-[11px] capitalize text-[#3973B9]">
+                        <span className="text-[11px] capitalize text-[#2563EB]">
                           {String(row.impactDirection)} · {String(row.unit)}
                         </span>
                       </div>
@@ -728,8 +728,8 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
               </div>
             </section>
 
-            <section className="rounded-md border border-[#E2E8F0] bg-white p-4">
-              <h2 className="text-[14px] font-semibold text-[#172B4D]">
+            <section className="rounded-xl border border-[#E6ECF5] bg-white p-4">
+              <h2 className="text-[14px] font-semibold text-[#0B1221]">
                 Economic Transmission Chains ({driversData.transmissions.length})
               </h2>
               <div className="mt-3 space-y-2 text-[12px]">
@@ -739,11 +739,11 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
                   </p>
                 ) : (
                   driversData.transmissions.map((row) => (
-                    <div key={String(row.id)} className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
-                      <div className="flex flex-wrap items-center gap-1.5 font-semibold text-[#172B4D]">
+                    <div key={String(row.id)} className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-2.5">
+                      <div className="flex flex-wrap items-center gap-1.5 font-semibold text-[#0B1221]">
                         <Link
                           href={`/drivers/${String(row.sourceDriverCode)}`}
-                          className="text-[#3973B9] hover:underline"
+                          className="text-[#2563EB] hover:underline"
                         >
                           {String(row.sourceDriverName)}
                         </Link>
@@ -794,8 +794,8 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
       {/* TAB 6: THESIS & NOTES */}
       {activeTab === "thesis" && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <section className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-3">
-            <h2 className="text-[14px] font-semibold text-[#172B4D]">
+          <section className="rounded-xl border border-[#E6ECF5] bg-white p-4 space-y-3">
+            <h2 className="text-[14px] font-semibold text-[#0B1221]">
               Company Catalysts &amp; Risks
             </h2>
             {driversData.catalysts.length === 0 && driversData.risks.length === 0 ? (
@@ -805,15 +805,15 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
             ) : (
               <div className="space-y-2 text-[12px]">
                 {driversData.catalysts.map((c) => (
-                  <div key={c.id} className="rounded border border-[#23856D]/30 bg-[#23856D]/5 p-2.5">
-                    <div className="font-semibold text-[#172B4D]">{c.title}</div>
+                  <div key={c.id} className="rounded border border-[#059669]/30 bg-[#059669]/5 p-2.5">
+                    <div className="font-semibold text-[#0B1221]">{c.title}</div>
                     <p className="mt-1 text-[11px] text-[#64748B]">{c.description}</p>
                   </div>
                 ))}
                 {driversData.risks.map((r) => (
-                  <div key={r.id} className="rounded border border-[#E2E8F0] p-2.5">
+                  <div key={r.id} className="rounded border border-[#E6ECF5] p-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-[#172B4D]">{r.title}</span>
+                      <span className="font-semibold text-[#0B1221]">{r.title}</span>
                       <PriorityBadge priority={r.severity} />
                     </div>
                     <p className="mt-1 text-[11px] text-[#64748B]">{r.description}</p>

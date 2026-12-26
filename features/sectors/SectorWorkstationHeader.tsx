@@ -61,7 +61,7 @@ export function SectorWorkstationHeader({
                   router.push(`/sectors/${encodeURIComponent(target)}`);
                 }
               }}
-              className="appearance-none rounded-md border border-[#CBD5E1] bg-white py-1.5 pr-8 pl-2.5 text-[12px] font-semibold text-[#172B4D] shadow-2xs transition-colors hover:border-[#3973B9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
+              className="appearance-none rounded-md border border-[#CBD5E1] bg-white py-1.5 pr-8 pl-2.5 text-[12px] font-semibold text-[#0B1221] shadow-2xs transition-colors hover:border-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
             >
               {allSectors.map((s) => (
                 <option key={s.code} value={s.code}>
@@ -126,7 +126,7 @@ export function SectorWorkstationHeader({
 
           {/* Scrim for guaranteed WCAG AA white text readability */}
           <div
-            className="absolute inset-0 bg-gradient-to-r from-[#0F1E38]/90 via-[#172B4D]/75 to-[#0F1E38]/55"
+            className="absolute inset-0 bg-gradient-to-r from-[#0F1E38]/90 via-[#0B1221]/75 to-[#0F1E38]/55"
             aria-hidden="true"
           />
 
@@ -154,20 +154,20 @@ export function SectorWorkstationHeader({
         </div>
 
         {/* 4 KPI Utama */}
-        <div className="grid grid-cols-2 divide-x divide-y divide-[#E2E8F0] border-t border-[#E2E8F0] bg-white lg:grid-cols-4 lg:divide-y-0">
+        <div className="grid grid-cols-2 divide-x divide-y divide-[#E6ECF5] border-t border-[#E6ECF5] bg-white lg:grid-cols-4 lg:divide-y-0">
           <div className="p-3.5 sm:px-5 sm:py-4">
             <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-[#64748B]">
-              <Building2 className="h-3.5 w-3.5 text-[#3973B9]" aria-hidden="true" />
+              <Building2 className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
               <span>Emiten Unik</span>
             </div>
             <div className="mt-1 flex items-baseline gap-2 tabular-nums">
               <span
                 data-testid="kpi-unique-issuers"
-                className="text-[22px] font-bold leading-none text-[#172B4D]"
+                className="text-[22px] font-bold leading-none text-[#0B1221]"
               >
                 {formatTileInteger(kpis.uniqueIssuers)}
               </span>
-              <span className="text-[11px] font-medium text-[#3973B9]">
+              <span className="text-[11px] font-medium text-[#2563EB]">
                 {formatTilePct(kpis.issuerSharePct)} IDX
               </span>
             </div>
@@ -178,11 +178,11 @@ export function SectorWorkstationHeader({
 
           <div className="p-3.5 sm:px-5 sm:py-4">
             <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-[#64748B]">
-              <Layers className="h-3.5 w-3.5 text-[#3973B9]" aria-hidden="true" />
+              <Layers className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
               <span>Coverage Industri</span>
             </div>
             <div className="mt-1 flex items-baseline gap-2 tabular-nums">
-              <span className="text-[22px] font-bold leading-none text-[#172B4D]">
+              <span className="text-[22px] font-bold leading-none text-[#0B1221]">
                 {formatTilePct(kpis.industryCoveragePct)}
               </span>
               <span className="text-[11px] font-medium text-[#475569]">
@@ -196,11 +196,11 @@ export function SectorWorkstationHeader({
 
           <div className="p-3.5 sm:px-5 sm:py-4">
             <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-[#64748B]">
-              <MapPin className="h-3.5 w-3.5 text-[#3973B9]" aria-hidden="true" />
+              <MapPin className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
               <span>Profil Lokal IDX</span>
             </div>
             <div className="mt-1 flex items-baseline gap-2 tabular-nums">
-              <span className="text-[22px] font-bold leading-none text-[#172B4D]">
+              <span className="text-[22px] font-bold leading-none text-[#0B1221]">
                 {formatTileInteger(kpis.localProfilesCount)}
               </span>
               <span className="text-[11px] text-[#64748B]">profil</span>
@@ -212,14 +212,14 @@ export function SectorWorkstationHeader({
 
           <div className="p-3.5 sm:px-5 sm:py-4">
             <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-[#64748B]">
-              <FileSpreadsheet className="h-3.5 w-3.5 text-[#3973B9]" aria-hidden="true" />
+              <FileSpreadsheet className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
               <span>Emiten dengan LK</span>
             </div>
             <div className="mt-1 flex items-baseline gap-2 tabular-nums">
-              <span className="text-[22px] font-bold leading-none text-[#172B4D]">
+              <span className="text-[22px] font-bold leading-none text-[#0B1221]">
                 {formatTileInteger(kpis.issuersWithFinancials)}
               </span>
-              <span className="text-[11px] font-medium text-[#23856D]">
+              <span className="text-[11px] font-medium text-[#059669]">
                 {formatTilePct(kpis.financialCoveragePct)}
               </span>
             </div>

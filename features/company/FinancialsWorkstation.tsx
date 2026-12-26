@@ -83,12 +83,12 @@ function qualityBadge(status: string): { label: string; cls: string } {
     case "partial":
       return { label: "Partial", cls: "border-[#FDE68A] bg-[#FFFBF0] text-[#92400E]" };
     default:
-      return { label: "Belum Ada Laporan", cls: "border-[#CBD5E1] bg-[#F8FAFC] text-[#64748B]" };
+      return { label: "Belum Ada Laporan", cls: "border-[#CBD5E1] bg-[#F8FAFD] text-[#64748B]" };
   }
 }
 
 function originBadgeStyle(badge?: string): string {
-  if (!badge) return "border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]";
+  if (!badge) return "border-[#E6ECF5] bg-[#F8FAFD] text-[#64748B]";
   if (badge === "TTM") return "border-[#BFDBFE] bg-[#EFF6FF] text-[#1E40AF]";
   if (badge.startsWith("Derived")) return "border-[#DDD6FE] bg-[#F5F3FF] text-[#5B21B6]";
   if (badge.startsWith("Annualized")) return "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]";
@@ -554,24 +554,24 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
     <div className={fullscreen ? "flex h-full flex-col bg-white" : "space-y-4"}>
       {/* Header Status & Action Bar */}
       {!fullscreen && (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#E2E8F0] bg-white px-4 py-3">
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E6ECF5] bg-white px-4 py-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[14px] font-semibold text-[#172B4D]">
+              <span className="text-[14px] font-semibold text-[#0B1221]">
                 Financials &amp; Ratios Workstation
               </span>
               <span className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${qBadge.cls}`}>
                 {qBadge.label}
               </span>
-              <span className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[10px] font-medium text-[#475569]">
+              <span className="rounded border border-[#E6ECF5] bg-[#F8FAFD] px-2 py-0.5 text-[10px] font-medium text-[#475569]">
                 {data.company.archetypeLabel}
               </span>
-              <span className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 font-mono text-[10px] text-[#475569]">
+              <span className="rounded border border-[#E6ECF5] bg-[#F8FAFD] px-2 py-0.5 font-mono text-[10px] text-[#475569]">
                 {data.company.reportingCurrency}
               </span>
             </div>
             <div className="text-[11px] text-[#64748B]">
-              Periode aktif: <strong className="text-[#172B4D]">{data.periods[0]?.label ?? "—"}</strong>
+              Periode aktif: <strong className="text-[#0B1221]">{data.periods[0]?.label ?? "—"}</strong>
               {data.periods[0]?.periodEnd && (
                 <> (<span className="font-mono">{data.periods[0].periodEnd}</span>)</>
               )}
@@ -596,7 +596,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                 <button
                   type="button"
                   onClick={() => setShowUploadWizard(true)}
-                  className="inline-flex items-center gap-1.5 rounded bg-[#23856D] px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#1B6B57]"
+                  className="inline-flex items-center gap-1.5 rounded bg-[#059669] px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#1B6B57]"
                 >
                   <Upload className="h-3.5 w-3.5" />
                   Unggah Laporan
@@ -606,18 +606,18 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                   disabled={recomputing}
                   onClick={handleRecomputeRatios}
                   title="Hitung ulang seluruh rasio dari raw data LK terbaru di semua periode"
-                  className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[11.5px] font-semibold text-[#172B4D] hover:bg-[#F8FAFC] disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[11.5px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD] disabled:opacity-50"
                 >
-                  <RefreshCw className={`h-3.5 w-3.5 text-[#3973B9] ${recomputing ? "animate-spin" : ""}`} />
+                  <RefreshCw className={`h-3.5 w-3.5 text-[#2563EB] ${recomputing ? "animate-spin" : ""}`} />
                   {recomputing ? "Menghitung..." : "Hitung Ulang Rasio"}
                 </button>
               </>
             )}
             <Link
               href="/financial-database"
-              className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[11.5px] font-semibold text-[#172B4D] hover:bg-[#F8FAFC]"
+              className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[11.5px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD]"
             >
-              <Database className="h-3.5 w-3.5 text-[#3973B9]" />
+              <Database className="h-3.5 w-3.5 text-[#2563EB]" />
               Central Database
               <ExternalLink className="h-3 w-3 text-[#64748B]" />
             </Link>
@@ -651,12 +651,12 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
       {!fullscreen && (
         <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
           {summaryCards.map((c) => (
-            <div key={c.label} className="rounded-md border border-[#E2E8F0] bg-white p-3">
+            <div key={c.label} className="rounded-xl border border-[#E6ECF5] bg-white p-3">
               <div className="flex items-center justify-between gap-1 text-[10.5px] font-semibold text-[#64748B]">
                 <span className="truncate">{c.label}</span>
                 <span className="rounded bg-[#F1F5F9] px-1 py-0.5 text-[9px] text-[#475569]">{c.tag}</span>
               </div>
-              <div className="mt-1 font-mono text-[16px] font-bold text-[#172B4D] tabular-nums">{c.val}</div>
+              <div className="mt-1 font-mono text-[16px] font-bold text-[#0B1221] tabular-nums">{c.val}</div>
               <div className="mt-0.5 truncate text-[10px] text-[#64748B]">{c.sub}</div>
             </div>
           ))}
@@ -665,7 +665,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
 
       {/* Fullscreen Top Strip */}
       {fullscreen && (
-        <div className="flex flex-wrap items-center justify-between gap-2 bg-[#172B4D] px-4 py-2.5 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0B1221] px-4 py-2.5 text-white">
           <div className="text-[13px] font-semibold">
             IDX:{data.company.primaryTicker} · {data.company.officialName} — Financials &amp; Ratios (Mode Fullscreen)
           </div>
@@ -680,9 +680,9 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
       )}
 
       {/* Main Card: Institutional Toolbar + Table + Inline Chart Panel */}
-      <section className={fullscreen ? "flex flex-1 flex-col overflow-hidden" : "rounded-md border border-[#E2E8F0] bg-white overflow-hidden"}>
+      <section className={fullscreen ? "flex flex-1 flex-col overflow-hidden" : "rounded-xl border border-[#E6ECF5] bg-white overflow-hidden"}>
         {/* Institutional Toolbar */}
-        <div className="border-b border-[#E2E8F0] bg-[#FAFCFF] px-3 py-2.5 space-y-2">
+        <div className="border-b border-[#E6ECF5] bg-[#FAFCFF] px-3 py-2.5 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             {/* Quick Symbol Switcher */}
             <form onSubmit={handleSymbolJump} className="relative flex items-center">
@@ -692,7 +692,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                 onChange={(e) => setSymbolInput(e.target.value.toUpperCase())}
                 aria-label="Cari simbol emiten"
                 placeholder="Symbol"
-                className="w-24 rounded border border-[#CBD5E1] bg-white py-1 pl-7 pr-2 font-mono text-[11.5px] font-semibold uppercase text-[#172B4D]"
+                className="w-24 rounded border border-[#CBD5E1] bg-white py-1 pl-7 pr-2 font-mono text-[11.5px] font-semibold uppercase text-[#0B1221]"
               />
             </form>
 
@@ -705,7 +705,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                 setActiveChartCode(null);
                 setCompareChartCode("");
               }}
-              className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#172B4D]"
+              className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#0B1221]"
             >
               <option value="IS">{lang === "id" ? "Laba Rugi (Income Statement)" : "Income Statement"}</option>
               <option value="BS">{lang === "id" ? "Neraca (Balance Sheet)" : "Balance Sheet"}</option>
@@ -719,7 +719,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
               aria-label="Pilih frekuensi periode"
               value={frequency}
               onChange={(e) => reloadWorkstation({ freq: e.target.value as "quarterly" | "annual" | "ttm" | "ytd" })}
-              className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#172B4D]"
+              className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#0B1221]"
             >
               <option value="quarterly">Quarterly</option>
               <option value="annual">Annual</option>
@@ -732,7 +732,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
               type="button"
               aria-expanded={showMobileFilters}
               onClick={() => setShowMobileFilters((v) => !v)}
-              className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#172B4D] md:hidden"
+              className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#0B1221] md:hidden"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" /> Filter
             </button>
@@ -743,7 +743,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                 aria-label="Pilih basis laporan"
                 value={view}
                 onChange={(e) => reloadWorkstation({ vw: e.target.value as "standardized" | "reported" })}
-                className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11.5px] text-[#172B4D]"
+                className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11.5px] text-[#0B1221]"
               >
                 <option value="standardized">Standardized</option>
                 <option value="reported">As Reported</option>
@@ -753,7 +753,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                 aria-label="Pilih mata uang"
                 value={currency}
                 onChange={(e) => reloadWorkstation({ curr: e.target.value as "reported" | "IDR" | "USD" })}
-                className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11.5px] text-[#172B4D]"
+                className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11.5px] text-[#0B1221]"
               >
                 <option value="reported">{data.company.reportingCurrency} (Sumber)</option>
                 <option value="IDR">IDR</option>
@@ -764,7 +764,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                 aria-label="Pilih skala satuan"
                 value={scale}
                 onChange={(e) => setScale(e.target.value as DisplayScale)}
-                className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11.5px] text-[#172B4D]"
+                className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11.5px] text-[#0B1221]"
               >
                 <option value="B">Miliar (B)</option>
                 <option value="T">Triliun (T)</option>
@@ -777,14 +777,14 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                 <button
                   type="button"
                   onClick={() => setLang("id")}
-                  className={`rounded px-2 py-0.5 ${lang === "id" ? "bg-[#172B4D] text-white" : "text-[#64748B]"}`}
+                  className={`rounded px-2 py-0.5 ${lang === "id" ? "bg-[#0B1221] text-white" : "text-[#64748B]"}`}
                 >
                   ID
                 </button>
                 <button
                   type="button"
                   onClick={() => setLang("en")}
-                  className={`rounded px-2 py-0.5 ${lang === "en" ? "bg-[#172B4D] text-white" : "text-[#64748B]"}`}
+                  className={`rounded px-2 py-0.5 ${lang === "en" ? "bg-[#0B1221] text-white" : "text-[#64748B]"}`}
                 >
                   EN
                 </button>
@@ -804,7 +804,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                     key={m}
                     type="button"
                     onClick={() => setMode(m)}
-                    className={`rounded px-2 py-0.5 ${mode === m ? "bg-[#23856D] text-white" : "text-[#64748B]"}`}
+                    className={`rounded px-2 py-0.5 ${mode === m ? "bg-[#059669] text-white" : "text-[#64748B]"}`}
                   >
                     {lbl}
                   </button>
@@ -815,7 +815,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                 type="button"
                 onClick={() => setOrder((o) => (o === "desc" ? "asc" : "desc"))}
                 title="Urutan periode"
-                className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-semibold text-[#172B4D] hover:bg-[#F1F5F9]"
+                className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-semibold text-[#0B1221] hover:bg-[#F1F5F9]"
               >
                 <ArrowDownUp className="h-3 w-3" />
                 {order === "desc" ? "Terbaru" : "Terlama"}
@@ -824,7 +824,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
               <button
                 type="button"
                 onClick={toggleExpandAll}
-                className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-medium text-[#172B4D] hover:bg-[#F1F5F9]"
+                className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-medium text-[#0B1221] hover:bg-[#F1F5F9]"
               >
                 Expand/Collapse
               </button>
@@ -832,7 +832,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
               <button
                 type="button"
                 onClick={() => setCompact((c) => !c)}
-                className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-medium text-[#172B4D] hover:bg-[#F1F5F9]"
+                className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-medium text-[#0B1221] hover:bg-[#F1F5F9]"
               >
                 {compact ? "Compact" : "Comfortable"}
               </button>
@@ -852,15 +852,15 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
 
               <a
                 href={`/api/v1/companies/${encodeURIComponent(data.company.primaryTicker)}/financials/export?frequency=${frequency}&view=${view}&currency=${currency}&statement=${statement === "RATIOS" ? "RATIOS" : activeStatementKey}&scale=${scale}&lang=${lang}&flowMode=${flowMode}`}
-                className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-semibold text-[#172B4D] hover:bg-[#F1F5F9]"
+                className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-semibold text-[#0B1221] hover:bg-[#F1F5F9]"
               >
-                <Download className="h-3 w-3 text-[#3973B9]" /> CSV
+                <Download className="h-3 w-3 text-[#2563EB]" /> CSV
               </a>
 
               <button
                 type="button"
                 onClick={() => setFullscreen((f) => !f)}
-                className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-semibold text-[#172B4D] hover:bg-[#F1F5F9]"
+                className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-semibold text-[#0B1221] hover:bg-[#F1F5F9]"
               >
                 {fullscreen ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
                 {fullscreen ? "Keluar" : "Fullscreen"}
@@ -874,18 +874,18 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
               {statement === "RATIOS" ? (
                 <span>
                   Otomatis dari LK ({data.company.reportingCurrency}) ·{" "}
-                  <strong className="text-[#172B4D]">Ratio Registry Terpusat</strong> · Data kosong / pembagi nol / beda periode ditampilkan sebagai{" "}
-                  <strong className="font-mono text-[#172B4D]">N/A</strong>
+                  <strong className="text-[#0B1221]">Ratio Registry Terpusat</strong> · Data kosong / pembagi nol / beda periode ditampilkan sebagai{" "}
+                  <strong className="font-mono text-[#0B1221]">N/A</strong>
                 </span>
               ) : (
                 <>
                   <span>
-                    Satuan: <strong className="text-[#172B4D]">{SCALE_CONFIGS[scale].labelId} {data.company.reportingCurrency}</strong>
+                    Satuan: <strong className="text-[#0B1221]">{SCALE_CONFIGS[scale].labelId} {data.company.reportingCurrency}</strong>
                   </span>
                   {mode === "common_size" && (
                     <span>
                       {" "}· Basis Persentase:{" "}
-                      <strong className="text-[#23856D]">
+                      <strong className="text-[#059669]">
                         % terhadap {commonSizeBaseRow ? (lang === "id" ? commonSizeBaseRow.labelId : commonSizeBaseRow.labelEn) : "Basis Utama"}
                       </strong>
                     </span>
@@ -902,7 +902,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                   type="button"
                   onClick={() => scrollTable(-220)}
                   aria-label="Geser tabel ke kiri"
-                  className="rounded border border-[#CBD5E1] bg-white p-0.5 text-[#475569] hover:text-[#172B4D]"
+                  className="rounded border border-[#CBD5E1] bg-white p-0.5 text-[#475569] hover:text-[#0B1221]"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                 </button>
@@ -910,7 +910,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                   type="button"
                   onClick={() => scrollTable(220)}
                   aria-label="Geser tabel ke kanan"
-                  className="rounded border border-[#CBD5E1] bg-white p-0.5 text-[#475569] hover:text-[#172B4D]"
+                  className="rounded border border-[#CBD5E1] bg-white p-0.5 text-[#475569] hover:text-[#0B1221]"
                 >
                   <ChevronRight className="h-3.5 w-3.5" />
                 </button>
@@ -931,8 +931,8 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
             /* LK-ALIGNED MULTI-PERIOD FINANCIAL RATIOS WORKSTATION TABLE */
             orderedPeriods.length === 0 ? (
               <div className="p-5 space-y-4">
-                <div className="rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-6 text-center space-y-3">
-                  <div className="text-[15px] font-semibold text-[#172B4D]">
+                <div className="rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFD] p-6 text-center space-y-3">
+                  <div className="text-[15px] font-semibold text-[#0B1221]">
                     Rasio Keuangan ({frequency.toUpperCase()}) untuk {data.company.primaryTicker} Belum Dapat Dihitung
                   </div>
                   <p className="mx-auto max-w-xl text-[12px] leading-relaxed text-[#64748B]">
@@ -943,16 +943,16 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                       <button
                         type="button"
                         onClick={() => setShowUploadWizard(true)}
-                        className="inline-flex items-center gap-1.5 rounded bg-[#23856D] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#1B6B57]"
+                        className="inline-flex items-center gap-1.5 rounded bg-[#059669] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#1B6B57]"
                       >
                         <Upload className="h-3.5 w-3.5" /> Unggah Laporan Excel / CSV
                       </button>
                     )}
                     <a
                       href={`/api/v1/database/financials/template?archetype=${encodeURIComponent(data.company.archetype)}`}
-                      className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-4 py-2 text-[12px] font-semibold text-[#172B4D] hover:bg-[#F1F5F9]"
+                      className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-4 py-2 text-[12px] font-semibold text-[#0B1221] hover:bg-[#F1F5F9]"
                     >
-                      <Download className="h-3.5 w-3.5 text-[#3973B9]" /> Unduh Template ({data.company.archetype})
+                      <Download className="h-3.5 w-3.5 text-[#2563EB]" /> Unduh Template ({data.company.archetype})
                     </a>
                   </div>
                 </div>
@@ -960,15 +960,15 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
             ) : (
               <div>
                 {/* LK Section Filter Pills + Flow Basis Mode Selector (TTM / Annualized / Periode Asli) */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#FAFBFD] px-3 py-2 text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6ECF5] bg-[#FAFBFD] px-3 py-2 text-[11px]">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setRatioSectionFilter("all")}
                       className={`rounded-full px-2.5 py-0.5 font-semibold transition-colors ${
                         ratioSectionFilter === "all"
-                          ? "bg-[#172B4D] text-white"
-                          : "border border-[#CBD5E1] bg-white text-[#475569] hover:border-[#3973B9]"
+                          ? "bg-[#0B1221] text-white"
+                          : "border border-[#CBD5E1] bg-white text-[#475569] hover:border-[#2563EB]"
                       }`}
                     >
                       {lang === "id" ? "Semua Bagian LK" : "All LK Sections"} ({(data.ratioMatrix ?? []).filter((r) => data.company.archetype === "bank" || r.sectionGroup !== "banking_kpis").length})
@@ -992,8 +992,8 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                           onClick={() => setRatioSectionFilter(sec.id)}
                           className={`rounded-full px-2.5 py-0.5 font-semibold transition-colors ${
                             active
-                              ? "bg-[#172B4D] text-white"
-                              : "border border-[#CBD5E1] bg-white text-[#475569] hover:border-[#3973B9]"
+                              ? "bg-[#0B1221] text-white"
+                              : "border border-[#CBD5E1] bg-white text-[#475569] hover:border-[#2563EB]"
                           }`}
                         >
                           {shortLbl[sec.id]}
@@ -1025,8 +1025,8 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                             onClick={() => reloadWorkstation({ fm })}
                             className={`rounded px-2 py-0.5 transition-colors ${
                               flowMode === fm
-                                ? "bg-[#172B4D] text-white"
-                                : "text-[#64748B] hover:text-[#172B4D]"
+                                ? "bg-[#0B1221] text-white"
+                                : "text-[#64748B] hover:text-[#0B1221]"
                             }`}
                           >
                             {lbl}
@@ -1041,12 +1041,12 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                 <div className={`grid grid-cols-1 ${activeChartRow ? "lg:grid-cols-12" : ""}`}>
                   <div
                     ref={tableScrollRef}
-                    className={`overflow-x-auto ${activeChartRow ? "lg:col-span-7 border-b lg:border-b-0 lg:border-r border-[#E2E8F0]" : ""}`}
+                    className={`overflow-x-auto ${activeChartRow ? "lg:col-span-7 border-b lg:border-b-0 lg:border-r border-[#E6ECF5]" : ""}`}
                   >
                     <table className="w-full border-collapse text-left">
                       <thead>
-                        <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold text-[#64748B]">
-                          <th className="sticky left-0 z-20 min-w-[170px] max-w-[195px] sm:min-w-[245px] sm:max-w-[330px] border-r border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 text-[#172B4D]">
+                        <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[11px] font-semibold text-[#64748B]">
+                          <th className="sticky left-0 z-20 min-w-[170px] max-w-[195px] sm:min-w-[245px] sm:max-w-[330px] border-r border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2.5 text-[#0B1221]">
                             {lang === "id"
                               ? "Rasio Keuangan (Struktur LK)"
                               : "Financial Ratios (LK-Aligned)"}
@@ -1055,7 +1055,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                             <th
                               key={p.id}
                               title={p.derivationMethod ?? `${p.label} (${p.periodEnd})`}
-                              className="min-w-[116px] px-3 py-2 text-right font-mono font-bold text-[#172B4D] tabular-nums align-top"
+                              className="min-w-[116px] px-3 py-2 text-right font-mono font-bold text-[#0B1221] tabular-nums align-top"
                             >
                               <div>{p.label}</div>
                               <div className="text-[9.5px] font-normal text-[#64748B]">{p.periodEnd}</div>
@@ -1077,7 +1077,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                           ))}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#E2E8F0]">
+                      <tbody className="divide-y divide-[#E6ECF5]">
                         {visibleRatioSections.length === 0 ? (
                           <tr>
                             <td colSpan={orderedPeriods.length + 1} className="px-4 py-8 text-center text-[12px] text-[#64748B]">
@@ -1105,7 +1105,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                               <tr key={`sec_${section.id}`} className="bg-[#F1F5F9]/85">
                                 <td
                                   colSpan={orderedPeriods.length + 1}
-                                  className="px-3 py-2 text-[11.5px] font-bold text-[#172B4D]"
+                                  className="px-3 py-2 text-[11.5px] font-bold text-[#0B1221]"
                                 >
                                   <button
                                     type="button"
@@ -1161,24 +1161,24 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                                           isActiveChart
                                             ? "bg-[#EFF6FF]"
                                             : isSuppressedRow
-                                              ? "bg-[#F8FAFC] opacity-65"
-                                              : "bg-white hover:bg-[#F8FAFC]"
+                                              ? "bg-[#F8FAFD] opacity-65"
+                                              : "bg-white hover:bg-[#F8FAFD]"
                                         }`}
                                       >
                                         <td
                                           title={row.descriptionId}
-                                          className={`sticky left-0 z-10 border-r border-[#E2E8F0] px-3 ${padCls} ${
+                                          className={`sticky left-0 z-10 border-r border-[#E6ECF5] px-3 ${padCls} ${
                                             isActiveChart
                                               ? "bg-[#EFF6FF]"
                                               : isSuppressedRow
-                                                ? "bg-[#F8FAFC]"
-                                                : "bg-white group-hover:bg-[#F8FAFC]"
+                                                ? "bg-[#F8FAFD]"
+                                                : "bg-white group-hover:bg-[#F8FAFD]"
                                           }`}
                                         >
                                           <div className="flex items-center justify-between gap-2">
                                             <div className="min-w-0">
                                               <div className="flex items-center gap-1.5">
-                                                <span className="truncate font-medium text-[#172B4D]">
+                                                <span className="truncate font-medium text-[#0B1221]">
                                                   {label}
                                                 </span>
                                                 {isSuppressedRow && (
@@ -1200,8 +1200,8 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                                                 }
                                                 className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold transition-colors ${
                                                   isFormulaOpen
-                                                    ? "border-[#172B4D] bg-[#172B4D] text-white"
-                                                    : "border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#3973B9] hover:text-[#3973B9]"
+                                                    ? "border-[#0B1221] bg-[#0B1221] text-white"
+                                                    : "border-[#E6ECF5] bg-white text-[#64748B] hover:border-[#2563EB] hover:text-[#2563EB]"
                                                 }`}
                                               >
                                                 fx
@@ -1216,8 +1216,8 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                                                 }
                                                 className={`rounded border p-1 transition-colors ${
                                                   isActiveChart
-                                                    ? "border-[#3973B9] bg-[#3973B9] text-white"
-                                                    : "border-[#E2E8F0] bg-white text-[#94A3B8] hover:border-[#3973B9] hover:text-[#3973B9]"
+                                                    ? "border-[#2563EB] bg-[#2563EB] text-white"
+                                                    : "border-[#E6ECF5] bg-white text-[#94A3B8] hover:border-[#2563EB] hover:text-[#2563EB]"
                                                 }`}
                                               >
                                                 <LineChartIcon className="h-3 w-3" />
@@ -1227,17 +1227,17 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
 
                                           {/* Inline Formula & Actual Inputs Inspector */}
                                           {isFormulaOpen && (
-                                            <div className="mt-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2 font-mono text-[10px] leading-relaxed text-[#334155]">
-                                              <div className="font-semibold text-[#172B4D]">
+                                            <div className="mt-2 rounded border border-[#E6ECF5] bg-[#F8FAFD] p-2 font-mono text-[10px] leading-relaxed text-[#334155]">
+                                              <div className="font-semibold text-[#0B1221]">
                                                 {lang === "id" ? "Rumus:" : "Formula:"}{" "}
                                                 {lang === "id" ? row.formulaId : row.formulaEn}
                                               </div>
                                               <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[#64748B]">
-                                                <span>Tipe: <strong className="text-[#172B4D]">{calcBasisLabel(row.calcBasis)}</strong></span>
+                                                <span>Tipe: <strong className="text-[#0B1221]">{calcBasisLabel(row.calcBasis)}</strong></span>
                                                 <span>· Sumber LK: {row.sourceStatements.join(" + ")}</span>
                                                 <span>· Saldo: {latestCell?.balanceBasis ?? "na"}</span>
                                                 {latestCell?.appliedFlowBasis && (
-                                                  <span className="rounded border border-[#CBD5E1] bg-white px-1 py-0 text-[9.5px] font-semibold text-[#172B4D]">
+                                                  <span className="rounded border border-[#CBD5E1] bg-white px-1 py-0 text-[9.5px] font-semibold text-[#0B1221]">
                                                     {latestCell.appliedFlowBasis === "annualized" && latestCell.annualizationFactor
                                                       ? `Annualized ×${Number(latestCell.annualizationFactor.toFixed(2))}`
                                                       : latestCell.appliedFlowBasis.toUpperCase()}
@@ -1297,8 +1297,8 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                                                 isNa
                                                   ? "text-[#94A3B8] italic"
                                                   : isNeg
-                                                    ? "text-[#C65353] font-semibold"
-                                                    : "text-[#172B4D] font-medium"
+                                                    ? "text-[#E11D48] font-semibold"
+                                                    : "text-[#0B1221] font-medium"
                                               }`}
                                             >
                                               <div>{displayVal}</div>
@@ -1331,7 +1331,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                     <aside className="p-4 lg:col-span-5 lg:sticky lg:top-28 lg:self-start space-y-3 bg-white">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <div className="text-[13px] font-semibold text-[#172B4D]">
+                          <div className="text-[13px] font-semibold text-[#0B1221]">
                             {lang === "id" ? activeChartRow.labelId : activeChartRow.labelEn}
                           </div>
                           <div className="text-[11px] text-[#64748B]">
@@ -1342,19 +1342,19 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                           type="button"
                           onClick={() => setActiveChartCode(null)}
                           aria-label="Tutup panel grafik"
-                          className="rounded p-1 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#172B4D]"
+                          className="rounded p-1 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0B1221]"
                         >
                           <X className="h-4 w-4" />
                         </button>
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                        <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFC] p-0.5 font-semibold">
+                        <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFD] p-0.5 font-semibold">
                           <button
                             type="button"
                             onClick={() => setChartType("bar")}
                             className={`inline-flex items-center gap-1 rounded px-2 py-0.5 ${
-                              chartType === "bar" ? "bg-[#172B4D] text-white" : "text-[#64748B]"
+                              chartType === "bar" ? "bg-[#0B1221] text-white" : "text-[#64748B]"
                             }`}
                           >
                             <BarChart3 className="h-3 w-3" /> Batang
@@ -1363,7 +1363,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                             type="button"
                             onClick={() => setChartType("line")}
                             className={`inline-flex items-center gap-1 rounded px-2 py-0.5 ${
-                              chartType === "line" ? "bg-[#172B4D] text-white" : "text-[#64748B]"
+                              chartType === "line" ? "bg-[#0B1221] text-white" : "text-[#64748B]"
                             }`}
                           >
                             <LineChartIcon className="h-3 w-3" /> Garis
@@ -1385,11 +1385,11 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                         </select>
                       </div>
 
-                      <div className="h-[240px] w-full rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2">
+                      <div className="h-[240px] w-full rounded border border-[#E6ECF5] bg-[#F8FAFD] p-2">
                         <ResponsiveContainer width="100%" height="100%">
                           {chartType === "bar" ? (
                             <BarChart data={chartSeries} margin={{ top: 8, right: 12, left: 4, bottom: 4 }}>
-                              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                              <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF5" />
                               <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#64748B" }} />
                               <YAxis
                                 domain={chartYDomain}
@@ -1405,21 +1405,21 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                               <Bar
                                 dataKey="primary"
                                 name={lang === "id" ? activeChartRow.labelId : activeChartRow.labelEn}
-                                fill="#3973B9"
+                                fill="#2563EB"
                                 radius={[3, 3, 0, 0]}
                               />
                               {compareChartRow && (
                                 <Bar
                                   dataKey="compare"
                                   name={lang === "id" ? compareChartRow.labelId : compareChartRow.labelEn}
-                                  fill="#23856D"
+                                  fill="#059669"
                                   radius={[3, 3, 0, 0]}
                                 />
                               )}
                             </BarChart>
                           ) : (
                             <LineChart data={chartSeries} margin={{ top: 8, right: 12, left: 4, bottom: 4 }}>
-                              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                              <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF5" />
                               <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#64748B" }} />
                               <YAxis
                                 domain={chartYDomain}
@@ -1436,7 +1436,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                                 type="monotone"
                                 dataKey="primary"
                                 name={lang === "id" ? activeChartRow.labelId : activeChartRow.labelEn}
-                                stroke="#172B4D"
+                                stroke="#0B1221"
                                 strokeWidth={2.2}
                                 dot={{ r: 3.5 }}
                                 connectNulls={false}
@@ -1446,7 +1446,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                                   type="monotone"
                                   dataKey="compare"
                                   name={lang === "id" ? compareChartRow.labelId : compareChartRow.labelEn}
-                                  stroke="#23856D"
+                                  stroke="#059669"
                                   strokeWidth={2}
                                   dot={{ r: 3.5 }}
                                   connectNulls={false}
@@ -1464,9 +1464,9 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
           ) : statement === "DUPONT" ? (
             /* DUPONT & QUALITY OF EARNINGS VIEW */
             <div className="p-4 space-y-4">
-              <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+              <div className="rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <strong className="text-[14px] text-[#172B4D]">Dekomposisi DuPont (ROE)</strong>
+                  <strong className="text-[14px] text-[#0B1221]">Dekomposisi DuPont (ROE)</strong>
                   <span className="rounded border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 text-[11px] font-semibold text-[#1E40AF]">
                     Basis: {data.dupont.basis}
                   </span>
@@ -1475,25 +1475,25 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                   <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-4">
                     <div className="rounded border border-[#A7F3D0] bg-white p-3">
                       <div className="text-[11px] text-[#64748B]">ROE</div>
-                      <div className="mt-1 font-mono text-[20px] font-bold text-[#23856D]">
+                      <div className="mt-1 font-mono text-[20px] font-bold text-[#059669]">
                         {formatAccountingValue(data.dupont.roe, { valueFormat: "percent" })}
                       </div>
                     </div>
                     <div className="rounded border border-[#CBD5E1] bg-white p-3">
                       <div className="text-[11px] text-[#64748B]">Net Profit Margin</div>
-                      <div className="mt-1 font-mono text-[18px] font-bold text-[#172B4D]">
+                      <div className="mt-1 font-mono text-[18px] font-bold text-[#0B1221]">
                         {formatAccountingValue(data.dupont.netMarginPct, { valueFormat: "percent" })}
                       </div>
                     </div>
                     <div className="rounded border border-[#CBD5E1] bg-white p-3">
                       <div className="text-[11px] text-[#64748B]">Asset Turnover</div>
-                      <div className="mt-1 font-mono text-[18px] font-bold text-[#172B4D]">
+                      <div className="mt-1 font-mono text-[18px] font-bold text-[#0B1221]">
                         {formatAccountingValue(data.dupont.assetTurnover, { valueFormat: "ratio" })}
                       </div>
                     </div>
                     <div className="rounded border border-[#CBD5E1] bg-white p-3">
                       <div className="text-[11px] text-[#64748B]">Equity Multiplier</div>
-                      <div className="mt-1 font-mono text-[18px] font-bold text-[#172B4D]">
+                      <div className="mt-1 font-mono text-[18px] font-bold text-[#0B1221]">
                         {formatAccountingValue(data.dupont.equityMultiplier, { valueFormat: "ratio" })}
                       </div>
                     </div>
@@ -1503,18 +1503,18 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                 )}
               </div>
 
-              <div className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-2">
-                <strong className="text-[14px] text-[#172B4D]">Quality of Earnings (Kualitas Kas Laba)</strong>
+              <div className="rounded-xl border border-[#E6ECF5] bg-white p-4 space-y-2">
+                <strong className="text-[14px] text-[#0B1221]">Quality of Earnings (Kualitas Kas Laba)</strong>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-[12px]">
-                  <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                  <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-3">
                     <div className="text-[11px] text-[#64748B]">OCF / Net Income</div>
-                    <div className="mt-1 font-mono text-[16px] font-bold text-[#172B4D]">
+                    <div className="mt-1 font-mono text-[16px] font-bold text-[#0B1221]">
                       {formatAccountingValue(data.qualityOfEarnings.ocfToNetIncome, { valueFormat: "ratio" })}
                     </div>
                   </div>
-                  <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                  <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-3">
                     <div className="text-[11px] text-[#64748B]">FCF / Net Income</div>
-                    <div className="mt-1 font-mono text-[16px] font-bold text-[#172B4D]">
+                    <div className="mt-1 font-mono text-[16px] font-bold text-[#0B1221]">
                       {formatAccountingValue(data.qualityOfEarnings.fcfToNetIncome, { valueFormat: "ratio" })}
                     </div>
                   </div>
@@ -1541,8 +1541,8 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
           ) : orderedPeriods.length === 0 ? (
             /* ZERO-FABRICATION EMPTY STATE & TTM TRANSPARENCY */
             <div className="p-5 space-y-4">
-              <div className="rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-6 text-center space-y-3">
-                <div className="text-[15px] font-semibold text-[#172B4D]">
+              <div className="rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFD] p-6 text-center space-y-3">
+                <div className="text-[15px] font-semibold text-[#0B1221]">
                   Laporan Keuangan ({frequency.toUpperCase()}) untuk IDX:{data.company.primaryTicker} Belum Tersedia
                 </div>
                 <p className="mx-auto max-w-xl text-[12px] leading-relaxed text-[#64748B]">
@@ -1555,16 +1555,16 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                     <button
                       type="button"
                       onClick={() => setShowUploadWizard(true)}
-                      className="inline-flex items-center gap-1.5 rounded bg-[#23856D] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#1B6B57]"
+                      className="inline-flex items-center gap-1.5 rounded bg-[#059669] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#1B6B57]"
                     >
                       <Upload className="h-3.5 w-3.5" /> Unggah Laporan Excel / CSV
                     </button>
                   )}
                   <a
                     href={`/api/v1/database/financials/template?archetype=${encodeURIComponent(data.company.archetype)}`}
-                    className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-4 py-2 text-[12px] font-semibold text-[#172B4D] hover:bg-[#F1F5F9]"
+                    className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-4 py-2 text-[12px] font-semibold text-[#0B1221] hover:bg-[#F1F5F9]"
                   >
-                    <Download className="h-3.5 w-3.5 text-[#3973B9]" /> Unduh Template ({data.company.archetype})
+                    <Download className="h-3.5 w-3.5 text-[#2563EB]" /> Unduh Template ({data.company.archetype})
                   </a>
                 </div>
               </div>
@@ -1574,12 +1574,12 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
             <div className={`grid grid-cols-1 ${activeChartRow ? "lg:grid-cols-12" : ""}`}>
               <div
                 ref={tableScrollRef}
-                className={`overflow-x-auto ${activeChartRow ? "lg:col-span-7 border-b lg:border-b-0 lg:border-r border-[#E2E8F0]" : ""}`}
+                className={`overflow-x-auto ${activeChartRow ? "lg:col-span-7 border-b lg:border-b-0 lg:border-r border-[#E6ECF5]" : ""}`}
               >
                 <table className="w-full border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold text-[#64748B]">
-                      <th className="sticky left-0 z-20 min-w-[230px] max-w-[300px] border-r border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 text-[#172B4D]">
+                    <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[11px] font-semibold text-[#64748B]">
+                      <th className="sticky left-0 z-20 min-w-[230px] max-w-[300px] border-r border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2.5 text-[#0B1221]">
                         {lang === "id"
                           ? `${SCALE_CONFIGS[scale].labelId} ${data.company.reportingCurrency}`
                           : `${SCALE_CONFIGS[scale].labelEn} ${data.company.reportingCurrency}`}
@@ -1588,7 +1588,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                         <th
                           key={p.id}
                           title={p.derivationMethod ?? `${p.label} (${p.periodEnd})`}
-                          className="min-w-[116px] px-3 py-2 text-right font-mono font-bold text-[#172B4D] tabular-nums align-top"
+                          className="min-w-[116px] px-3 py-2 text-right font-mono font-bold text-[#0B1221] tabular-nums align-top"
                         >
                           <div>{p.label}</div>
                           <div className="text-[9.5px] font-normal text-[#64748B]">{p.periodEnd}</div>
@@ -1610,7 +1610,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
+                  <tbody className="divide-y divide-[#E6ECF5]">
                     {visibleRows.map((row) => {
                       const label = lang === "id" ? row.labelId : row.labelEn;
                       const isActiveChart = activeChartCode === row.code;
@@ -1622,18 +1622,18 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                             isActiveChart
                               ? "bg-[#EFF6FF]"
                               : row.isSubtotal
-                                ? "bg-[#FAFBFD] font-semibold text-[#172B4D]"
-                                : "bg-white hover:bg-[#F8FAFC]"
+                                ? "bg-[#FAFBFD] font-semibold text-[#0B1221]"
+                                : "bg-white hover:bg-[#F8FAFD]"
                           }`}
                         >
                           <td
                             title={row.description ?? label}
-                            className={`sticky left-0 z-10 border-r border-[#E2E8F0] px-3 ${padCls} ${
+                            className={`sticky left-0 z-10 border-r border-[#E6ECF5] px-3 ${padCls} ${
                               isActiveChart
                                 ? "bg-[#EFF6FF]"
                                 : row.isSubtotal
                                   ? "bg-[#FAFBFD]"
-                                  : "bg-white group-hover:bg-[#F8FAFC]"
+                                  : "bg-white group-hover:bg-[#F8FAFD]"
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
@@ -1645,7 +1645,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                                     onClick={() =>
                                       setExpandedCodes((prev) => ({ ...prev, [row.code]: !prev[row.code] }))
                                     }
-                                    className="rounded p-0.5 text-[#475569] hover:bg-[#E2E8F0]"
+                                    className="rounded p-0.5 text-[#475569] hover:bg-[#E6ECF5]"
                                   >
                                     {expandedCodes[row.code] ? (
                                       <ChevronDown className="h-3.5 w-3.5" />
@@ -1662,8 +1662,8 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                                 onClick={() => setActiveChartCode((prev) => (prev === row.code ? null : row.code))}
                                 className={`shrink-0 rounded border p-1 transition-colors ${
                                   isActiveChart
-                                    ? "border-[#3973B9] bg-[#3973B9] text-white"
-                                    : "border-[#E2E8F0] bg-white text-[#94A3B8] hover:border-[#3973B9] hover:text-[#3973B9]"
+                                    ? "border-[#2563EB] bg-[#2563EB] text-white"
+                                    : "border-[#E6ECF5] bg-white text-[#94A3B8] hover:border-[#2563EB] hover:text-[#2563EB]"
                                 }`}
                               >
                                 <LineChartIcon className="h-3 w-3" />
@@ -1678,7 +1678,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                                 key={p.id}
                                 className={`px-3 text-right font-mono tabular-nums ${padCls} ${
                                   cell.isNegative && (mode === "yoy" || mode === "qoq")
-                                    ? "text-[#C65353]"
+                                    ? "text-[#E11D48]"
                                     : ""
                                 }`}
                               >
@@ -1698,7 +1698,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                 <aside className="p-4 lg:col-span-5 lg:sticky lg:top-28 lg:self-start space-y-3 bg-white">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="text-[13px] font-semibold text-[#172B4D]">
+                      <div className="text-[13px] font-semibold text-[#0B1221]">
                         {lang === "id" ? activeChartRow.labelId : activeChartRow.labelEn}
                       </div>
                       <div className="text-[11px] text-[#64748B]">
@@ -1709,19 +1709,19 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                       type="button"
                       onClick={() => setActiveChartCode(null)}
                       aria-label="Tutup panel grafik"
-                      className="rounded p-1 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#172B4D]"
+                      className="rounded p-1 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0B1221]"
                     >
                       <X className="h-4 w-4" />
                     </button>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                    <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFC] p-0.5 font-semibold">
+                    <div className="inline-flex rounded border border-[#CBD5E1] bg-[#F8FAFD] p-0.5 font-semibold">
                       <button
                         type="button"
                         onClick={() => setChartType("bar")}
                         className={`inline-flex items-center gap-1 rounded px-2 py-0.5 ${
-                          chartType === "bar" ? "bg-[#172B4D] text-white" : "text-[#64748B]"
+                          chartType === "bar" ? "bg-[#0B1221] text-white" : "text-[#64748B]"
                         }`}
                       >
                         <BarChart3 className="h-3 w-3" /> Batang
@@ -1730,7 +1730,7 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                         type="button"
                         onClick={() => setChartType("line")}
                         className={`inline-flex items-center gap-1 rounded px-2 py-0.5 ${
-                          chartType === "line" ? "bg-[#172B4D] text-white" : "text-[#64748B]"
+                          chartType === "line" ? "bg-[#0B1221] text-white" : "text-[#64748B]"
                         }`}
                       >
                         <LineChartIcon className="h-3 w-3" /> Garis
@@ -1754,11 +1754,11 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                     </select>
                   </div>
 
-                  <div className="h-[240px] w-full rounded border border-[#E2E8F0] bg-[#F8FAFC] p-2">
+                  <div className="h-[240px] w-full rounded border border-[#E6ECF5] bg-[#F8FAFD] p-2">
                     <ResponsiveContainer width="100%" height="100%">
                       {chartType === "bar" ? (
                         <BarChart data={chartSeries} margin={{ top: 8, right: 12, left: 4, bottom: 4 }}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                          <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF5" />
                           <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#64748B" }} />
                           <YAxis
                             domain={chartYDomain}
@@ -1767,14 +1767,14 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                             width={52}
                           />
                           <Tooltip />
-                          <Bar dataKey="primary" name={lang === "id" ? activeChartRow.labelId : activeChartRow.labelEn} fill="#3973B9" radius={[3, 3, 0, 0]} />
+                          <Bar dataKey="primary" name={lang === "id" ? activeChartRow.labelId : activeChartRow.labelEn} fill="#2563EB" radius={[3, 3, 0, 0]} />
                           {compareChartRow && (
-                            <Bar dataKey="compare" name={lang === "id" ? compareChartRow.labelId : compareChartRow.labelEn} fill="#23856D" radius={[3, 3, 0, 0]} />
+                            <Bar dataKey="compare" name={lang === "id" ? compareChartRow.labelId : compareChartRow.labelEn} fill="#059669" radius={[3, 3, 0, 0]} />
                           )}
                         </BarChart>
                       ) : (
                         <LineChart data={chartSeries} margin={{ top: 8, right: 12, left: 4, bottom: 4 }}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                          <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF5" />
                           <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#64748B" }} />
                           <YAxis
                             domain={chartYDomain}
@@ -1783,9 +1783,9 @@ export function FinancialsWorkstation({ initialData, canEdit, onDataUpdated }: P
                             width={52}
                           />
                           <Tooltip />
-                          <Line type="monotone" dataKey="primary" name={lang === "id" ? activeChartRow.labelId : activeChartRow.labelEn} stroke="#172B4D" strokeWidth={2.2} dot={{ r: 3.5 }} />
+                          <Line type="monotone" dataKey="primary" name={lang === "id" ? activeChartRow.labelId : activeChartRow.labelEn} stroke="#0B1221" strokeWidth={2.2} dot={{ r: 3.5 }} />
                           {compareChartRow && (
-                            <Line type="monotone" dataKey="compare" name={lang === "id" ? compareChartRow.labelId : compareChartRow.labelEn} stroke="#23856D" strokeWidth={2} dot={{ r: 3.5 }} />
+                            <Line type="monotone" dataKey="compare" name={lang === "id" ? compareChartRow.labelId : compareChartRow.labelEn} stroke="#059669" strokeWidth={2} dot={{ r: 3.5 }} />
                           )}
                         </LineChart>
                       )}

@@ -185,7 +185,7 @@ export function SectorCoverAdminModal({
     >
       <div className="w-full max-w-lg overflow-hidden rounded-xl border border-[#CBD5E1] bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between bg-[#172B4D] px-4 py-3 text-white">
+        <div className="flex items-center justify-between bg-[#0B1221] px-4 py-3 text-white">
           <div>
             <h2 id="sector-cover-modal-title" className="text-[14px] font-semibold">
               Kelola Cover Foto Sektor
@@ -237,19 +237,19 @@ export function SectorCoverAdminModal({
                 </span>
               </div>
               <div className="p-3">
-                <div className="text-[13px] font-semibold text-[#172B4D]">{sector.name}</div>
+                <div className="text-[13px] font-semibold text-[#0B1221]">{sector.name}</div>
                 <div className="mt-1.5 flex items-baseline justify-between tabular-nums">
-                  <span className="text-[14px] font-bold text-[#17202D]">
+                  <span className="text-[14px] font-bold text-[#0B1221]">
                     {formatTileInteger(sector.issuerCount)}{" "}
                     <span className="text-[11px] font-normal text-[#64748B]">emiten</span>
                   </span>
-                  <span className="text-[11.5px] font-semibold text-[#3973B9]">
+                  <span className="text-[11.5px] font-semibold text-[#2563EB]">
                     {formatTilePct(sector.issuerSharePct)}
                   </span>
                 </div>
-                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E6ECF5]">
                   <div
-                    className="h-full rounded-full bg-[#3973B9]"
+                    className="h-full rounded-full bg-[#2563EB]"
                     style={{ width: `${shareWidth}%` }}
                   />
                 </div>
@@ -274,12 +274,12 @@ export function SectorCoverAdminModal({
                 e.preventDefault();
                 handleFilePicked(e.dataTransfer.files?.[0] ?? null);
               }}
-              className="flex w-full flex-col items-center justify-center rounded-lg border border-dashed border-[#93C5FD] bg-[#F8FAFC] px-4 py-4 text-center transition-colors hover:border-[#3973B9] hover:bg-[#EEF4FB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
+              className="flex w-full flex-col items-center justify-center rounded-lg border border-dashed border-[#93C5FD] bg-[#F8FAFD] px-4 py-4 text-center transition-colors hover:border-[#2563EB] hover:bg-[#EEF4FB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
             >
               {compressing ? (
                 <>
-                  <Sparkles className="h-5 w-5 animate-pulse text-[#3973B9]" />
-                  <span className="mt-1 font-semibold text-[#172B4D]">
+                  <Sparkles className="h-5 w-5 animate-pulse text-[#2563EB]" />
+                  <span className="mt-1 font-semibold text-[#0B1221]">
                     Mengompresi &amp; mengoptimalkan foto...
                   </span>
                   <span className="text-[11px] text-[#64748B]">
@@ -288,16 +288,16 @@ export function SectorCoverAdminModal({
                 </>
               ) : selectedFile ? (
                 <>
-                  <Upload className="h-5 w-5 text-[#3973B9]" />
-                  <span className="mt-1 font-semibold text-[#172B4D]">{selectedFile.name}</span>
+                  <Upload className="h-5 w-5 text-[#2563EB]" />
+                  <span className="mt-1 font-semibold text-[#0B1221]">{selectedFile.name}</span>
                   <span className="text-[11px] text-[#64748B]">
                     {formatFileSizeShort(selectedFile.size)} · Klik untuk ganti file
                   </span>
                 </>
               ) : (
                 <>
-                  <ImagePlus className="h-5 w-5 text-[#3973B9]" />
-                  <span className="mt-1 font-semibold text-[#172B4D]">
+                  <ImagePlus className="h-5 w-5 text-[#2563EB]" />
+                  <span className="mt-1 font-semibold text-[#0B1221]">
                     {currentCover ? "Ganti Cover Foto Sektor" : "Unggah Cover Foto Sektor"}
                   </span>
                   <span className="text-[11px] text-[#64748B]">
@@ -341,10 +341,10 @@ export function SectorCoverAdminModal({
                   type="button"
                   onClick={() => setFocalPoint(opt.id)}
                   aria-pressed={focalPoint === opt.id}
-                  className={`rounded-md border px-2 py-1.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9] ${
+                  className={`rounded-md border px-2 py-1.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
                     focalPoint === opt.id
-                      ? "border-[#3973B9] bg-[#EEF4FB] text-[#172B4D]"
-                      : "border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F8FAFC]"
+                      ? "border-[#2563EB] bg-[#EEF4FB] text-[#0B1221]"
+                      : "border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F8FAFD]"
                   }`}
                 >
                   {opt.label}
@@ -368,7 +368,7 @@ export function SectorCoverAdminModal({
               value={altText}
               onChange={(e) => setAltText(e.target.value)}
               placeholder={`Deskripsi singkat foto sektor ${sector.name}`}
-              className="w-full rounded-md border border-[#CBD5E1] px-3 py-2 text-[12px] text-[#17202D] focus:border-[#3973B9] focus:outline-none focus:ring-2 focus:ring-[#3973B9]/30"
+              className="w-full rounded-md border border-[#CBD5E1] px-3 py-2 text-[12px] text-[#0B1221] focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
             />
           </div>
 
@@ -383,7 +383,7 @@ export function SectorCoverAdminModal({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6ECF5] bg-[#F8FAFD] px-4 py-3">
           {currentCover ? (
             <button
               type="button"
@@ -403,7 +403,7 @@ export function SectorCoverAdminModal({
               type="button"
               onClick={onClose}
               disabled={busy}
-              className="rounded-md border border-[#CBD5E1] bg-white px-3 py-1.5 text-[11.5px] font-medium text-[#475569] hover:bg-[#F5F7FA] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
+              className="rounded-md border border-[#CBD5E1] bg-white px-3 py-1.5 text-[11.5px] font-medium text-[#475569] hover:bg-[#F6F8FC] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
             >
               Batal
             </button>
@@ -411,7 +411,7 @@ export function SectorCoverAdminModal({
               type="button"
               onClick={handleSave}
               disabled={busy || compressing || (!selectedFile && !currentCover)}
-              className="rounded-md bg-[#172B4D] px-3.5 py-1.5 text-[11.5px] font-medium text-white hover:bg-[#294765] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3973B9]"
+              className="rounded-md bg-[#0B1221] px-3.5 py-1.5 text-[11.5px] font-medium text-white hover:bg-[#1E293B] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
             >
               {busy ? "Menyimpan..." : compressing ? "Mengompresi..." : "Simpan Cover Foto"}
             </button>

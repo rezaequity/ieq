@@ -597,15 +597,15 @@ export function ValuationWorkbench({
           <button
             type="button"
             onClick={applyLatestFinancialsToInputs}
-            className="rounded bg-[#23856D] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#1B6B57]"
+            className="rounded bg-[#059669] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#1B6B57]"
           >
             Isi Input dari {valuationInputs.asOfPeriodLabel}
           </button>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#D69B32]/40 bg-[#FFFBF0] px-4 py-2.5 text-[12px] text-[#7A540E]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#D97706]/40 bg-[#FFFBF0] px-4 py-2.5 text-[12px] text-[#7A540E]">
           <div className="flex items-start gap-2">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D69B32]" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]" />
             <div>
               <strong>Data Laporan Keuangan {ticker} Belum Tersedia untuk Autofill:</strong>{" "}
               Input yang dibutuhkan ({inputReadiness.missingFields.join(", ")}) belum terisi di D1. Anda tetap dapat memasukkan asumsi manual secara transparan di bawah, atau unggah LK resmi &amp; harga EOD terlebih dahulu.
@@ -613,7 +613,7 @@ export function ValuationWorkbench({
           </div>
           <Link
             href="/financial-database"
-            className="shrink-0 rounded border border-[#D69B32]/50 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#172B4D] hover:bg-[#F8FAFC]"
+            className="shrink-0 rounded border border-[#D97706]/50 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD]"
           >
             Unggah LK / EOD →
           </Link>
@@ -621,13 +621,13 @@ export function ValuationWorkbench({
       )}
 
       {/* Bank vs Non-Bank Quick Presets */}
-      <section className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+      <section className="rounded-md border border-[#E6ECF5] bg-[#F8FAFD] p-3.5">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-[#294765]">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-[#1E293B]">
             Preset Valuasi Institusional (Bank vs Non-Bank)
           </div>
           <span className="text-[11px] text-[#64748B]">
-            Archetype emiten: <strong className="text-[#172B4D]">{policy.label}</strong>
+            Archetype emiten: <strong className="text-[#0B1221]">{policy.label}</strong>
           </span>
         </div>
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
@@ -643,14 +643,14 @@ export function ValuationWorkbench({
                 onClick={() => applyPreset(preset.id)}
                 className={`rounded-md border p-3 text-left transition-colors ${
                   isSelected
-                    ? "border-[#172B4D] bg-white ring-1 ring-[#172B4D]/20"
-                    : "border-[#CBD5E1] bg-white hover:border-[#3973B9]"
+                    ? "border-[#0B1221] bg-white ring-1 ring-[#0B1221]/20"
+                    : "border-[#CBD5E1] bg-white hover:border-[#2563EB]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] font-semibold text-[#172B4D]">{preset.label}</span>
+                  <span className="text-[12px] font-semibold text-[#0B1221]">{preset.label}</span>
                   {isRecommended && (
-                    <span className="rounded bg-[#23856D]/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#23856D]">
+                    <span className="rounded bg-[#059669]/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#059669]">
                       Cocok
                     </span>
                   )}
@@ -662,10 +662,10 @@ export function ValuationWorkbench({
         </div>
       </section>
       {/* Method Selector & Archetype Guidance */}
-      <section className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-3">
+      <section className="rounded-xl border border-[#E6ECF5] bg-white p-4 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-[16px] font-semibold text-[#172B4D]">
+            <h2 className="text-[16px] font-semibold text-[#0B1221]">
               Valuation Workbench — {ticker} ({policy.label})
             </h2>
             <p className="mt-0.5 text-[12px] text-[#64748B]">
@@ -675,7 +675,7 @@ export function ValuationWorkbench({
           </div>
           <div className="text-right text-[11px] text-[#64748B]">
             Rekomendasi untuk {policy.label}:{" "}
-            <strong className="font-mono text-[#172B4D]">
+            <strong className="font-mono text-[#0B1221]">
               {policy.recommendedValuationMethods.join(" · ")}
             </strong>
           </div>
@@ -696,15 +696,15 @@ export function ValuationWorkbench({
                 }}
                 className={`rounded border px-2.5 py-1.5 text-[12px] font-medium transition-colors ${
                   method === m.code
-                    ? "border-[#172B4D] bg-[#172B4D] text-white"
-                    : "border-[#CBD5E1] bg-white text-[#172B4D] hover:bg-[#F5F7FA]"
+                    ? "border-[#0B1221] bg-[#0B1221] text-white"
+                    : "border-[#CBD5E1] bg-white text-[#0B1221] hover:bg-[#F6F8FC]"
                 }`}
               >
                 {m.label}
                 {isRec && (
                   <span
                     className={`ml-1.5 rounded px-1 py-0.2 text-[9px] uppercase ${
-                      method === m.code ? "bg-white/20 text-white" : "bg-[#23856D]/10 text-[#23856D]"
+                      method === m.code ? "bg-white/20 text-white" : "bg-[#059669]/10 text-[#059669]"
                     }`}
                   >
                     Rec
@@ -716,14 +716,14 @@ export function ValuationWorkbench({
         </div>
 
         {typicalFinancialMetrics && (
-          <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-[11px] text-[#294765]">
+          <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2 text-[11px] text-[#1E293B]">
             <strong>Sub-Industry Typical Valuation Multiples:</strong> {typicalFinancialMetrics}
           </div>
         )}
       </section>
 
       {/* Analyst Input Grid */}
-      <section className="rounded-md border border-[#E2E8F0] bg-white p-4 space-y-4">
+      <section className="rounded-xl border border-[#E6ECF5] bg-white p-4 space-y-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="block text-[11px] font-medium text-[#64748B]">
             Model Label
@@ -731,7 +731,7 @@ export function ValuationWorkbench({
               type="text"
               value={modelName}
               onChange={(e) => setModelName(e.target.value)}
-              className="mt-1 w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#17202D]"
+              className="mt-1 w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] text-[#0B1221]"
             />
           </label>
           <label className="block text-[11px] font-medium text-[#64748B]">
@@ -741,7 +741,7 @@ export function ValuationWorkbench({
               step="any"
               value={sharesOut}
               onChange={(e) => setSharesOut(e.target.value)}
-              className="mt-1 w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] tabular-nums text-[#17202D]"
+              className="mt-1 w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] tabular-nums text-[#0B1221]"
             />
           </label>
           <label className="block text-[11px] font-medium text-[#64748B]">
@@ -752,7 +752,7 @@ export function ValuationWorkbench({
               placeholder="e.g. 9500"
               value={currentPrice}
               onChange={(e) => setCurrentPrice(e.target.value)}
-              className="mt-1 w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] tabular-nums text-[#17202D]"
+              className="mt-1 w-full rounded border border-[#CBD5E1] px-2.5 py-1.5 text-[12px] tabular-nums text-[#0B1221]"
             />
           </label>
           {(method === "DCF" || method === "EV_EBITDA" || method === "SOTP" || method === "NAV") && (
@@ -764,7 +764,7 @@ export function ValuationWorkbench({
                   step="any"
                   value={netDebt}
                   onChange={(e) => setNetDebt(e.target.value)}
-                  className="mt-1 w-full rounded border border-[#CBD5E1] px-2 py-1.5 text-[12px] tabular-nums text-[#17202D]"
+                  className="mt-1 w-full rounded border border-[#CBD5E1] px-2 py-1.5 text-[12px] tabular-nums text-[#0B1221]"
                 />
               </label>
               <label className="block text-[11px] font-medium text-[#64748B]">
@@ -774,7 +774,7 @@ export function ValuationWorkbench({
                   step="any"
                   value={nci}
                   onChange={(e) => setNci(e.target.value)}
-                  className="mt-1 w-full rounded border border-[#CBD5E1] px-2 py-1.5 text-[12px] tabular-nums text-[#17202D]"
+                  className="mt-1 w-full rounded border border-[#CBD5E1] px-2 py-1.5 text-[12px] tabular-nums text-[#0B1221]"
                 />
               </label>
             </div>
@@ -783,7 +783,7 @@ export function ValuationWorkbench({
 
         {/* Method-Specific Inputs */}
         {method === "DCF" && (
-          <div className="space-y-3 border-t border-[#E2E8F0] pt-3">
+          <div className="space-y-3 border-t border-[#E6ECF5] pt-3">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
               <InputField label="Base Revenue (Mn)" value={baseRevenue} onChange={setBaseRevenue} />
               <InputField label="D&A % Revenue" value={dcfDaPct} onChange={setDcfDaPct} />
@@ -812,7 +812,7 @@ export function ValuationWorkbench({
         )}
 
         {method === "EXCESS_RETURN" && (
-          <div className="space-y-3 border-t border-[#E2E8F0] pt-3">
+          <div className="space-y-3 border-t border-[#E6ECF5] pt-3">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <InputField label={`Book Value / Share (${reportingCurrency})`} value={bvps} onChange={setBvps} />
               <InputField label="Base Terminal g (%)" value={erTermG} onChange={setErTermG} />
@@ -835,7 +835,7 @@ export function ValuationWorkbench({
         )}
 
         {(method === "EV_EBITDA" || method === "PE" || method === "PB" || method === "EV_EBIT" || method === "PS") && (
-          <div className="space-y-3 border-t border-[#E2E8F0] pt-3">
+          <div className="space-y-3 border-t border-[#E6ECF5] pt-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
               <InputField
                 label={`Subject ${method === "EV_EBITDA" ? "EBITDA" : method === "PE" ? "Net Income" : "Book Equity"} (Mn)`}
@@ -850,10 +850,10 @@ export function ValuationWorkbench({
         )}
 
         {(method === "SOTP" || method === "NAV") && (
-          <div className="space-y-3 border-t border-[#E2E8F0] pt-3">
+          <div className="space-y-3 border-t border-[#E6ECF5] pt-3">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3 space-y-2">
-                <div className="text-[11px] font-semibold uppercase text-[#294765]">Segment / Asset Leg 1</div>
+              <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-3 space-y-2">
+                <div className="text-[11px] font-semibold uppercase text-[#1E293B]">Segment / Asset Leg 1</div>
                 <InputField label="Name" value={seg1Name} onChange={setSeg1Name} type="text" />
                 <div className="grid grid-cols-3 gap-2">
                   <InputField label="Base Value (Mn)" value={seg1Val} onChange={setSeg1Val} />
@@ -861,8 +861,8 @@ export function ValuationWorkbench({
                   <InputField label="Ownership (%)" value={seg1Own} onChange={setSeg1Own} />
                 </div>
               </div>
-              <div className="rounded border border-[#E2E8F0] bg-[#F8FAFC] p-3 space-y-2">
-                <div className="text-[11px] font-semibold uppercase text-[#294765]">Segment / Asset Leg 2</div>
+              <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-3 space-y-2">
+                <div className="text-[11px] font-semibold uppercase text-[#1E293B]">Segment / Asset Leg 2</div>
                 <InputField label="Name" value={seg2Name} onChange={setSeg2Name} type="text" />
                 <div className="grid grid-cols-3 gap-2">
                   <InputField label="Base Value (Mn)" value={seg2Val} onChange={setSeg2Val} />
@@ -880,7 +880,7 @@ export function ValuationWorkbench({
         )}
 
         {method === "DDM" && (
-          <div className="space-y-3 border-t border-[#E2E8F0] pt-3">
+          <div className="space-y-3 border-t border-[#E6ECF5] pt-3">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
               <InputField label={`Current DPS0 (${reportingCurrency})`} value={dps0} onChange={setDps0} />
               <InputField label="Stage 1 Years (0=Gordon)" value={ddmStage1Years} onChange={setDdmStage1Years} />
@@ -897,7 +897,7 @@ export function ValuationWorkbench({
 
         {/* Inline Input Range Validation Warnings */}
         {clientValidationErrors.length > 0 && (
-          <div className="rounded border border-[#C65353]/40 bg-[#FFF5F5] px-3 py-2 text-[11px] text-[#A83838] space-y-0.5">
+          <div className="rounded border border-[#E11D48]/40 bg-[#FFF5F5] px-3 py-2 text-[11px] text-[#A83838] space-y-0.5">
             <div className="font-semibold">Validasi Rentang Parameter Valuasi:</div>
             {clientValidationErrors.map((err, idx) => (
               <div key={idx}>• {err}</div>
@@ -906,9 +906,9 @@ export function ValuationWorkbench({
         )}
 
         {/* Sync Options to Thesis & Watchlists */}
-        <div className="flex flex-wrap items-center gap-4 border-t border-[#E2E8F0] pt-3 text-[11px] text-[#294765]">
-          <span className="inline-flex items-center gap-1 font-semibold text-[#172B4D]">
-            <Link2 className="h-3.5 w-3.5 text-[#3973B9]" />
+        <div className="flex flex-wrap items-center gap-4 border-t border-[#E6ECF5] pt-3 text-[11px] text-[#1E293B]">
+          <span className="inline-flex items-center gap-1 font-semibold text-[#0B1221]">
+            <Link2 className="h-3.5 w-3.5 text-[#2563EB]" />
             Sinkronisasi saat Simpan:
           </span>
           <label className="inline-flex items-center gap-1.5 cursor-pointer">
@@ -937,7 +937,7 @@ export function ValuationWorkbench({
             type="button"
             disabled={loading || clientValidationErrors.length > 0}
             onClick={() => handleCalculate(false)}
-            className="inline-flex items-center gap-1.5 rounded bg-[#172B4D] px-4 py-2 text-[12px] font-medium text-white hover:bg-[#294765] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded bg-[#0B1221] px-4 py-2 text-[12px] font-medium text-white hover:bg-[#1E293B] disabled:opacity-50"
           >
             <Calculator className="h-3.5 w-3.5" />
             {loading ? "Menghitung..." : "Hitung Bear / Base / Bull & Sensitivitas"}
@@ -946,16 +946,16 @@ export function ValuationWorkbench({
             type="button"
             disabled={loading}
             onClick={() => handleCalculate(true)}
-            className="inline-flex items-center gap-1.5 rounded border border-[#3973B9]/40 bg-[#EBF2FA] px-3.5 py-2 text-[12px] font-medium text-[#172B4D] hover:bg-[#DCEAF8] disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded border border-[#2563EB]/40 bg-[#EBF2FA] px-3.5 py-2 text-[12px] font-medium text-[#0B1221] hover:bg-[#DCEAF8] disabled:opacity-60"
           >
-            <Sparkles className="h-3.5 w-3.5 text-[#3973B9]" />
+            <Sparkles className="h-3.5 w-3.5 text-[#2563EB]" />
             <span>Muat &amp; Hitung Contoh Ilustratif</span>
           </button>
           <button
             type="button"
             disabled={saving || clientValidationErrors.length > 0}
             onClick={handleSaveModel}
-            className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3.5 py-2 text-[12px] font-medium text-[#172B4D] hover:bg-[#F5F7FA] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded border border-[#CBD5E1] bg-white px-3.5 py-2 text-[12px] font-medium text-[#0B1221] hover:bg-[#F6F8FC] disabled:opacity-50"
           >
             <Save className="h-3.5 w-3.5" />
             {saving ? "Menyimpan..." : "Simpan ke Workspace"}
@@ -966,7 +966,7 @@ export function ValuationWorkbench({
         </div>
 
         {isIllustrativeRun && result && (
-          <div className="rounded border border-[#3973B9]/30 bg-[#F0F6FC] px-3 py-2 text-[11px] text-[#294765]">
+          <div className="rounded border border-[#2563EB]/30 bg-[#F0F6FC] px-3 py-2 text-[11px] text-[#1E293B]">
             <strong>Mode Contoh Ilustratif:</strong> Output di bawah dihitung dari asumsi analis contoh untuk mendemonstrasikan model {method.replace("_", "/")} &amp; Matriks Sensitivitas 2D — bukan angka laporan keuangan aktual {ticker}. Silakan ubah kolom input di atas sesuai proyeksi Anda.
           </div>
         )}
@@ -981,9 +981,9 @@ export function ValuationWorkbench({
           <div
             className={`flex items-center justify-between gap-2 rounded border px-3 py-2 text-[12px] ${
               saveFeedback.type === "ok"
-                ? "border-[#23856D]/40 bg-[#23856D]/10 text-[#1B6B56]"
+                ? "border-[#059669]/40 bg-[#059669]/10 text-[#1B6B56]"
                 : saveFeedback.type === "auth"
-                  ? "border-[#3973B9]/40 bg-[#3973B9]/10 text-[#172B4D]"
+                  ? "border-[#2563EB]/40 bg-[#2563EB]/10 text-[#0B1221]"
                   : "border-[#C53030]/40 bg-[#C53030]/5 text-[#C53030]"
             }`}
           >
@@ -998,7 +998,7 @@ export function ValuationWorkbench({
             {saveFeedback.type === "auth" && (
               <Link
                 href="/auth/sign-in"
-                className="rounded bg-[#172B4D] px-2.5 py-1 text-[11px] font-medium text-white"
+                className="rounded bg-[#0B1221] px-2.5 py-1 text-[11px] font-medium text-white"
               >
                 Sign In
               </Link>
@@ -1029,15 +1029,15 @@ export function ValuationWorkbench({
             {(
               [
                 { label: "Bear Case Fair Value", sc: result.scenarios.bear, accent: "border-[#C53030]/30" },
-                { label: "Base Case Fair Value", sc: result.scenarios.base, accent: "border-[#172B4D] ring-1 ring-[#172B4D]/10" },
-                { label: "Bull Case Fair Value", sc: result.scenarios.bull, accent: "border-[#23856D]/40" },
+                { label: "Base Case Fair Value", sc: result.scenarios.base, accent: "border-[#0B1221] ring-1 ring-[#0B1221]/10" },
+                { label: "Bull Case Fair Value", sc: result.scenarios.bull, accent: "border-[#059669]/40" },
               ] as const
             ).map((card) => (
               <div key={card.label} className={`rounded-md border bg-white p-4 ${card.accent}`}>
                 <div className="text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
                   {card.label}
                 </div>
-                <div className="mt-1 text-[22px] font-semibold tabular-nums text-[#172B4D]">
+                <div className="mt-1 text-[22px] font-semibold tabular-nums text-[#0B1221]">
                   {reportingCurrency} {formatNumber(card.sc?.fairValuePerShare, 0)}
                 </div>
                 <div className="mt-1 flex items-center justify-between text-[11px] tabular-nums">
@@ -1049,7 +1049,7 @@ export function ValuationWorkbench({
                   {card.sc?.upsideDownsidePct !== null && card.sc?.upsideDownsidePct !== undefined && (
                     <span
                       className={`font-semibold ${
-                        card.sc.upsideDownsidePct >= 0 ? "text-[#23856D]" : "text-[#C53030]"
+                        card.sc.upsideDownsidePct >= 0 ? "text-[#059669]" : "text-[#C53030]"
                       }`}
                     >
                       {formatPct(card.sc.upsideDownsidePct)}
@@ -1059,11 +1059,11 @@ export function ValuationWorkbench({
               </div>
             ))}
 
-            <div className="rounded-md border border-[#3973B9]/40 bg-[#F5F7FA] p-4">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-[#294765]">
+            <div className="rounded-md border border-[#2563EB]/40 bg-[#F6F8FC] p-4">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-[#1E293B]">
                 Probability-Weighted FV
               </div>
-              <div className="mt-1 text-[22px] font-semibold tabular-nums text-[#172B4D]">
+              <div className="mt-1 text-[22px] font-semibold tabular-nums text-[#0B1221]">
                 {reportingCurrency} {formatNumber(result.probabilityWeightedFairValue, 0)}
               </div>
               <div className="mt-1 text-[11px] text-[#64748B]">
@@ -1074,9 +1074,9 @@ export function ValuationWorkbench({
 
           {/* Explicit DCF Projection Table */}
           {result.scenarios.base?.projections && result.scenarios.base.projections.length > 0 && (
-            <section className="overflow-x-auto rounded-md border border-[#E2E8F0] bg-white">
-              <div className="flex items-center justify-between border-b border-[#E2E8F0] px-4 py-2.5 text-[12px]">
-                <span className="font-semibold text-[#172B4D]">Base Case Explicit FCFF Projections (Mn)</span>
+            <section className="overflow-x-auto rounded-xl border border-[#E6ECF5] bg-white">
+              <div className="flex items-center justify-between border-b border-[#E6ECF5] px-4 py-2.5 text-[12px]">
+                <span className="font-semibold text-[#0B1221]">Base Case Explicit FCFF Projections (Mn)</span>
                 <span className="text-[11px] text-[#64748B] tabular-nums">
                   PV(Explicit): {formatNumber(result.scenarios.base.pvExplicitFcff, 0)} · PV(Terminal):{" "}
                   {formatNumber(result.scenarios.base.pvTerminalValue, 0)} (
@@ -1089,7 +1089,7 @@ export function ValuationWorkbench({
               </div>
               <table className="w-full border-collapse text-right text-[12px] tabular-nums">
                 <thead>
-                  <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase text-[#64748B]">
+                  <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[11px] font-semibold uppercase text-[#64748B]">
                     <th className="px-3 py-2 text-left">Year</th>
                     <th className="px-3 py-2">Revenue</th>
                     <th className="px-3 py-2">EBITDA</th>
@@ -1099,16 +1099,16 @@ export function ValuationWorkbench({
                     <th className="px-3 py-2">PV of FCFF</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-[#E6ECF5]">
                   {result.scenarios.base.projections.map((p) => (
-                    <tr key={p.year} className="hover:bg-[#F5F7FA]">
-                      <td className="px-3 py-2 text-left font-medium text-[#172B4D]">Year {p.year}</td>
+                    <tr key={p.year} className="hover:bg-[#F6F8FC]">
+                      <td className="px-3 py-2 text-left font-medium text-[#0B1221]">Year {p.year}</td>
                       <td className="px-3 py-2">{formatNumber(p.revenue, 0)}</td>
                       <td className="px-3 py-2">{formatNumber(p.ebitda, 0)}</td>
                       <td className="px-3 py-2">{formatNumber(p.nopat, 0)}</td>
-                      <td className="px-3 py-2 font-medium text-[#172B4D]">{formatNumber(p.fcff, 0)}</td>
+                      <td className="px-3 py-2 font-medium text-[#0B1221]">{formatNumber(p.fcff, 0)}</td>
                       <td className="px-3 py-2 text-[#64748B]">{p.discountFactor.toFixed(4)}</td>
-                      <td className="px-3 py-2 font-semibold text-[#294765]">{formatNumber(p.pvFcff, 0)}</td>
+                      <td className="px-3 py-2 font-semibold text-[#1E293B]">{formatNumber(p.pvFcff, 0)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1117,20 +1117,20 @@ export function ValuationWorkbench({
           )}
 
           {/* Assumptions & Calculation Timestamp Audit Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 text-[11px] text-[#475569]">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#E6ECF5] bg-[#F8FAFD] px-4 py-2.5 text-[11px] text-[#475569]">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-1 font-semibold text-[#172B4D]">
-                <Clock className="h-3.5 w-3.5 text-[#3973B9]" />
+              <span className="inline-flex items-center gap-1 font-semibold text-[#0B1221]">
+                <Clock className="h-3.5 w-3.5 text-[#2563EB]" />
                 Tanggal Kalkulasi:{" "}
                 <strong className="font-mono">
                   {computedAtIso ? computedAtIso.replace("T", " ").slice(0, 19) + " UTC" : "Live Preview"}
                 </strong>
               </span>
               <span>
-                Metode: <strong className="font-mono text-[#172B4D]">{result.methodCode}</strong>
+                Metode: <strong className="font-mono text-[#0B1221]">{result.methodCode}</strong>
               </span>
               <span>
-                Formula: <strong className="font-mono text-[#172B4D]">{result.formulaVersion}</strong>
+                Formula: <strong className="font-mono text-[#0B1221]">{result.formulaVersion}</strong>
               </span>
               {method === "DCF" && (
                 <span>
@@ -1154,16 +1154,16 @@ export function ValuationWorkbench({
           </div>
 
           {/* 2D Sensitivity Matrix */}
-          <section className="overflow-x-auto rounded-md border border-[#E2E8F0] bg-white">
-            <div className="border-b border-[#E2E8F0] px-4 py-2.5 text-[12px] font-semibold text-[#172B4D]">
+          <section className="overflow-x-auto rounded-xl border border-[#E6ECF5] bg-white">
+            <div className="border-b border-[#E6ECF5] px-4 py-2.5 text-[12px] font-semibold text-[#0B1221]">
               2D Sensitivity Matrix — Fair Value / Share ({reportingCurrency}):{" "}
-              <span className="text-[#3973B9]">
+              <span className="text-[#2563EB]">
                 {result.sensitivityMatrix.rowLabel} × {result.sensitivityMatrix.colLabel}
               </span>
             </div>
             <table className="w-full border-collapse text-right text-[12px] tabular-nums">
               <thead>
-                <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold text-[#64748B]">
+                <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[11px] font-semibold text-[#64748B]">
                   <th className="px-3 py-2 text-left">
                     {result.sensitivityMatrix.rowLabel} \ {result.sensitivityMatrix.colLabel}
                   </th>
@@ -1174,10 +1174,10 @@ export function ValuationWorkbench({
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-[#E6ECF5]">
                 {result.sensitivityMatrix.rowValues.map((rv, ri) => (
                   <tr key={ri}>
-                    <td className="bg-[#F8FAFC] px-3 py-2 text-left font-semibold text-[#172B4D]">
+                    <td className="bg-[#F8FAFD] px-3 py-2 text-left font-semibold text-[#0B1221]">
                       {formatAxisLabel(rv, result.sensitivityMatrix.rowLabel)}
                     </td>
                     {result.sensitivityMatrix.cells[ri].map((val, ci) => {
@@ -1187,14 +1187,14 @@ export function ValuationWorkbench({
                           ? val / parsedCurrentPrice - 1
                           : null;
                       const cellBg = isCenter
-                        ? "bg-[#172B4D] text-white font-semibold"
+                        ? "bg-[#0B1221] text-white font-semibold"
                         : upside !== null
                           ? upside >= 0.1
-                            ? "bg-[#23856D]/10 text-[#1B6B56]"
+                            ? "bg-[#059669]/10 text-[#1B6B56]"
                             : upside <= -0.1
                               ? "bg-[#C53030]/10 text-[#9B2C2C]"
-                              : "bg-white text-[#17202D]"
-                          : "bg-white text-[#17202D]";
+                              : "bg-white text-[#0B1221]"
+                          : "bg-white text-[#0B1221]";
                       return (
                         <td key={ci} className={`px-3 py-2 ${cellBg}`}>
                           {val !== null ? formatNumber(val, 0) : "—"}
@@ -1211,18 +1211,18 @@ export function ValuationWorkbench({
 
       {/* Saved Valuation Models History */}
       {savedModels.length > 0 && (
-        <section className="overflow-x-auto rounded-md border border-[#E2E8F0] bg-white">
-          <div className="flex items-center justify-between border-b border-[#E2E8F0] px-4 py-2.5 text-[12px]">
-            <span className="font-semibold text-[#172B4D]">
+        <section className="overflow-x-auto rounded-xl border border-[#E6ECF5] bg-white">
+          <div className="flex items-center justify-between border-b border-[#E6ECF5] px-4 py-2.5 text-[12px]">
+            <span className="font-semibold text-[#0B1221]">
               Model Valuasi Tersimpan ({savedModels.length})
             </span>
-            <Link href="/workspace/watchlists" className="text-[11px] font-medium text-[#3973B9] hover:underline">
+            <Link href="/workspace/watchlists" className="text-[11px] font-medium text-[#2563EB] hover:underline">
               Lihat Watchlists &amp; Tesis →
             </Link>
           </div>
           <table className="w-full border-collapse text-left text-[12px] tabular-nums">
             <thead>
-              <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-semibold uppercase text-[#64748B]">
+              <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[10px] font-semibold uppercase text-[#64748B]">
                 <th className="px-3 py-2">Model</th>
                 <th className="px-3 py-2">Metode</th>
                 <th className="px-3 py-2 text-right">Bear FV</th>
@@ -1233,15 +1233,15 @@ export function ValuationWorkbench({
             </thead>
             <tbody className="divide-y divide-[#F1F5F9]">
               {savedModels.map((m) => (
-                <tr key={m.id} className="hover:bg-[#F8FAFC]">
-                  <td className="px-3 py-2 font-medium text-[#172B4D]">{m.modelName}</td>
-                  <td className="px-3 py-2 font-mono text-[11px] text-[#3973B9]">
+                <tr key={m.id} className="hover:bg-[#F8FAFD]">
+                  <td className="px-3 py-2 font-medium text-[#0B1221]">{m.modelName}</td>
+                  <td className="px-3 py-2 font-mono text-[11px] text-[#2563EB]">
                     {m.methodCode.replace("_", "/")}
                   </td>
                   <td className="px-3 py-2 text-right text-[#64748B]">
                     {m.output?.bearFairValuePerShare ? `${m.currencyCode} ${formatNumber(m.output.bearFairValuePerShare, 0)}` : "—"}
                   </td>
-                  <td className="px-3 py-2 text-right font-semibold text-[#23856D]">
+                  <td className="px-3 py-2 text-right font-semibold text-[#059669]">
                     {m.output?.baseFairValuePerShare ? `${m.currencyCode} ${formatNumber(m.output.baseFairValuePerShare, 0)}` : "—"}
                   </td>
                   <td className="px-3 py-2 text-right text-[#64748B]">
@@ -1279,7 +1279,7 @@ function InputField({
         step="any"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[12px] tabular-nums text-[#17202D]"
+        className="mt-1 w-full rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[12px] tabular-nums text-[#0B1221]"
       />
     </label>
   );
@@ -1298,11 +1298,11 @@ function ScenarioCard({
     tone === "bear"
       ? "border-[#C53030]/25 bg-[#FFF5F5]/40"
       : tone === "bull"
-        ? "border-[#23856D]/25 bg-[#F0FDF9]/40"
-        : "border-[#294765]/30 bg-[#F8FAFC]";
+        ? "border-[#059669]/25 bg-[#F0FDF9]/40"
+        : "border-[#1E293B]/30 bg-[#F8FAFD]";
   return (
     <div className={`rounded border p-3 space-y-2 ${border}`}>
-      <div className="text-[11px] font-semibold uppercase tracking-wide text-[#172B4D]">{title}</div>
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-[#0B1221]">{title}</div>
       {children}
     </div>
   );
