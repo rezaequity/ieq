@@ -709,17 +709,21 @@ export function IssuerDirectoryClient({
       {isTerminal && selectedRow && (
         <aside className="hidden border-l border-[#E5E7EB] bg-[#F9FAFB] p-4 xl:block">
           <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-start gap-2.5 min-w-0">
               <CompanyLogo
                 ticker={selectedRow.primaryTicker}
                 name={selectedRow.officialName}
                 sectorCode={selectedRow.sectorCode}
                 logoUrl={selectedRow.logoUrl}
-                size="sm"
+                size="md"
               />
               <div className="min-w-0">
-                <div className="font-mono text-[14px] font-bold text-[#111827]">{selectedRow.primaryTicker}</div>
-                <div className="truncate text-[11px] text-[#6B7280]">{selectedRow.officialName}</div>
+                <div className="truncate font-display text-[13.5px] font-bold leading-snug text-[#111827]">
+                  {selectedRow.officialName}
+                </div>
+                <div className="mt-0.5 font-mono text-[11px] font-semibold text-[#6B7280]">
+                  {selectedRow.primaryTicker}
+                </div>
               </div>
             </div>
             <button
@@ -801,9 +805,22 @@ export function IssuerDirectoryClient({
             className="flex h-full w-full max-w-sm flex-col border-l border-[#E5E7EB] bg-white p-5 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-2 border-b border-[#E5E7EB] pb-3.5">
-              <div className="min-w-0">
-                <div className="font-mono text-[15px] font-bold text-[#111827]">{selectedRow.primaryTicker}</div>
-                <div className="truncate text-[12px] text-[#6B7280]">{selectedRow.officialName}</div>
+              <div className="flex items-start gap-2.5 min-w-0">
+                <CompanyLogo
+                  ticker={selectedRow.primaryTicker}
+                  name={selectedRow.officialName}
+                  sectorCode={selectedRow.sectorCode}
+                  logoUrl={selectedRow.logoUrl}
+                  size="md"
+                />
+                <div className="min-w-0">
+                  <div className="truncate font-display text-[14px] font-bold leading-snug text-[#111827]">
+                    {selectedRow.officialName}
+                  </div>
+                  <div className="mt-0.5 font-mono text-[11.5px] font-semibold text-[#6B7280]">
+                    {selectedRow.primaryTicker}
+                  </div>
+                </div>
               </div>
               <button
                 type="button"

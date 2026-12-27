@@ -26,13 +26,16 @@ export function CompanyLogo({
   size = "sm",
 }: CompanyLogoProps) {
   const cleanTicker = ticker.trim().toUpperCase();
-  const src = resolveCompanyLogoSrc(cleanTicker, logoUrl);
-  const [imgFailed, setImgFailed] = useState(false);
+  const bareTicker = cleanTicker.includes(":")
+    ? (cleanTicker.split(":").pop() ?? cleanTicker).trim()
+    : cleanTicker;
+  const src = resolveCompanyLogoSrc(cleanTicker, logoUrl) ?? resolveCompanyLogoSrc(bareTicker, logoUrl);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   const dims = SIZE_STYLES[size];
   const theme = getSectorMonogramTheme(sectorCode);
 
-  if (src && !imgFailed) {
+  if (src && failedSrc !== src) {
     return (
       <span
         title={name ? `${cleanTicker} — ${name}` : cleanTicker}
@@ -40,9 +43,9 @@ export function CompanyLogo({
       >
         <img
           src={src}
-          alt={`${cleanTicker} logo`}
+          alt={`${bareTicker} logo`}
           loading="lazy"
-          onError={() => setImgFailed(true)}
+          onError={() => setFailedSrc(src)}
           className="h-full w-full object-contain"
         />
       </span>
@@ -64,7 +67,7 @@ export function CompanyLogo({
         style={{ backgroundColor: theme.accentBar }}
         className="absolute inset-x-0 top-0 h-[2px]"
       />
-      <span className="mt-[1px] leading-none">{cleanTicker.slice(0, 4)}</span>
+      <span className="mt-[1px] leading-none">{bareTicker.slice(0, 4)}</span>
     </span>
   );
 }

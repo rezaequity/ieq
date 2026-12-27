@@ -76,6 +76,7 @@ export interface CompanyWorkstationProps {
     materialRisks: string | null;
   } | null;
   snapshot: {
+    exchangeCode?: string | null;
     sectorCode: string | null;
     sectorName: string | null;
     subIndustryCode: string | null;
@@ -199,43 +200,57 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
   };
 
   const policy = financials.archetypePolicy;
+  const exchangePrefix = snapshot?.exchangeCode?.trim().toUpperCase() || "IDX";
+  const displayTicker = company.primaryTicker.includes(":")
+    ? company.primaryTicker
+    : `${exchangePrefix}:${company.primaryTicker}`;
+  const resolvedLogoUrl = company.logoUrl ?? snapshot?.logoUrl ?? null;
 
   return (
     <div className="space-y-4">
-      {/* v2 Terminal Mode Compact Header + 6-Stage Data Readiness Pipeline Strip (Reference Image 7) */}
+      {/* v2 Terminal Mode Compact Header + 6-Stage Data Readiness Pipeline Strip */}
       {isTerminal ? (
         <div className="space-y-3.5">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
-                <span className="ieq-mono-pill font-semibold text-[#111827]">
-                  {company.primaryTicker.includes(":") ? company.primaryTicker : `IDX:${company.primaryTicker}`}
-                </span>
-                {company.listingBoard && (
-                  <span className="ieq-mono-pill">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
-                    {company.listingBoard}
+            <div className="flex min-w-0 items-start gap-3">
+              <CompanyLogo
+                ticker={company.primaryTicker}
+                name={company.officialName}
+                sectorCode={snapshot?.sectorCode}
+                logoUrl={resolvedLogoUrl}
+                size="lg"
+              />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="font-display text-[21px] font-extrabold leading-tight tracking-[-0.03em] text-[#111827] sm:text-[24px]">
+                    {company.officialName}
+                  </h1>
+                  <ClassificationStatusBadge status={classification?.classificationStatus ?? "pending"} />
+                  <ConfidenceBadge confidence={classification?.confidenceLevel ?? "pending"} />
+                </div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11.5px]">
+                  <span className="ieq-mono-pill font-semibold text-[#111827]">
+                    {displayTicker}
                   </span>
-                )}
-                {snapshot?.sectorCode && (
-                  <span className="ieq-mono-pill">GICS {snapshot.sectorCode}</span>
-                )}
-                <span className="ieq-mono-pill">{company.reportingCurrency}</span>
+                  {company.listingBoard && (
+                    <span className="ieq-mono-pill">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
+                      {company.listingBoard}
+                    </span>
+                  )}
+                  {snapshot?.sectorCode && (
+                    <span className="ieq-mono-pill">GICS {snapshot.sectorCode}</span>
+                  )}
+                  <span className="ieq-mono-pill">{company.reportingCurrency}</span>
+                  <span className="text-[11.5px] text-[#6B7280]">
+                    · {snapshot?.subIndustryName ?? snapshot?.sectorName ?? "Menunggu klasifikasi segmen"} ·{" "}
+                    {policy.label}
+                    {liveFinancialWorkstation.valuationInputs?.asOfPeriodLabel
+                      ? ` · LK ${liveFinancialWorkstation.valuationInputs.asOfPeriodLabel}`
+                      : " · LK belum tersedia"}
+                  </span>
+                </div>
               </div>
-              <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
-                <h1 className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-[#111827] sm:text-[24px]">
-                  {company.officialName}
-                </h1>
-                <ClassificationStatusBadge status={classification?.classificationStatus ?? "pending"} />
-                <ConfidenceBadge confidence={classification?.confidenceLevel ?? "pending"} />
-              </div>
-              <p className="mt-0.5 text-[12px] text-[#6B7280]">
-                {snapshot?.subIndustryName ?? snapshot?.sectorName ?? "Menunggu klasifikasi segmen"} ·{" "}
-                {policy.label}
-                {liveFinancialWorkstation.valuationInputs?.asOfPeriodLabel
-                  ? ` · LK ${liveFinancialWorkstation.valuationInputs.asOfPeriodLabel}`
-                  : " · LK belum tersedia"}
-              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
@@ -284,24 +299,20 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
                 ticker={company.primaryTicker}
                 name={company.officialName}
                 sectorCode={snapshot?.sectorCode}
-                logoUrl={company.logoUrl ?? snapshot?.logoUrl}
+                logoUrl={resolvedLogoUrl}
                 size="lg"
               />
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
+                <h1 className="font-display text-[21px] font-extrabold leading-tight tracking-[-0.025em] text-[#0B1221] sm:text-[23px]">
+                  {company.officialName}
+                </h1>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
                   <span
-                    className="rounded-lg px-2.5 py-0.5 font-mono text-[12.5px] font-bold text-white"
+                    className="rounded-lg px-2 py-0.5 font-mono text-[11.5px] font-bold text-white"
                     style={{ background: "linear-gradient(135deg, #2563EB 0%, #4F46E5 100%)" }}
                   >
-                    {company.primaryTicker.includes(":")
-                      ? company.primaryTicker
-                      : `IDX:${company.primaryTicker}`}
+                    {displayTicker}
                   </span>
-                  <h1 className="font-display text-[21px] font-extrabold tracking-[-0.025em] text-[#0B1221] sm:text-[23px]">
-                    {company.officialName}
-                  </h1>
-                </div>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
                   <ClassificationStatusBadge status={classification?.classificationStatus ?? "pending"} />
                   <ConfidenceBadge confidence={classification?.confidenceLevel ?? "pending"} />
                   <ArchetypeBadge archetype={snapshot?.accountingArchetype ?? "non_financial"} />
@@ -435,17 +446,6 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
           aria-label="Company Intelligence sections"
           className="no-scrollbar flex items-center gap-1 overflow-x-auto px-3 pr-8"
         >
-          <div className="mr-2 hidden sm:flex shrink-0 items-center gap-1.5 border-r border-[#E6ECF5] pr-3 py-1.5">
-            <CompanyLogo
-              ticker={company.primaryTicker}
-              name={company.officialName}
-              sectorCode={snapshot?.sectorCode}
-              size="xs"
-            />
-            <span className="font-mono text-[11px] font-bold text-[#0B1221]">
-              {company.primaryTicker}
-            </span>
-          </div>
           {TABS.map((t) => {
             const active = activeTab === t.id;
             return (
