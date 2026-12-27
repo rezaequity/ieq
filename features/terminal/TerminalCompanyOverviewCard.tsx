@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
   Circle,
   Clock,
   ExternalLink,
   LineChart as LineChartIcon,
+  X,
 } from "lucide-react";
 import {
   CartesianGrid,
@@ -162,44 +164,120 @@ export function TerminalReadinessStrip({
     },
   ];
 
+  const [open, setOpen] = useState(false);
+  const popRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function onDocClick(e: MouseEvent) {
+      if (popRef.current && !popRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("mousedown", onDocClick);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  const readyCount = stages.filter(
+    (s) => s.tone === "complete" || s.tone === "active"
+  ).length;
+
   return (
-    <div
-      aria-label="Status kelengkapan riset emiten"
-      className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#F8FAFD]"
-    >
-      <div className="grid grid-cols-2 divide-x divide-y divide-[#E5E7EB] sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
-        {stages.map((st) => {
-          const style = TONE_STYLE[st.tone];
-          return (
-            <button
+    <div ref={popRef} className="relative inline-flex items-center">
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={`Status kelengkapan riset emiten: ${readyCount} dari ${stages.length} siap`}
+        onClick={() => setOpen((prev) => !prev)}
+        className={`ieq-press inline-flex items-center gap-1.5 rounded-full border bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0B1221] shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+          open
+            ? "border-[#2563EB] text-[#2563EB]"
+            : "border-[#CBD5E1] hover:border-[#2563EB]/60 hover:text-[#2563EB]"
+        }`}
+      >
+        <span className="inline-flex items-center gap-[3px]" aria-hidden="true">
+          {stages.map((st) => (
+            <span
               key={st.label}
+              className={`h-1.5 w-1.5 rounded-full ${TONE_STYLE[st.tone].dotCls}`}
+            />
+          ))}
+        </span>
+        <span className="font-mono tabular-nums">{readyCount}/{stages.length}</span>
+        <span>Data Siap</span>
+        <ChevronDown
+          className={`h-3 w-3 shrink-0 text-[#64748B] transition-transform duration-150 ${
+            open ? "rotate-180 text-[#2563EB]" : ""
+          }`}
+          aria-hidden="true"
+        />
+      </button>
+
+      {open && (
+        <div
+          role="dialog"
+          aria-label="Detail status kelengkapan data emiten"
+          className="fixed inset-x-3 top-24 z-50 mx-auto max-w-[460px] rounded-xl border border-[#CBD5E1] bg-white p-3 shadow-[0_18px_40px_-12px_rgba(11,18,33,0.22)] sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:mt-1.5 sm:w-[480px]"
+        >
+          <div className="mb-2 flex items-center justify-between gap-2 border-b border-[#EEF2F7] pb-1.5">
+            <span className="text-[10.5px] font-bold uppercase tracking-wide text-[#64748B]">
+              Kelengkapan Data ({readyCount}/{stages.length} siap)
+            </span>
+            <button
               type="button"
-              onClick={st.onClick}
-              className={`group flex min-w-0 items-center gap-2 px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2563EB] ${style.hoverCls}`}
+              onClick={() => setOpen(false)}
+              aria-label="Tutup ringkasan status data"
+              className="rounded p-0.5 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0B1221]"
             >
-              {st.tone === "complete" ? (
-                <CheckCircle2 className={`h-3.5 w-3.5 shrink-0 ${style.iconCls}`} aria-hidden="true" />
-              ) : st.tone === "active" ? (
-                <Clock className={`h-3.5 w-3.5 shrink-0 ${style.iconCls}`} aria-hidden="true" />
-              ) : st.tone === "provisional" ? (
-                <AlertTriangle className={`h-3.5 w-3.5 shrink-0 ${style.iconCls}`} aria-hidden="true" />
-              ) : st.tone === "error" ? (
-                <AlertCircle className={`h-3.5 w-3.5 shrink-0 ${style.iconCls}`} aria-hidden="true" />
-              ) : (
-                <Circle className={`h-3.5 w-3.5 shrink-0 ${style.iconCls}`} aria-hidden="true" />
-              )}
-              <div className="min-w-0 flex-1 leading-tight">
-                <div className="truncate text-[11px] font-semibold text-[#0B1221] group-hover:text-[#2563EB]">
-                  {st.label}
-                </div>
-                <div className={`mt-0.5 truncate font-mono text-[10px] tabular-nums ${style.subCls}`}>
-                  {st.sub}
-                </div>
-              </div>
+              <X className="h-3.5 w-3.5" />
             </button>
-          );
-        })}
-      </div>
+          </div>
+          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            {stages.map((st) => {
+              const style = TONE_STYLE[st.tone];
+              return (
+                <button
+                  key={st.label}
+                  type="button"
+                  onClick={() => {
+                    st.onClick();
+                    setOpen(false);
+                  }}
+                  className={`group flex min-w-0 items-center justify-between gap-2 rounded-lg border border-[#F1F5F9] bg-[#F8FAFD] px-2.5 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${style.hoverCls}`}
+                >
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    {st.tone === "complete" ? (
+                      <CheckCircle2 className={`h-3.5 w-3.5 shrink-0 ${style.iconCls}`} aria-hidden="true" />
+                    ) : st.tone === "active" ? (
+                      <Clock className={`h-3.5 w-3.5 shrink-0 ${style.iconCls}`} aria-hidden="true" />
+                    ) : st.tone === "provisional" ? (
+                      <AlertTriangle className={`h-3.5 w-3.5 shrink-0 ${style.iconCls}`} aria-hidden="true" />
+                    ) : st.tone === "error" ? (
+                      <AlertCircle className={`h-3.5 w-3.5 shrink-0 ${style.iconCls}`} aria-hidden="true" />
+                    ) : (
+                      <Circle className={`h-3.5 w-3.5 shrink-0 ${style.iconCls}`} aria-hidden="true" />
+                    )}
+                    <span className="truncate text-[11px] font-semibold text-[#0B1221] group-hover:text-[#2563EB]">
+                      {st.label}
+                    </span>
+                  </span>
+                  <span className={`shrink-0 font-mono text-[10px] font-semibold tabular-nums ${style.subCls}`}>
+                    {st.sub}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

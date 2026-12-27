@@ -208,85 +208,83 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
 
   return (
     <div className="space-y-4">
-      {/* v2 Terminal Mode Compact Header + Single-Row Data Readiness Summary Bar */}
+      {/* v2 Terminal Mode Ultra-Compact 2-Line Header + Collapsible Readiness Pill (Opsi D) */}
       {isTerminal ? (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <CompanyLogo
-                ticker={company.primaryTicker}
-                name={company.officialName}
-                sectorCode={snapshot?.sectorCode}
-                logoUrl={resolvedLogoUrl}
-                size="lg"
-              />
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="font-display text-[21px] font-extrabold leading-tight tracking-[-0.03em] text-[#0B1221] sm:text-[24px]">
-                    {company.officialName}
-                  </h1>
-                  <ConfidenceBadge confidence={classification?.confidenceLevel ?? "pending"} />
-                </div>
-                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
-                  <span className="ieq-mono-pill font-semibold text-[#0B1221]">
-                    {displayTicker}
-                  </span>
-                  {snapshot?.sectorCode && (
-                    <span className="ieq-mono-pill">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <CompanyLogo
+              ticker={company.primaryTicker}
+              name={company.officialName}
+              sectorCode={snapshot?.sectorCode}
+              logoUrl={resolvedLogoUrl}
+              size="lg"
+            />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="font-display text-[21px] font-extrabold leading-tight tracking-[-0.03em] text-[#0B1221] sm:text-[23px]">
+                  {company.officialName}
+                </h1>
+                <ConfidenceBadge confidence={classification?.confidenceLevel ?? "pending"} />
+              </div>
+              <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11.5px] text-[#64748B]">
+                <span className="rounded bg-[#F1F5F9] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#0B1221]">
+                  {displayTicker}
+                </span>
+                {snapshot?.sectorCode && (
+                  <>
+                    <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
+                    <span>
                       GICS {snapshot.sectorCode}
                       {snapshot.sectorName ? ` · ${snapshot.sectorName}` : ""}
                     </span>
-                  )}
-                  <span className="ieq-mono-pill">{company.reportingCurrency}</span>
-                  <span className="ieq-mono-pill">
-                    {liveFinancialWorkstation.valuationInputs?.asOfPeriodLabel
-                      ? `LK ${liveFinancialWorkstation.valuationInputs.asOfPeriodLabel}`
-                      : "LK belum tersedia"}
-                  </span>
-                  {snapshot?.subIndustryName && (
-                    <span className="text-[11px] text-[#64748B]">
-                      · {snapshot.subIndustryName} · {policy.label}
-                    </span>
-                  )}
-                </div>
+                  </>
+                )}
+                <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
+                <span className="font-mono text-[11px]">{company.reportingCurrency}</span>
+                <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
+                <span>
+                  {liveFinancialWorkstation.valuationInputs?.asOfPeriodLabel
+                    ? `LK ${liveFinancialWorkstation.valuationInputs.asOfPeriodLabel}`
+                    : "LK belum tersedia"}
+                </span>
+                <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
+                <TerminalReadinessStrip
+                  company={company}
+                  snapshot={snapshot}
+                  classification={classification}
+                  financialWorkstation={liveFinancialWorkstation}
+                  onJumpTab={(t) => setActiveTab(t)}
+                />
               </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Link
-                href={`/compare?mode=company&tickers=${encodeURIComponent(
-                  [company.primaryTicker, ...peers.slice(0, 3).map((p) => p.primaryTicker)].join(",")
-                )}`}
-                className="ieq-press inline-flex items-center rounded-[7px] bg-[#2563EB] px-3 py-1 text-[11.5px] font-semibold text-white hover:bg-[#1D4ED8]"
-              >
-                Compare Peers
-              </Link>
-              {canEdit && (
-                <button
-                  type="button"
-                  onClick={() => setManagerTab("assets")}
-                  className="ieq-press inline-flex items-center gap-1 rounded-[7px] border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#111827] hover:bg-[#F9FAFB]"
-                >
-                  <Database className="h-3.5 w-3.5 text-[#059669]" />
-                  <span>Kelola Data</span>
-                </button>
-              )}
-              <Link
-                href="/watchlist"
-                className="ieq-press inline-flex items-center rounded-[7px] border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#111827] hover:bg-[#F9FAFB]"
-              >
-                Watchlist
-              </Link>
             </div>
           </div>
 
-          <TerminalReadinessStrip
-            company={company}
-            snapshot={snapshot}
-            classification={classification}
-            financialWorkstation={liveFinancialWorkstation}
-            onJumpTab={(t) => setActiveTab(t)}
-          />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Link
+              href={`/compare?mode=company&tickers=${encodeURIComponent(
+                [company.primaryTicker, ...peers.slice(0, 3).map((p) => p.primaryTicker)].join(",")
+              )}`}
+              className="ieq-press inline-flex items-center rounded-[7px] bg-[#2563EB] px-3 py-1 text-[11.5px] font-semibold text-white hover:bg-[#1D4ED8]"
+            >
+              Compare Peers
+            </Link>
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => setManagerTab("assets")}
+                className="ieq-press inline-flex items-center gap-1 rounded-[7px] border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#111827] hover:bg-[#F9FAFB]"
+              >
+                <Database className="h-3.5 w-3.5 text-[#059669]" />
+                <span>Kelola Data</span>
+              </button>
+            )}
+            <Link
+              href="/watchlist"
+              className="ieq-press inline-flex items-center rounded-[7px] border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#111827] hover:bg-[#F9FAFB]"
+            >
+              Watchlist
+            </Link>
+          </div>
         </div>
       ) : (
       /* v1 Research Dashboard Executive Header Card (100% Preserved) */
