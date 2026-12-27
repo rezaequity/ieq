@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import {
+  AlertCircle,
+  AlertTriangle,
   CheckCircle2,
   Circle,
   Clock,
@@ -55,6 +57,44 @@ interface TerminalCompanyDetailExtrasProps {
   onJumpTab: (tab: "overview" | "segments" | "drivers" | "financials" | "valuation" | "thesis") => void;
 }
 
+type ReadinessTone = "complete" | "active" | "provisional" | "unavailable" | "error";
+
+const TONE_STYLE: Record<
+  ReadinessTone,
+  { iconCls: string; subCls: string; hoverCls: string; dotCls: string }
+> = {
+  complete: {
+    iconCls: "text-[#059669]",
+    subCls: "text-[#475569]",
+    hoverCls: "hover:bg-[#ECFDF5]/60",
+    dotCls: "bg-[#059669]",
+  },
+  active: {
+    iconCls: "text-[#2563EB]",
+    subCls: "text-[#1D4ED8]",
+    hoverCls: "hover:bg-[#EFF6FF]/70",
+    dotCls: "bg-[#2563EB]",
+  },
+  provisional: {
+    iconCls: "text-[#D97706]",
+    subCls: "text-[#92400E]",
+    hoverCls: "hover:bg-[#FFFBEB]/80",
+    dotCls: "bg-[#D97706]",
+  },
+  unavailable: {
+    iconCls: "text-[#94A3B8]",
+    subCls: "text-[#94A3B8]",
+    hoverCls: "hover:bg-white",
+    dotCls: "bg-[#CBD5E1]",
+  },
+  error: {
+    iconCls: "text-[#DC2626]",
+    subCls: "text-[#B91C1C]",
+    hoverCls: "hover:bg-[#FEF2F2]/80",
+    dotCls: "bg-[#DC2626]",
+  },
+};
+
 export function TerminalReadinessStrip({
   company,
   snapshot,
@@ -71,50 +111,53 @@ export function TerminalReadinessStrip({
     financialWorkstation.valuationInputs?.sharesOutstanding &&
       financialWorkstation.valuationInputs.sharesOutstanding > 0
   );
-  const gicsVerified = classification?.classificationStatus === "verified";
+  const gicsStatus = (classification?.classificationStatus ?? "pending").toLowerCase();
+  const gicsVerified = gicsStatus === "verified";
   const gicsMapped = Boolean(snapshot?.sectorCode);
+  const identityError = company.listingStatus.toLowerCase() === "suspended";
 
-  const stages = [
+  const stages: Array<{
+    label: string;
+    sub: string;
+    tone: ReadinessTone;
+    onClick: () => void;
+  }> = [
     {
       label: "Identitas",
-      sub: company.listingBoard ?? "Listed",
-      done: true,
-      active: false,
+      sub: company.listingBoard ? `${company.listingBoard}` : company.listingStatus || "Listed",
+      tone: identityError ? "error" : "complete",
       onClick: () => onJumpTab("overview"),
     },
     {
       label: "GICS",
-      sub: gicsMapped ? `${snapshot?.sectorCode} · ${classification?.classificationStatus ?? "prov."}` : "Pending",
-      done: gicsVerified,
-      active: gicsMapped && !gicsVerified,
+      sub: gicsMapped
+        ? `${snapshot?.sectorCode} · ${gicsVerified ? "Verified" : gicsStatus}`
+        : "Pending",
+      tone: gicsVerified ? "complete" : gicsMapped ? "provisional" : "unavailable",
       onClick: () => onJumpTab("overview"),
     },
     {
       label: "Laporan Keuangan",
       sub: hasFin ? `${financialWorkstation.periods.length} periode` : "Belum tersedia",
-      done: hasFin,
-      active: false,
+      tone: hasFin ? "complete" : "unavailable",
       onClick: () => onJumpTab("financials"),
     },
     {
       label: "Rasio Otomatis",
       sub: validRatios > 0 ? `${validRatios} metrik valid` : "Menunggu LK",
-      done: validRatios > 0,
-      active: false,
+      tone: validRatios > 0 ? "complete" : "unavailable",
       onClick: () => onJumpTab("financials"),
     },
     {
       label: "Harga EOD",
       sub: hasEod ? "Tersinkron" : "Belum tersedia",
-      done: hasEod,
-      active: false,
+      tone: hasEod ? "complete" : "unavailable",
       onClick: () => onJumpTab("valuation"),
     },
     {
       label: "Valuasi & Tesis",
       sub: "Workbench aktif",
-      done: false,
-      active: true,
+      tone: "active",
       onClick: () => onJumpTab("valuation"),
     },
   ];
@@ -122,33 +165,40 @@ export function TerminalReadinessStrip({
   return (
     <div
       aria-label="Status kelengkapan riset emiten"
-      className="ieq-terminal-card p-1.5"
+      className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#F8FAFD]"
     >
-      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 xl:grid-cols-6">
-        {stages.map((st) => (
-          <button
-            key={st.label}
-            type="button"
-            onClick={st.onClick}
-            className={`ieq-press flex items-center gap-2 rounded-[8px] border px-2.5 py-1.5 text-left transition-colors ${
-              st.active
-                ? "border-[#BFDBFE] bg-[#EFF6FF]/65"
-                : "border-[#F3F4F6] bg-[#FAFAFA] hover:border-[#E5E7EB] hover:bg-white"
-            }`}
-          >
-            {st.done ? (
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#059669]" aria-hidden="true" />
-            ) : st.active ? (
-              <Clock className="h-4 w-4 shrink-0 text-[#2563EB]" aria-hidden="true" />
-            ) : (
-              <Circle className="h-4 w-4 shrink-0 text-[#D1D5DB]" aria-hidden="true" />
-            )}
-            <div className="min-w-0">
-              <div className="truncate text-[11.5px] font-semibold text-[#111827]">{st.label}</div>
-              <div className="truncate font-mono text-[10px] text-[#6B7280]">{st.sub}</div>
-            </div>
-          </button>
-        ))}
+      <div className="grid grid-cols-2 divide-x divide-y divide-[#E5E7EB] sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
+        {stages.map((st) => {
+          const style = TONE_STYLE[st.tone];
+          return (
+            <button
+              key={st.label}
+              type="button"
+              onClick={st.onClick}
+              className={`group flex min-w-0 items-center gap-2 px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2563EB] ${style.hoverCls}`}
+            >
+              {st.tone === "complete" ? (
+                <CheckCircle2 className={`h-3.5 w-3.5 shrink-0 ${style.iconCls}`} aria-hidden="true" />
+              ) : st.tone === "active" ? (
+                <Clock className={`h-3.5 w-3.5 shrink-0 ${style.iconCls}`} aria-hidden="true" />
+              ) : st.tone === "provisional" ? (
+                <AlertTriangle className={`h-3.5 w-3.5 shrink-0 ${style.iconCls}`} aria-hidden="true" />
+              ) : st.tone === "error" ? (
+                <AlertCircle className={`h-3.5 w-3.5 shrink-0 ${style.iconCls}`} aria-hidden="true" />
+              ) : (
+                <Circle className={`h-3.5 w-3.5 shrink-0 ${style.iconCls}`} aria-hidden="true" />
+              )}
+              <div className="min-w-0 flex-1 leading-tight">
+                <div className="truncate text-[11px] font-semibold text-[#0B1221] group-hover:text-[#2563EB]">
+                  {st.label}
+                </div>
+                <div className={`mt-0.5 truncate font-mono text-[10px] tabular-nums ${style.subCls}`}>
+                  {st.sub}
+                </div>
+              </div>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

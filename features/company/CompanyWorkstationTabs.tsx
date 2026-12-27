@@ -208,11 +208,11 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
 
   return (
     <div className="space-y-4">
-      {/* v2 Terminal Mode Compact Header + 6-Stage Data Readiness Pipeline Strip */}
+      {/* v2 Terminal Mode Compact Header + Single-Row Data Readiness Summary Bar */}
       {isTerminal ? (
-        <div className="space-y-3.5">
+        <div className="space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 items-start gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <CompanyLogo
                 ticker={company.primaryTicker}
                 name={company.officialName}
@@ -222,33 +222,32 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
               />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="font-display text-[21px] font-extrabold leading-tight tracking-[-0.03em] text-[#111827] sm:text-[24px]">
+                  <h1 className="font-display text-[21px] font-extrabold leading-tight tracking-[-0.03em] text-[#0B1221] sm:text-[24px]">
                     {company.officialName}
                   </h1>
-                  <ClassificationStatusBadge status={classification?.classificationStatus ?? "pending"} />
                   <ConfidenceBadge confidence={classification?.confidenceLevel ?? "pending"} />
                 </div>
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11.5px]">
-                  <span className="ieq-mono-pill font-semibold text-[#111827]">
+                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="ieq-mono-pill font-semibold text-[#0B1221]">
                     {displayTicker}
                   </span>
-                  {company.listingBoard && (
+                  {snapshot?.sectorCode && (
                     <span className="ieq-mono-pill">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
-                      {company.listingBoard}
+                      GICS {snapshot.sectorCode}
+                      {snapshot.sectorName ? ` · ${snapshot.sectorName}` : ""}
                     </span>
                   )}
-                  {snapshot?.sectorCode && (
-                    <span className="ieq-mono-pill">GICS {snapshot.sectorCode}</span>
-                  )}
                   <span className="ieq-mono-pill">{company.reportingCurrency}</span>
-                  <span className="text-[11.5px] text-[#6B7280]">
-                    · {snapshot?.subIndustryName ?? snapshot?.sectorName ?? "Menunggu klasifikasi segmen"} ·{" "}
-                    {policy.label}
+                  <span className="ieq-mono-pill">
                     {liveFinancialWorkstation.valuationInputs?.asOfPeriodLabel
-                      ? ` · LK ${liveFinancialWorkstation.valuationInputs.asOfPeriodLabel}`
-                      : " · LK belum tersedia"}
+                      ? `LK ${liveFinancialWorkstation.valuationInputs.asOfPeriodLabel}`
+                      : "LK belum tersedia"}
                   </span>
+                  {snapshot?.subIndustryName && (
+                    <span className="text-[11px] text-[#64748B]">
+                      · {snapshot.subIndustryName} · {policy.label}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
