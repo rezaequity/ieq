@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -15,6 +15,7 @@ import {
   Grid3X3,
   Info,
   LineChart as LineChartIcon,
+  MoreHorizontal,
   Network,
   Pencil,
   RefreshCw,
@@ -189,6 +190,79 @@ export function SectorMacroWorkspaceClient({
   );
   const [panelTab, setPanelTab] = useState<"chart" | "data" | "mechanism">("chart");
   const [chartRange, setChartRange] = useState<DriverRangePreset>("3Y");
+
+  // Compact header & 30/70 resizable split layout state (Ringkas default for 100%-zoom fit-to-screen)
+  const [headerDensity, setHeaderDensity] = useState<"compact" | "full">("compact");
+  const [descExpanded, setDescExpanded] = useState(false);
+  const [infoDataOpen, setInfoDataOpen] = useState(false);
+  const [actionOverflowOpen, setActionOverflowOpen] = useState(false);
+  const [leftPanePct, setLeftPanePct] = useState(30);
+  const [chartFullWidth, setChartFullWidth] = useState(false);
+  const [viewportSize, setViewportSize] = useState({ width: 1440, height: 820 });
+  const [isDraggingSplit, setIsDraggingSplit] = useState(false);
+  const splitContainerRef = useRef<HTMLDivElement | null>(null);
+  const actionOverflowRef = useRef<HTMLDivElement | null>(null);
+
+  // Track viewport width & height dynamically for true 100%-zoom desktop fit-to-screen sizing
+  useEffect(() => {
+    function syncViewport() {
+      if (typeof window !== "undefined") {
+        setViewportSize({ width: window.innerWidth, height: window.innerHeight });
+      }
+    }
+    syncViewport();
+    window.addEventListener("resize", syncViewport);
+    return () => window.removeEventListener("resize", syncViewport);
+  }, []);
+
+  const isMdUpViewport = viewportSize.width >= 768;
+
+  // Close mobile action overflow menu on outside click
+  useEffect(() => {
+    if (!actionOverflowOpen) return;
+    function onDocClick(e: MouseEvent) {
+      if (actionOverflowRef.current && !actionOverflowRef.current.contains(e.target as Node)) {
+        setActionOverflowOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [actionOverflowOpen]);
+
+  // Pointer drag resize for 30/70 vertical divider (clamped cleanly 22%–48%)
+  useEffect(() => {
+    if (!isDraggingSplit) return;
+    function onMove(e: PointerEvent) {
+      const box = splitContainerRef.current?.getBoundingClientRect();
+      if (!box || box.width <= 0) return;
+      const pct = ((e.clientX - box.left) / box.width) * 100;
+      setLeftPanePct(Math.round(Math.min(48, Math.max(22, pct))));
+    }
+    function onUp() {
+      setIsDraggingSplit(false);
+    }
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+  }, [isDraggingSplit]);
+
+  // Exact fit-to-screen plot height budget on desktop 100% zoom (1280x720, 1366x768, 1440x900, 1920x1080)
+  // Accounts for sticky topbar (52px) + parent row (~70px) + compact header/tabs/toolbar/footer (~340px)
+  const fitPlotHeightPx = useMemo(() => {
+    const vh = viewportSize.height;
+    if (viewportSize.width < 1024) {
+      return Math.max(230, Math.min(320, Math.round(vh * 0.34)));
+    }
+    const maxCap = vh >= 1020 ? 420 : vh >= 880 ? 355 : 300;
+    const base = Math.max(210, Math.min(maxCap, vh - 460));
+    return headerDensity === "full" ? Math.min(480, base + 65) : base;
+  }, [viewportSize.height, viewportSize.width, headerDensity]);
+
+  // Matching max-height for Left Impact container so long impact notes scroll internally
+  const splitPanelMaxHeightPx = fitPlotHeightPx + 110;
 
   // Heatmap state
   const [heatCategory, setHeatCategory] = useState("ALL");
@@ -528,6 +602,24 @@ export function SectorMacroWorkspaceClient({
     }
     setExpandedDriverCode(code);
     setPanelTab(preferredTab ?? "chart");
+    setDescExpanded(false);
+    setInfoDataOpen(false);
+    setActionOverflowOpen(false);
+    // Align opened row cleanly near top of viewport so compact header + 30/70 panel fits 100% in one desktop screen
+    window.setTimeout(() => {
+      const rowEl = document.querySelector(`[data-driver-row="${code}"]`);
+      if (rowEl) {
+        rowEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 40);
+  }
+
+  function resetDetailLayout() {
+    setLeftPanePct(30);
+    setChartFullWidth(false);
+    setHeaderDensity("compact");
+    setDescExpanded(false);
+    setInfoDataOpen(false);
   }
 
   function resetFilters() {
@@ -563,7 +655,7 @@ export function SectorMacroWorkspaceClient({
     [activeDrivers]
   );
 
-  // Full-width Inline Expandable Detail Driver Panel (renders right beneath the expanded row)
+  // Full-width Inline Expandable Detail Driver Panel — Compact Header + 30/70 Resizable Split (Fit-to-Screen @ 100% Zoom)
   function renderInlineDriverDetailPanel(
     driver: WorkspaceDriverMaster,
     sectorLink: WorkspaceSectorDriverLink | null
@@ -575,27 +667,38 @@ export function SectorMacroWorkspaceClient({
     const connMeta =
       CONNECTION_LABEL[driver.connectionStatus ?? "manual_only"] ??
       CONNECTION_LABEL.manual_only;
+    const isFullHeader = headerDensity === "full";
+    const showInfoBlock = isFullHeader || infoDataOpen;
+    const hasLongDesc = Boolean(driver.description && driver.description.length > 105);
+    const hasSyncAlert =
+      driver.connectionStatus === "error" ||
+      (policy === "AUTO" && driver.connectionStatus === "stale");
+    const hasCustomLayout =
+      leftPanePct !== 30 || chartFullWidth || headerDensity !== "compact";
 
     return (
       <div
         role="region"
         aria-label={`Detail driver ${driver.driverName}`}
-        className="ieq-expand-panel rounded-xl border border-[#2563EB]/30 border-t-[3px] border-t-[#2563EB] bg-white p-3.5 shadow-[0_14px_34px_-12px_rgba(15,23,42,0.16),0_2px_8px_rgba(37,99,235,0.08)] sm:p-5 lg:p-6"
+        className="ieq-expand-panel rounded-xl border border-[#2563EB]/30 border-t-[3px] border-t-[#2563EB] bg-white p-3 shadow-[0_14px_34px_-12px_rgba(15,23,42,0.16),0_2px_8px_rgba(37,99,235,0.08)] sm:p-4"
       >
-        {/* Panel Header: Badges, Title, Metadata & Action Buttons */}
-        <div className="space-y-3.5 border-b border-[#E6ECF5] pb-4">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-            <div className="min-w-0 space-y-2">
-              {/* Row 1: ID, Level, Mode, Freshness & Connection Status */}
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="rounded bg-[#0B1221] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-white">
-                  L{driver.layer} · {LAYER_META[driver.layer]?.label ?? "Layer"}
+        {/* COMPACT HEADER: Single-line badges, proportional title, 1-line metadata, collapsible description & Info Data, top-right actions */}
+        <div className="space-y-2 border-b border-[#E6ECF5] pb-2.5">
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
+            <div className="min-w-0 flex-1 space-y-1">
+              {/* Row 1: Combined Badges (Level, Category, ID, Freshness, Mode, Connection) */}
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="rounded bg-[#0B1221] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                  L{driver.layer}
                 </span>
-                <span className="ieq-mono-pill font-semibold text-[#2563EB]">
+                <span className="rounded border border-[#E6ECF5] bg-[#F8FAFD] px-1.5 py-0.5 text-[10px] font-medium text-[#475569]">
+                  {driver.category}
+                </span>
+                <span className="ieq-mono-pill py-0 text-[10px] font-semibold text-[#2563EB]">
                   {driver.driverCode}
                 </span>
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold ${
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                     freshness.status === "fresh"
                       ? "bg-[#ECFDF5] text-[#166534]"
                       : freshness.status === "stale"
@@ -606,57 +709,88 @@ export function SectorMacroWorkspaceClient({
                   {freshness.label}
                 </span>
                 <span
-                  className={`rounded border px-2 py-0.5 font-mono text-[10px] font-bold ${POLICY_STYLE[policy].cls}`}
+                  className={`rounded border px-1.5 py-0.5 font-mono text-[9.5px] font-bold ${POLICY_STYLE[policy].cls}`}
                 >
                   {POLICY_STYLE[policy].label}
                   {policy === "AUTO" ? ` · ${driver.syncSchedule ?? "manual"}` : ""}
                 </span>
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold ${connMeta.cls}`}
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${connMeta.cls}`}
                 >
                   {connMeta.label}
                 </span>
               </div>
 
-              {/* Row 2: Full Driver Name */}
-              <h3 className="font-display text-[16px] font-extrabold leading-snug tracking-[-0.02em] text-[#0B1221] sm:text-[18px]">
-                {driver.driverName}
-              </h3>
-
-              {/* Row 3: Responsive Metadata (Vertical Stack on Mobile, Clean Wrap on Tablet/Desktop) */}
-              <div className="flex flex-col gap-1.5 text-[12px] text-[#475569] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-1">
-                <span>
-                  Satuan: <strong className="font-mono text-[#0B1221]">{driver.unit}</strong>
-                </span>
-                <span>
-                  Frekuensi: <strong className="text-[#0B1221]">{driver.frequency}</strong>
-                </span>
-                <span>
-                  Sumber:{" "}
-                  <strong className="font-medium text-[#0B1221]">
-                    {driver.sourceName || "Tier 1/2"}
-                  </strong>
-                </span>
-                {driver.lastSyncAt && (
-                  <span className="font-mono text-[11px] text-[#64748B] tabular-nums">
-                    Sync terakhir: {driver.lastSyncAt.slice(0, 16).replace("T", " ")}Z
+              {/* Row 2: Proportional Title + Single-Line Metadata */}
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-3">
+                <h3 className="font-display text-[15px] font-extrabold leading-snug tracking-[-0.02em] text-[#0B1221] sm:text-[16.5px]">
+                  {driver.driverName}
+                </h3>
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11.5px] text-[#475569]">
+                  <span>
+                    Satuan: <strong className="font-mono text-[#0B1221]">{driver.unit}</strong>
                   </span>
-                )}
+                  <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
+                  <span>
+                    Frekuensi: <strong className="text-[#0B1221]">{driver.frequency}</strong>
+                  </span>
+                  <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
+                  <span>
+                    Sumber:{" "}
+                    <strong className="font-medium text-[#0B1221]">
+                      {driver.sourceName || "Tier 1/2"}
+                    </strong>
+                  </span>
+                  <button
+                    type="button"
+                    aria-expanded={showInfoBlock}
+                    onClick={() => setInfoDataOpen((prev) => !prev)}
+                    className={`inline-flex items-center gap-1 rounded border px-1.5 py-0 text-[10.5px] font-semibold transition-colors ${
+                      hasSyncAlert
+                        ? "border-[#F59E0B] bg-[#FFFBEB] text-[#92400E]"
+                        : showInfoBlock
+                          ? "border-[#2563EB]/40 bg-[#EFF6FF] text-[#1D4ED8]"
+                          : "border-[#E6ECF5] bg-[#F8FAFD] text-[#475569] hover:border-[#CBD5E1] hover:text-[#0B1221]"
+                    }`}
+                  >
+                    <Info className="h-3 w-3" />
+                    <span>Info Data</span>
+                    {showInfoBlock ? (
+                      <ChevronUp className="h-3 w-3" />
+                    ) : (
+                      <ChevronDown className="h-3 w-3" />
+                    )}
+                  </button>
+                </div>
               </div>
 
-              {/* Description & Policy Rationale */}
-              {(driver.description || driver.policyReason) && (
-                <div className="space-y-1 pt-0.5 text-[12px] leading-relaxed text-[#475569]">
-                  {driver.description && <p className="text-[#334155]">{driver.description}</p>}
-                  {driver.policyReason && (
-                    <p className="text-[11.5px] text-[#64748B]">{driver.policyReason}</p>
+              {/* Row 3: Clamped Description (1 line in Ringkas mode with Selengkapnya toggle) */}
+              {driver.description && (
+                <div className="flex items-baseline gap-x-2 text-[11.5px] leading-snug text-[#475569]">
+                  <p
+                    className={
+                      !isFullHeader && !descExpanded
+                        ? "line-clamp-1 min-w-0 flex-1"
+                        : "min-w-0 flex-1"
+                    }
+                  >
+                    {driver.description}
+                  </p>
+                  {!isFullHeader && hasLongDesc && (
+                    <button
+                      type="button"
+                      onClick={() => setDescExpanded((prev) => !prev)}
+                      className="shrink-0 text-[11px] font-semibold text-[#2563EB] hover:underline"
+                    >
+                      {descExpanded ? "Ringkas" : "Selengkapnya"}
+                    </button>
                   )}
                 </div>
               )}
             </div>
 
-            {/* Action Buttons */}
-            <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+            {/* Top-Right Compact Action Buttons (+ Overflow Menu on Small Screens) */}
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5">
               {canEdit && (
                 <button
                   type="button"
@@ -668,26 +802,67 @@ export function SectorMacroWorkspaceClient({
                       sectorCode: selectedSector !== "ALL" ? selectedSector : undefined,
                     })
                   }
-                  className="ieq-press inline-flex items-center gap-1.5 rounded-lg border border-[#2563EB]/35 bg-[#EFF6FF] px-3 py-1.5 text-[12px] font-semibold text-[#1D4ED8] hover:bg-[#DBEAFE]"
+                  className="ieq-press inline-flex items-center gap-1 rounded-lg border border-[#2563EB]/35 bg-[#EFF6FF] px-2.5 py-1 text-[11.5px] font-semibold text-[#1D4ED8] hover:bg-[#DBEAFE]"
                 >
                   <Pencil className="h-3.5 w-3.5" />
-                  <span>Input / Edit Observasi</span>
+                  <span className="hidden sm:inline">Input / Edit Observasi</span>
+                  <span className="sm:hidden">Input</span>
                 </button>
               )}
+
               <Link
                 href={`/drivers/${driver.driverCode}${
                   selectedSector !== "ALL" ? `?fromSector=${selectedSector}` : ""
                 }`}
-                className="ieq-press inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0B1221] hover:border-[#2563EB] hover:text-[#2563EB]"
+                className="ieq-press hidden items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#0B1221] hover:border-[#2563EB] hover:text-[#2563EB] sm:inline-flex"
               >
                 <span>Halaman Detail</span>
-                <ExternalLink className="h-3.5 w-3.5" />
+                <ExternalLink className="h-3 w-3" />
               </Link>
+
+              {/* Compact Overflow Menu for Small Screens (< sm) */}
+              <div className="relative sm:hidden" ref={actionOverflowRef}>
+                <button
+                  type="button"
+                  aria-label="Menu aksi tambahan"
+                  aria-expanded={actionOverflowOpen}
+                  onClick={() => setActionOverflowOpen((prev) => !prev)}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white text-[#475569]"
+                >
+                  <MoreHorizontal className="h-4 w-4" />
+                </button>
+                {actionOverflowOpen && (
+                  <div className="absolute right-0 z-40 mt-1 w-48 rounded-lg border border-[#E5E7EB] bg-white p-1 shadow-xl">
+                    <Link
+                      href={`/drivers/${driver.driverCode}${
+                        selectedSector !== "ALL" ? `?fromSector=${selectedSector}` : ""
+                      }`}
+                      onClick={() => setActionOverflowOpen(false)}
+                      className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-[11.5px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5 text-[#2563EB]" />
+                      <span>Halaman Detail</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInfoDataOpen((prev) => !prev);
+                        setActionOverflowOpen(false);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-[11.5px] font-semibold text-[#475569] hover:bg-[#F8FAFD]"
+                    >
+                      <Info className="h-3.5 w-3.5" />
+                      <span>{infoDataOpen ? "Sembunyikan Info Data" : "Tampilkan Info Data"}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <button
                 type="button"
                 onClick={() => setExpandedDriverCode(null)}
                 aria-label={`Tutup detail ${driver.driverName}`}
-                className="ieq-press inline-flex items-center gap-1 rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-2.5 py-1.5 text-[12px] font-semibold text-[#475569] hover:border-[#CBD5E1] hover:bg-white hover:text-[#0B1221]"
+                className="ieq-press inline-flex items-center gap-1 rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-2 py-1 text-[11.5px] font-semibold text-[#475569] hover:border-[#CBD5E1] hover:bg-white hover:text-[#0B1221]"
               >
                 <X className="h-3.5 w-3.5" />
                 <span>Tutup</span>
@@ -695,38 +870,54 @@ export function SectorMacroWorkspaceClient({
             </div>
           </div>
 
-          {/* Stale / Sync Error Warning Banner */}
-          {(driver.connectionStatus === "error" ||
-            (policy === "AUTO" && driver.connectionStatus === "stale")) && (
-            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5 text-[11.5px] text-[#92400E]">
-              <span className="flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 shrink-0" />
-                <span>
-                  {driver.connectionStatus === "error"
-                    ? `Sync gagal (${driver.lastSyncError || "koneksi bermasalah"}). Observasi terakhir tetap dipertahankan.`
-                    : "Observasi terakhir sudah kedaluwarsa untuk jadwal sinkronisasi ini."}
+          {/* Collapsible Info Data Disclosure (Connector, Sync Policy & Manual Input Notes) */}
+          {showInfoBlock && (
+            <div className="rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2 text-[11px] text-[#475569] space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-[#0B1221]">
+                  Info Data &amp; Konektor ({POLICY_STYLE[policy].label} · {connMeta.label})
                 </span>
-              </span>
-              {canEdit && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setManagerModal({
-                      open: true,
-                      tab: "observations",
-                      driverCode: driver.driverCode,
-                      sectorCode: selectedSector !== "ALL" ? selectedSector : undefined,
-                    })
-                  }
-                  className="rounded-md border border-[#D97706] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#92400E] hover:bg-[#FEF3C7]"
-                >
-                  Perbarui Manual
-                </button>
+                {driver.lastSyncAt && (
+                  <span className="font-mono text-[10.5px] text-[#64748B] tabular-nums">
+                    Sync terakhir: {driver.lastSyncAt.slice(0, 16).replace("T", " ")}Z
+                  </span>
+                )}
+              </div>
+              {driver.policyReason && (
+                <p className="leading-relaxed text-[#475569]">{driver.policyReason}</p>
+              )}
+              {hasSyncAlert && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-1.5 text-[#92400E]">
+                  <span className="flex items-center gap-1.5">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      {driver.connectionStatus === "error"
+                        ? `Sync gagal (${driver.lastSyncError || "koneksi bermasalah"}). Observasi terakhir tetap dipertahankan.`
+                        : "Observasi terakhir sudah kedaluwarsa untuk jadwal sinkronisasi ini."}
+                    </span>
+                  </span>
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setManagerModal({
+                          open: true,
+                          tab: "observations",
+                          driverCode: driver.driverCode,
+                          sectorCode: selectedSector !== "ALL" ? selectedSector : undefined,
+                        })
+                      }
+                      className="rounded border border-[#D97706] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#92400E] hover:bg-[#FEF3C7]"
+                    >
+                      Perbarui Manual
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           )}
 
-          {/* Panel Tabs: Grafik | Data | Mekanisme */}
+          {/* Compact Tab Bar + Ringkas/Lengkap Toggle + Observation Count & Latest Date */}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
             <div className="ieq-seg flex-wrap" role="tablist" aria-label="Tab Detail Driver">
               {(
@@ -742,7 +933,7 @@ export function SectorMacroWorkspaceClient({
                   role="tab"
                   aria-selected={panelTab === t.id}
                   onClick={() => setPanelTab(t.id)}
-                  className={`rounded-[7px] px-3.5 py-1.5 text-[12px] font-semibold transition-colors ${
+                  className={`rounded-[6px] px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
                     panelTab === t.id
                       ? "bg-white text-[#0B1221] shadow-2xs"
                       : "text-[#64748B] hover:text-[#0B1221]"
@@ -752,30 +943,326 @@ export function SectorMacroWorkspaceClient({
                 </button>
               ))}
             </div>
-            <span className="font-mono text-[11px] text-[#64748B] tabular-nums">
-              {driver.observationCount > 0 ? (
-                <>
-                  {driver.observationCount} observasi historis ·{" "}
-                  <span className="whitespace-nowrap">Terbaru {driver.latestDate ?? "—"}</span>
-                </>
-              ) : (
-                "Belum ada data historis"
-              )}
-            </span>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div
+                className="inline-flex items-center rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] p-0.5 text-[10.5px]"
+                role="radiogroup"
+                aria-label="Mode kepadatan tampilan detail"
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={headerDensity === "compact"}
+                  onClick={() => setHeaderDensity("compact")}
+                  className={`rounded-md px-2 py-0.5 font-semibold transition-colors ${
+                    headerDensity === "compact"
+                      ? "bg-white text-[#0B1221] shadow-2xs"
+                      : "text-[#64748B] hover:text-[#0B1221]"
+                  }`}
+                >
+                  Ringkas
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={headerDensity === "full"}
+                  onClick={() => setHeaderDensity("full")}
+                  className={`rounded-md px-2 py-0.5 font-semibold transition-colors ${
+                    headerDensity === "full"
+                      ? "bg-white text-[#0B1221] shadow-2xs"
+                      : "text-[#64748B] hover:text-[#0B1221]"
+                  }`}
+                >
+                  Lengkap
+                </button>
+              </div>
+
+              <span className="font-mono text-[10.5px] text-[#64748B] tabular-nums">
+                {driver.observationCount > 0 ? (
+                  <>
+                    {driver.observationCount} obs ·{" "}
+                    <span className="whitespace-nowrap">Terbaru {driver.latestDate ?? "—"}</span>
+                  </>
+                ) : (
+                  "0 obs aktual"
+                )}
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Panel Body */}
-        <div className="pt-5">
+        {/* PANEL BODY */}
+        <div className="pt-3">
           {panelTab === "chart" && (
             <div
-              className={
-                sectorLink
-                  ? "grid grid-cols-1 gap-5 min-[1380px]:grid-cols-[minmax(0,1fr)_340px] min-[1380px]:items-start"
-                  : "space-y-4"
-              }
+              ref={splitContainerRef}
+              className={`flex flex-col gap-3 ${
+                !chartFullWidth ? "lg:flex-row lg:items-stretch lg:gap-0" : ""
+              } ${isDraggingSplit ? "select-none" : ""}`}
             >
-              <div className="min-w-0">
+              {/* LEFT CONTAINER (~30% on Desktop, full-width below Chart on Tablet/Mobile): Impact & Keterangan */}
+              {!chartFullWidth && (
+                <aside
+                  aria-label="Impact dan Keterangan Driver"
+                  style={
+                    {
+                      "--left-pane-w": `${leftPanePct}%`,
+                      "--split-max-h": `${splitPanelMaxHeightPx}px`,
+                    } as React.CSSProperties
+                  }
+                  className="order-2 w-full min-w-0 shrink-0 rounded-xl border border-[#E6ECF5] bg-[#F8FAFD] p-3.5 text-[11.5px] space-y-3 lg:order-1 lg:w-[var(--left-pane-w)] lg:min-w-[235px] lg:max-h-[var(--split-max-h)] lg:overflow-y-auto"
+                >
+                  {sectorLink ? (
+                    <>
+                      <div className="flex flex-wrap items-start justify-between gap-1.5">
+                        <div>
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
+                            Impact &amp; Keterangan
+                          </div>
+                          <div className="mt-0.5 font-display text-[13px] font-bold text-[#0B1221]">
+                            {sectorLink.sectorCode} · {sectorLink.sectorName}
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1">
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                              RELEVANCE_META[sectorLink.importance].badgeClass
+                            }`}
+                          >
+                            {RELEVANCE_META[sectorLink.importance].label}
+                          </span>
+                          <span
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                              sectorLink.reviewStatus === "reviewed"
+                                ? "border-[#059669]/30 bg-[#ECFDF5] text-[#166534]"
+                                : "border-[#D97706]/40 bg-[#FFFBF0] text-[#8F6412]"
+                            }`}
+                          >
+                            {sectorLink.reviewStatus === "reviewed" ? "Ditinjau" : "Draft"}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Target Mekanisme */}
+                      {(sectorLink.scenarioText || sectorLink.targetMetricText) && (
+                        <div className="space-y-1.5 rounded-lg border border-[#E6ECF5] bg-white p-2.5">
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
+                            Target Mekanisme
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                            {sectorLink.scenarioText && (
+                              <span className="rounded border border-[#E6ECF5] bg-[#F8FAFD] px-2 py-0.5 font-medium text-[#0B1221]">
+                                {sectorLink.scenarioText}
+                              </span>
+                            )}
+                            {sectorLink.targetMetricText && (
+                              <>
+                                <ArrowRight className="h-3 w-3 shrink-0 text-[#64748B]" />
+                                <span className="rounded bg-[#EBF2FA] px-2 py-0.5 font-semibold text-[#0B1221]">
+                                  {sectorLink.targetMetricText}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Arah Dampak & Lag */}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`rounded border px-2 py-0.5 text-[10.5px] font-semibold ${
+                            (
+                              DIRECTION_META[sectorLink.impactDirection] ??
+                              DIRECTION_META.unknown
+                            ).badgeClass
+                          }`}
+                        >
+                          {(
+                            DIRECTION_META[sectorLink.impactDirection] ??
+                            DIRECTION_META.unknown
+                          ).symbol}{" "}
+                          {(
+                            DIRECTION_META[sectorLink.impactDirection] ??
+                            DIRECTION_META.unknown
+                          ).label}
+                        </span>
+                        <span className="rounded border border-[#E6ECF5] bg-white px-2 py-0.5 font-mono text-[10.5px] font-medium text-[#475569] tabular-nums">
+                          Lag: {sectorLink.lagText || "Belum diketahui"}
+                        </span>
+                      </div>
+
+                      {/* Penjelasan Dampak */}
+                      {sectorLink.analyticalNote && (
+                        <div className="space-y-1">
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
+                            Penjelasan Dampak
+                          </div>
+                          <p className="leading-relaxed text-[#334155]">
+                            {sectorLink.analyticalNote}
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Jalur Bersyarat */}
+                      {sectorLink.impactChannels && (
+                        <div className="space-y-1.5 border-t border-[#E6ECF5] pt-2.5">
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
+                            Jalur Bersyarat
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1">
+                            {(
+                              [
+                                ["revenue", "Pendapatan"],
+                                ["cost", "Biaya"],
+                                ["balanceSheet", "Neraca"],
+                                ["valuation", "Valuasi"],
+                              ] as const
+                            ).map(([k, lbl]) => {
+                              const dir = sectorLink.impactChannels?.[k];
+                              if (!dir || dir === "neutral") return null;
+                              const cls =
+                                dir === "positive"
+                                  ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]"
+                                  : dir === "negative"
+                                    ? "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
+                                    : "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]";
+                              return (
+                                <span
+                                  key={k}
+                                  className={`rounded border px-1.5 py-0.5 text-[10.5px] font-semibold ${cls}`}
+                                >
+                                  {lbl}: {dir === "positive" ? "+" : dir === "negative" ? "−" : "±"}
+                                </span>
+                              );
+                            })}
+                          </div>
+                          {sectorLink.impactChannels.conditionNote && (
+                            <p className="text-[11px] leading-relaxed text-[#475569]">
+                              {sectorLink.impactChannels.conditionNote}
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Keterangan Tambahan (Sektor Terkait Lain & Jalur Transmisi) */}
+                      {(driverAllLinks.length > 1 || driverTransmissions.length > 0) && (
+                        <details className="rounded-lg border border-[#E6ECF5] bg-white p-2.5">
+                          <summary className="cursor-pointer text-[11px] font-semibold text-[#0B1221]">
+                            Keterangan Tambahan ({driverAllLinks.length} sektor ·{" "}
+                            {driverTransmissions.length} transmisi)
+                          </summary>
+                          <div className="mt-2 space-y-1.5 text-[11px] text-[#475569]">
+                            {driverAllLinks.length > 1 && (
+                              <div className="flex flex-wrap gap-1">
+                                {driverAllLinks.map((l) => (
+                                  <button
+                                    key={l.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedSector(l.sectorCode);
+                                      setPage(1);
+                                    }}
+                                    className="rounded border border-[#E6ECF5] bg-[#F8FAFD] px-1.5 py-0.5 text-[10px] font-medium text-[#1E293B] hover:border-[#2563EB] hover:text-[#2563EB]"
+                                  >
+                                    {l.sectorCode} · {l.sectorName}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                            {driverTransmissions.slice(0, 3).map((t) => (
+                              <div
+                                key={t.id}
+                                className="rounded border border-[#F1F5F9] bg-[#F8FAFD] px-2 py-1 text-[10.5px]"
+                              >
+                                <span className="font-semibold text-[#0B1221]">
+                                  → {t.targetDriverName ?? t.targetMetricName ?? t.targetMetricCode}
+                                </span>{" "}
+                                {t.typicalLagQuarters !== null ? `(Lag ${t.typicalLagQuarters}Q)` : ""}
+                              </div>
+                            ))}
+                          </div>
+                        </details>
+                      )}
+                    </>
+                  ) : (
+                    <div className="space-y-2">
+                      <div className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
+                        Impact &amp; Keterangan
+                      </div>
+                      <p className="leading-relaxed text-[#475569]">
+                        {driver.description ||
+                          "Pilih salah satu sektor GICS spesifik untuk melihat pemetaan dampak target mekanisme secara langsung."}
+                      </p>
+                      {driverAllLinks.length > 0 && (
+                        <div className="space-y-1 pt-1">
+                          <div className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
+                            Sektor Terhubung ({driverAllLinks.length})
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {driverAllLinks.map((l) => (
+                              <button
+                                key={l.id}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedSector(l.sectorCode);
+                                  setPage(1);
+                                }}
+                                className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#0B1221] hover:border-[#2563EB] hover:text-[#2563EB]"
+                              >
+                                {l.sectorCode} · {l.sectorName}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </aside>
+              )}
+
+              {/* DRAGGABLE VERTICAL RESIZE DIVIDER (Desktop lg+ only) */}
+              {!chartFullWidth && (
+                <div
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="Tarik untuk mengubah lebar panel Impact dan Chart"
+                  aria-valuemin={22}
+                  aria-valuemax={48}
+                  aria-valuenow={leftPanePct}
+                  tabIndex={0}
+                  title="Tarik kiri/kanan untuk mengatur lebar panel (klik ganda untuk reset 30/70)"
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    setIsDraggingSplit(true);
+                  }}
+                  onDoubleClick={() => setLeftPanePct(30)}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowLeft") {
+                      e.preventDefault();
+                      setLeftPanePct((p) => Math.max(22, p - 2));
+                    } else if (e.key === "ArrowRight") {
+                      e.preventDefault();
+                      setLeftPanePct((p) => Math.min(48, p + 2));
+                    } else if (e.key === "Home") {
+                      e.preventDefault();
+                      setLeftPanePct(30);
+                    }
+                  }}
+                  className="group hidden w-3.5 shrink-0 cursor-col-resize items-center justify-center focus:outline-none lg:order-2 lg:flex"
+                >
+                  <span
+                    className={`h-12 w-1 rounded-full transition-colors ${
+                      isDraggingSplit
+                        ? "bg-[#2563EB]"
+                        : "bg-[#CBD5E1] group-hover:bg-[#2563EB] group-focus-visible:bg-[#2563EB]"
+                    }`}
+                  />
+                </div>
+              )}
+
+              {/* RIGHT CONTAINER (~70% on Desktop, FIRST on Tablet/Mobile): Chart Preview */}
+              <div className="order-1 min-w-0 flex-1 lg:order-3">
                 <InteractiveDriverChart
                   driverCode={driver.driverCode}
                   driverName={driver.driverName}
@@ -798,120 +1285,14 @@ export function SectorMacroWorkspaceClient({
                   }
                   comparableSeries={comparableSeries}
                   compact={false}
+                  fitHeightPx={fitPlotHeightPx}
+                  denseToolbar
+                  isChartExpanded={chartFullWidth}
+                  onToggleChartExpand={() => setChartFullWidth((prev) => !prev)}
+                  showResetLayout={hasCustomLayout}
+                  onResetLayout={resetDetailLayout}
                 />
               </div>
-
-              {/* Target Mechanism & Sector Impact Card */}
-              {sectorLink && (
-                <div className="min-w-0 space-y-3 rounded-xl border border-[#E6ECF5] bg-[#F8FAFD] p-4 text-[12px]">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-display text-[13.5px] font-bold text-[#0B1221]">
-                      Dampak ke {sectorLink.sectorCode} · {sectorLink.sectorName}
-                    </span>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-[10.5px] font-semibold ${
-                          RELEVANCE_META[sectorLink.importance].badgeClass
-                        }`}
-                      >
-                        {RELEVANCE_META[sectorLink.importance].label}
-                      </span>
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-[10.5px] font-semibold ${
-                          sectorLink.reviewStatus === "reviewed"
-                            ? "border-[#059669]/30 bg-[#ECFDF5] text-[#166534]"
-                            : "border-[#D97706]/40 bg-[#FFFBF0] text-[#8F6412]"
-                        }`}
-                      >
-                        {sectorLink.reviewStatus === "reviewed" ? "Ditinjau" : "Draft"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 text-[11.5px]">
-                    {sectorLink.scenarioText && (
-                      <span className="rounded-md border border-[#E6ECF5] bg-white px-2.5 py-1 font-medium text-[#0B1221]">
-                        {sectorLink.scenarioText}
-                      </span>
-                    )}
-                    {sectorLink.targetMetricText && (
-                      <>
-                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#64748B]" />
-                        <span className="rounded-md bg-[#EBF2FA] px-2.5 py-1 font-semibold text-[#0B1221]">
-                          {sectorLink.targetMetricText}
-                        </span>
-                      </>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 text-[11.5px]">
-                    <span
-                      className={`rounded border px-2 py-0.5 text-[10.5px] font-semibold ${
-                        (
-                          DIRECTION_META[sectorLink.impactDirection] ??
-                          DIRECTION_META.unknown
-                        ).badgeClass
-                      }`}
-                    >
-                      {(
-                        DIRECTION_META[sectorLink.impactDirection] ??
-                        DIRECTION_META.unknown
-                      ).symbol}{" "}
-                      {(
-                        DIRECTION_META[sectorLink.impactDirection] ??
-                        DIRECTION_META.unknown
-                      ).label}
-                    </span>
-                    <span className="font-mono text-[11px] text-[#64748B] tabular-nums">
-                      Lag: {sectorLink.lagText || "Belum diketahui"}
-                    </span>
-                  </div>
-
-                  {sectorLink.analyticalNote && (
-                    <p className="text-[12px] leading-relaxed text-[#475569]">
-                      {sectorLink.analyticalNote}
-                    </p>
-                  )}
-
-                  {sectorLink.impactChannels && (
-                    <div className="space-y-2 border-t border-[#E6ECF5] pt-3 text-[11px]">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-semibold text-[#64748B]">Jalur Bersyarat:</span>
-                        {(
-                          [
-                            ["revenue", "Pendapatan"],
-                            ["cost", "Biaya"],
-                            ["balanceSheet", "Neraca"],
-                            ["valuation", "Valuasi"],
-                          ] as const
-                        ).map(([k, lbl]) => {
-                          const dir = sectorLink.impactChannels?.[k];
-                          if (!dir || dir === "neutral") return null;
-                          const cls =
-                            dir === "positive"
-                              ? "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]"
-                              : dir === "negative"
-                                ? "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
-                                : "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]";
-                          return (
-                            <span
-                              key={k}
-                              className={`rounded border px-2 py-0.5 font-semibold ${cls}`}
-                            >
-                              {lbl}: {dir === "positive" ? "+" : dir === "negative" ? "−" : "±"}
-                            </span>
-                          );
-                        })}
-                      </div>
-                      {sectorLink.impactChannels.conditionNote && (
-                        <p className="leading-relaxed text-[#475569]">
-                          {sectorLink.impactChannels.conditionNote}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
           )}
 
@@ -1543,6 +1924,7 @@ export function SectorMacroWorkspaceClient({
                     return (
                       <Fragment key={row.driver.driverCode}>
                         <tr
+                          data-driver-row={row.driver.driverCode}
                           onClick={() => toggleDriverRow(row.driver.driverCode)}
                           tabIndex={0}
                           aria-expanded={isExpanded}
@@ -1552,7 +1934,7 @@ export function SectorMacroWorkspaceClient({
                               toggleDriverRow(row.driver.driverCode);
                             }
                           }}
-                          className={`cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#2563EB] ${
+                          className={`scroll-mt-16 cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#2563EB] ${
                             isExpanded
                               ? "bg-[#EFF6FF]/90"
                               : "hover:bg-[#F8FAFD]"
@@ -1703,10 +2085,10 @@ export function SectorMacroWorkspaceClient({
                           </td>
                         </tr>
 
-                        {/* INLINE EXPANDABLE DETAIL PANEL ROW */}
-                        {isExpanded && (
+                        {/* INLINE EXPANDABLE DETAIL PANEL ROW (mounts only on md+ viewport to prevent hidden duplicate DOM) */}
+                        {isExpanded && isMdUpViewport && (
                           <tr className="bg-[#EEF2F7]/80">
-                            <td colSpan={5} className="p-3.5 sm:p-4 lg:p-5">
+                            <td colSpan={5} className="p-2 sm:p-2.5">
                               {renderInlineDriverDetailPanel(row.driver, row.link)}
                             </td>
                           </tr>
@@ -1835,8 +2217,8 @@ export function SectorMacroWorkspaceClient({
                       </div>
                     </div>
 
-                    {isExpanded && (
-                      <div className="border-t border-[#CBD5E1]/70 bg-[#EEF2F7]/80 p-3">
+                    {isExpanded && !isMdUpViewport && (
+                      <div className="border-t border-[#CBD5E1]/70 bg-[#EEF2F7]/80 p-2.5">
                         {renderInlineDriverDetailPanel(row.driver, row.link)}
                       </div>
                     )}
