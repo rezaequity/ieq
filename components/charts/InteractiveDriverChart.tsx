@@ -832,6 +832,7 @@ export function InteractiveDriverChart({
                       stroke="#0B1221"
                       strokeWidth={2.2}
                       connectNulls={false}
+                      isAnimationActive={false}
                       dot={{ r: 2.5 }}
                     />
                     <Line
@@ -845,6 +846,7 @@ export function InteractiveDriverChart({
                       stroke="#059669"
                       strokeWidth={2.2}
                       connectNulls={false}
+                      isAnimationActive={false}
                       dot={{ r: 2.5 }}
                     />
                   </LineChart>
@@ -964,6 +966,7 @@ export function InteractiveDriverChart({
                       name={`${driverName} (${unit})`}
                       fill="#2563EB"
                       radius={[3, 3, 0, 0]}
+                      isAnimationActive={false}
                     />
                   </BarChart>
                 ) : activeChart === "area" ? (
@@ -998,6 +1001,7 @@ export function InteractiveDriverChart({
                       fillOpacity={0.14}
                       strokeWidth={2.2}
                       connectNulls={false}
+                      isAnimationActive={false}
                     />
                   </AreaChart>
                 ) : (
@@ -1030,6 +1034,7 @@ export function InteractiveDriverChart({
                       stroke="#0B1221"
                       strokeWidth={2.2}
                       connectNulls={false}
+                      isAnimationActive={false}
                       dot={{ r: 2.6, fill: "#2563EB" }}
                       activeDot={{ r: 5 }}
                     />
