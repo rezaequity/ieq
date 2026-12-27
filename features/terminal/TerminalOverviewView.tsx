@@ -139,117 +139,120 @@ export function TerminalOverviewView({
   };
 
   return (
-    <div className="space-y-5">
-      {/* Terminal Top Header (Reference Image 8) */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-[#111827] sm:text-[24px]">
+    <div className="space-y-3.5">
+      {/* Compact Header: Primary Actions clustered near Title, Secondary Metadata neatly aligned right */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="font-display text-[20px] font-extrabold tracking-[-0.03em] text-[#111827] sm:text-[22px]">
             Overview
           </h1>
-          <p className="mt-0.5 text-[12.5px] text-[#6B7280] tabular-nums">
-            {metrics.identifiedIssuers.toLocaleString("id-ID")} emiten lintas 7 bursa (945 IDX) ·{" "}
-            {latestFxDate ? `FX ${latestFxDate}` : "FX belum tersedia"} ·{" "}
-            {latestDriverDate ? `Makro ${latestDriverDate}` : "Makro berkala"}
-          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Link
+              href="/compare"
+              className="ieq-press inline-flex items-center gap-1.5 rounded-[7px] bg-[#2563EB] px-2.5 py-1 text-[11.5px] font-semibold text-white shadow-2xs hover:bg-[#1D4ED8]"
+            >
+              <Scale className="h-3.5 w-3.5" />
+              <span>Compare Peers</span>
+            </Link>
+            <Link
+              href="/stock-picker"
+              className="ieq-press inline-flex items-center gap-1.5 rounded-[7px] border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
+            >
+              <Filter className="h-3.5 w-3.5 text-[#6B7280]" />
+              <span>Stock Picker</span>
+            </Link>
+            <Link
+              href="/financial-database"
+              className="ieq-press inline-flex items-center gap-1.5 rounded-[7px] border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
+            >
+              <Database className="h-3.5 w-3.5 text-[#6B7280]" />
+              <span>Financial DB</span>
+            </Link>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/financial-database"
-            className="ieq-press inline-flex min-h-[36px] items-center gap-1.5 rounded-[8px] border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
-          >
-            <Database className="h-3.5 w-3.5 text-[#6B7280]" />
-            <span>Financial DB</span>
-          </Link>
-          <Link
-            href="/stock-picker"
-            className="ieq-press inline-flex min-h-[36px] items-center gap-1.5 rounded-[8px] border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#111827] shadow-2xs hover:bg-[#F9FAFB]"
-          >
-            <Filter className="h-3.5 w-3.5 text-[#6B7280]" />
-            <span>Stock Picker</span>
-          </Link>
-          <Link
-            href="/compare"
-            className="ieq-press inline-flex min-h-[36px] items-center gap-1.5 rounded-[8px] bg-[#2563EB] px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-2xs hover:bg-[#1D4ED8]"
-          >
-            <Scale className="h-3.5 w-3.5" />
-            <span>Compare Peers</span>
-          </Link>
-        </div>
+        <p className="text-[11.5px] text-[#6B7280] tabular-nums">
+          <span className="font-mono font-semibold text-[#111827]">
+            {metrics.identifiedIssuers.toLocaleString("id-ID")}
+          </span>{" "}
+          emiten (7 bursa · 945 IDX) · {latestFxDate ? `FX ${latestFxDate}` : "FX N/A"} ·{" "}
+          {latestDriverDate ? `Makro ${latestDriverDate}` : "Makro berkala"}
+        </p>
       </div>
 
-      {/* 4 Crisp Operational KPI Cards (Reference Image 4 & 8) */}
-      <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="ieq-terminal-card flex flex-col justify-between p-4">
+      {/* 4 Compact Operational KPI Cards */}
+      <section className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+        <div className="ieq-terminal-card flex min-w-0 flex-col justify-between p-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium text-[#4B5563]">Total emiten</span>
-            <Building2 className="h-4 w-4 text-[#9CA3AF]" aria-hidden="true" />
+            <span className="text-[11.5px] font-medium text-[#4B5563]">Total emiten</span>
+            <Building2 className="h-3.5 w-3.5 shrink-0 text-[#9CA3AF]" aria-hidden="true" />
           </div>
-          <div className="mt-2.5">
-            <div className="font-mono text-[28px] font-bold tracking-[-0.03em] text-[#111827] tabular-nums leading-none">
+          <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+            <div className="font-mono text-[22px] sm:text-[24px] font-bold tracking-[-0.03em] text-[#111827] tabular-nums leading-none">
               {metrics.identifiedIssuers.toLocaleString("id-ID")}
             </div>
-            <div className="mt-1.5 text-[11.5px] text-[#6B7280]">945 IDX · 634 global benchmark</div>
+            <span className="text-[10.5px] text-[#6B7280] leading-tight">945 IDX · 634 global</span>
           </div>
-          <div className="mt-3 border-t border-[#F3F4F6] pt-2.5 text-[11.5px] font-medium text-[#374151]">
+          <div className="mt-2 border-t border-[#F3F4F6] pt-1.5 text-[11px] font-medium">
             <Link href="/companies" className="text-[#2563EB] hover:underline">
               Lihat seluruh direktori →
             </Link>
           </div>
         </div>
 
-        <div className="ieq-terminal-card flex flex-col justify-between p-4">
+        <div className="ieq-terminal-card flex min-w-0 flex-col justify-between p-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium text-[#4B5563]">Terpetakan GICS</span>
-            <CheckCircle2 className="h-4 w-4 text-[#9CA3AF]" aria-hidden="true" />
+            <span className="text-[11.5px] font-medium text-[#4B5563]">Terpetakan GICS</span>
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#9CA3AF]" aria-hidden="true" />
           </div>
-          <div className="mt-2.5">
-            <div className="font-mono text-[28px] font-bold tracking-[-0.03em] text-[#111827] tabular-nums leading-none">
+          <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+            <div className="font-mono text-[22px] sm:text-[24px] font-bold tracking-[-0.03em] text-[#111827] tabular-nums leading-none">
               {totalMapped.toLocaleString("id-ID")}
             </div>
-            <div className="mt-1.5 text-[11.5px] text-[#6B7280]">
+            <span className="text-[10.5px] text-[#6B7280] leading-tight">
               {metrics.identifiedIssuers > 0
-                ? `${((totalMapped / metrics.identifiedIssuers) * 100).toFixed(1)}% dari populasi`
-                : "0%"}
-            </div>
+                ? `${((totalMapped / metrics.identifiedIssuers) * 100).toFixed(1)}%`
+                : "0%"}{" "}
+              populasi
+            </span>
           </div>
-          <div className="mt-3 border-t border-[#F3F4F6] pt-2.5 text-[11.5px] text-[#6B7280] tabular-nums">
+          <div className="mt-2 border-t border-[#F3F4F6] pt-1.5 text-[11px] text-[#6B7280] tabular-nums">
             {metrics.pendingIssuers} pending review · {metrics.totalIndustries} industri
           </div>
         </div>
 
-        <div className="ieq-terminal-card flex flex-col justify-between p-4">
+        <div className="ieq-terminal-card flex min-w-0 flex-col justify-between p-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium text-[#4B5563]">Emiten dengan LK</span>
-            <FileSpreadsheet className="h-4 w-4 text-[#9CA3AF]" aria-hidden="true" />
+            <span className="text-[11.5px] font-medium text-[#4B5563]">Emiten dengan LK</span>
+            <FileSpreadsheet className="h-3.5 w-3.5 shrink-0 text-[#9CA3AF]" aria-hidden="true" />
           </div>
-          <div className="mt-2.5">
-            <div className="font-mono text-[28px] font-bold tracking-[-0.03em] text-[#111827] tabular-nums leading-none">
+          <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+            <div className="font-mono text-[22px] sm:text-[24px] font-bold tracking-[-0.03em] text-[#111827] tabular-nums leading-none">
               {metrics.issuersWithFinancials}
             </div>
-            <div className="mt-1.5 text-[11.5px] text-[#6B7280]">Laporan keuangan tersimpan di D1</div>
+            <span className="text-[10.5px] text-[#6B7280] leading-tight">Tersimpan di D1</span>
           </div>
-          <div className="mt-3 border-t border-[#F3F4F6] pt-2.5 text-[11.5px] font-medium text-[#059669]">
+          <div className="mt-2 border-t border-[#F3F4F6] pt-1.5 text-[11px] font-medium text-[#059669]">
             <Link href="/companies?hasFinancials=true" className="hover:underline">
               Saring emiten dengan LK →
             </Link>
           </div>
         </div>
 
-        <div className="ieq-terminal-card flex flex-col justify-between p-4">
+        <div className="ieq-terminal-card flex min-w-0 flex-col justify-between p-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium text-[#4B5563]">Indikator makro</span>
-            <Activity className="h-4 w-4 text-[#9CA3AF]" aria-hidden="true" />
+            <span className="text-[11.5px] font-medium text-[#4B5563]">Indikator makro</span>
+            <Activity className="h-3.5 w-3.5 shrink-0 text-[#9CA3AF]" aria-hidden="true" />
           </div>
-          <div className="mt-2.5">
-            <div className="font-mono text-[28px] font-bold tracking-[-0.03em] text-[#111827] tabular-nums leading-none">
+          <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+            <div className="font-mono text-[22px] sm:text-[24px] font-bold tracking-[-0.03em] text-[#111827] tabular-nums leading-none">
               {activeDriversCount}
             </div>
-            <div className="mt-1.5 text-[11.5px] text-[#6B7280]">
-              {driversWithDataCount} seri berobservasi aktual
-            </div>
+            <span className="text-[10.5px] text-[#6B7280] leading-tight">
+              {driversWithDataCount} seri aktual
+            </span>
           </div>
-          <div className="mt-3 border-t border-[#F3F4F6] pt-2.5 text-[11.5px] font-medium text-[#374151]">
+          <div className="mt-2 border-t border-[#F3F4F6] pt-1.5 text-[11px] font-medium">
             <Link href="/drivers" className="text-[#2563EB] hover:underline">
               Buka matriks transmisi →
             </Link>
@@ -257,11 +260,11 @@ export function TerminalOverviewView({
         </div>
       </section>
 
-      {/* Compact Macro Ticker Strip (Exact values, units, dates & direction icons) */}
+      {/* Compact Macro Ticker Strip */}
       {pulseSparklines.length > 0 && (
         <section
           aria-label="Indikator makro utama"
-          className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4"
+          className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4"
         >
           {pulseSparklines.map((card) => {
             const isUp = card.deltaPct !== null && card.deltaPct > 0;
@@ -270,7 +273,7 @@ export function TerminalOverviewView({
               <Link
                 key={card.driverCode}
                 href={`/drivers/${card.driverCode}`}
-                className="ieq-terminal-card flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:border-[#2563EB]/45"
+                className="ieq-terminal-card flex items-center justify-between gap-2.5 px-3 py-2 transition-colors hover:border-[#2563EB]/45"
               >
                 <div className="min-w-0">
                   <div className="truncate text-[11.5px] font-semibold text-[#374151]">{card.label}</div>
@@ -304,10 +307,10 @@ export function TerminalOverviewView({
         </section>
       )}
 
-      {/* Middle 2-Column Analytical Split (Reference Image 4 & 8: Stacked Bar Chart Left + Horizontal Ranked List Right) */}
-      <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.72fr)_minmax(0,1fr)]">
+      {/* Middle 2-Column Analytical Split */}
+      <section className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1.72fr)_minmax(0,1fr)]">
         {/* Left: Sector Coverage Stacked Bar Chart */}
-        <div className="ieq-terminal-card p-5">
+        <div className="ieq-terminal-card p-3.5 sm:p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="font-display text-[15px] font-bold text-[#111827]">
@@ -384,8 +387,8 @@ export function TerminalOverviewView({
           </div>
         </div>
 
-        {/* Right: Top Sektor GICS Horizontal Ranked Bar List (Exact Reference Image 4 & 8) */}
-        <div className="ieq-terminal-card flex flex-col justify-between p-5">
+        {/* Right: Top Sektor GICS Horizontal Ranked Bar List */}
+        <div className="ieq-terminal-card flex flex-col justify-between p-3.5 sm:p-4">
           <div>
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -404,7 +407,7 @@ export function TerminalOverviewView({
               </Link>
             </div>
 
-            <div className="mt-4 space-y-3">
+            <div className="mt-2.5 space-y-2">
               {sectors.slice(0, 7).map((sec) => {
                 const widthPct = Math.max(8, Math.round((sec.issuerCount / maxSectorCount) * 100));
                 const active = sectorFilter === sec.code;
@@ -533,14 +536,14 @@ export function TerminalOverviewView({
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-[12.5px]">
             <thead>
-              <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-[11px] font-semibold text-[#6B7280]">
-                <th className="ieq-sticky-col bg-[#F9FAFB] px-4 py-2.5">Emiten</th>
-                <th className="px-3 py-2.5">Kode GICS</th>
-                <th className="px-3 py-2.5">Sektor &amp; Sub-Industri</th>
-                <th className="px-3 py-2.5">Periode LK</th>
-                <th className="px-3 py-2.5 text-right">ROE</th>
-                <th className="px-3 py-2.5 text-right">Cakupan</th>
-                <th className="px-4 py-2.5 text-right">Detail</th>
+              <tr className="border-b border-[#E5E7EB] bg-[#F9FAFB] text-[10.5px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                <th className="ieq-sticky-col bg-[#F9FAFB] px-3.5 py-2">Emiten</th>
+                <th className="px-2.5 py-2">Kode GICS</th>
+                <th className="px-2.5 py-2">Sektor &amp; Sub-Industri</th>
+                <th className="px-2.5 py-2">Periode LK</th>
+                <th className="px-2.5 py-2 text-right">ROE</th>
+                <th className="px-2.5 py-2 text-right">Cakupan</th>
+                <th className="px-3.5 py-2 text-right">Detail</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F3F4F6]">
@@ -569,7 +572,7 @@ export function TerminalOverviewView({
                       }`}
                     >
                       <td
-                        className={`ieq-sticky-col px-4 py-2.5 ${
+                        className={`ieq-sticky-col px-3.5 py-1.5 ${
                           selected ? "bg-[#EFF6FF]/60" : "bg-white group-hover:bg-[#F9FAFB]"
                         }`}
                       >

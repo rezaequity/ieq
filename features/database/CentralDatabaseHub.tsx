@@ -138,40 +138,42 @@ export function CentralDatabaseHub({
   const s = data.summary;
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <section className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Database className="h-5 w-5 text-[#2563EB]" />
-            <h1 className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-[#0B1221] sm:text-[25px]">
-              Central Research &amp; Financial Database
+    <div className="space-y-3.5">
+      {/* Compact Header: Primary Actions near Title, Secondary Provenance Metadata right */}
+      <section className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <Database className="h-4.5 w-4.5 text-[#2563EB]" />
+            <h1 className="font-display text-[19px] font-extrabold tracking-[-0.03em] text-[#0B1221] sm:text-[21px]">
+              Central Financial Database
             </h1>
-            <CitationBadge source="D1 Single Source of Truth" status="verified" />
           </div>
-          <p className="mt-1 text-[12px] text-[#64748B]">
-            Single Source of Truth untuk Company Profile, Financials &amp; Ratios, Valuation, Stock Screener, dan Peer
-            Comparison — 0 duplikasi data antarhalaman.
-          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => setWizardTicker("")}
+                className="ieq-press inline-flex items-center gap-1 rounded-[7px] bg-[#059669] px-2.5 py-1 text-[11.5px] font-semibold text-white shadow-2xs hover:bg-[#047857]"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>Unggah Laporan</span>
+              </button>
+            )}
+            <Link
+              href="/gics-management"
+              className="ieq-press inline-flex items-center gap-1 rounded-[7px] border border-[#E6ECF5] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#0B1221] shadow-2xs hover:border-[#2563EB]/45 hover:text-[#2563EB]"
+            >
+              <span>Kelola GICS &amp; Logo ({s.totalCompanies})</span>
+              <ExternalLink className="h-3 w-3 text-[#2563EB]" />
+            </Link>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/gics-management"
-            className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] border border-[#E6ECF5] bg-white px-3.5 py-1.5 text-[12px] font-semibold text-[#0B1221] shadow-2xs hover:border-[#2563EB]/45 hover:text-[#2563EB]"
-          >
-            Kelola GICS &amp; Logo ({s.totalCompanies}) <ExternalLink className="h-3.5 w-3.5 text-[#2563EB]" />
-          </Link>
-          {canEdit && (
-            <button
-              type="button"
-              onClick={() => setWizardTicker("")}
-              className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] bg-[#059669] px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-xs hover:bg-[#047857]"
-            >
-              <Upload className="h-3.5 w-3.5" />
-              Unggah Laporan Perusahaan
-            </button>
-          )}
+          <span className="hidden text-[11px] text-[#64748B] xl:inline">
+            Single Source of Truth · 0 duplikasi antarhalaman
+          </span>
+          <CitationBadge source="D1 Single Source of Truth" status="verified" />
         </div>
       </section>
 

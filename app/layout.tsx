@@ -40,12 +40,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <main
                 id="main-content"
                 tabIndex={-1}
-                className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 outline-none sm:px-6 lg:px-7 lg:py-6"
+                className="mx-auto w-full max-w-[1440px] flex-1 px-3 py-3 outline-none sm:px-5 lg:px-6 lg:py-4"
               >
                 {children}
               </main>
-              <footer className="mt-8 border-t border-[#E6ECF5] bg-white/80">
-                <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-4 text-[11px] text-[#64748B] sm:px-6 lg:px-7">
+              <footer className="mt-5 border-t border-[#E6ECF5] bg-white/80">
+                <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-[10.5px] text-[#64748B] sm:px-5 lg:px-6">
                   <div className="flex items-center gap-2">
                     <BrandLogo size={18} />
                     <span>

@@ -238,12 +238,20 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Link
+                href={`/compare?mode=company&tickers=${encodeURIComponent(
+                  [company.primaryTicker, ...peers.slice(0, 3).map((p) => p.primaryTicker)].join(",")
+                )}`}
+                className="ieq-press inline-flex items-center rounded-[7px] bg-[#2563EB] px-3 py-1 text-[11.5px] font-semibold text-white hover:bg-[#1D4ED8]"
+              >
+                Compare Peers
+              </Link>
               {canEdit && (
                 <button
                   type="button"
                   onClick={() => setManagerTab("assets")}
-                  className="ieq-press inline-flex min-h-[36px] items-center gap-1.5 rounded-[8px] border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#111827] hover:bg-[#F9FAFB]"
+                  className="ieq-press inline-flex items-center gap-1 rounded-[7px] border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#111827] hover:bg-[#F9FAFB]"
                 >
                   <Database className="h-3.5 w-3.5 text-[#059669]" />
                   <span>Kelola Data</span>
@@ -251,17 +259,9 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
               )}
               <Link
                 href="/watchlist"
-                className="ieq-press inline-flex min-h-[36px] items-center rounded-[8px] border border-[#E5E7EB] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#111827] hover:bg-[#F9FAFB]"
+                className="ieq-press inline-flex items-center rounded-[7px] border border-[#E5E7EB] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#111827] hover:bg-[#F9FAFB]"
               >
                 Watchlist
-              </Link>
-              <Link
-                href={`/compare?mode=company&tickers=${encodeURIComponent(
-                  [company.primaryTicker, ...peers.slice(0, 3).map((p) => p.primaryTicker)].join(",")
-                )}`}
-                className="ieq-press inline-flex min-h-[36px] items-center rounded-[8px] bg-[#2563EB] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1D4ED8]"
-              >
-                Compare Peers
               </Link>
             </div>
           </div>
@@ -277,7 +277,7 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
       ) : (
       /* v1 Research Dashboard Executive Header Card (100% Preserved) */
       <section className="ieq-card overflow-hidden">
-        <div className="p-5">
+        <div className="p-3.5 sm:p-4">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex min-w-0 items-start gap-3.5">
               <CompanyLogo
@@ -422,12 +422,12 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
       </section>
       )}
 
-      {/* Sticky Tab Strip (In v2 sits below sticky 52px top bar on md+; in v1 sits at lg:top-2) */}
+      {/* Sticky Tab Strip (In v2 sits below compact 44px top bar on lg+; in v1 sits at lg:top-2) */}
       <div
         className={`sticky z-30 relative overflow-hidden rounded-xl border bg-white/95 backdrop-blur ${
           isTerminal
-            ? "top-14 md:top-14 border-[#E5E7EB] shadow-2xs"
-            : "top-14 lg:top-2 border-[#E6ECF5] shadow-[0_2px_8px_rgba(15,23,42,0.04)]"
+            ? "top-12 lg:top-12 border-[#E5E7EB] shadow-2xs"
+            : "top-12 lg:top-2 border-[#E6ECF5] shadow-[0_2px_8px_rgba(15,23,42,0.04)]"
         }`}
       >
         <div
@@ -435,7 +435,7 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
           aria-label="Company Intelligence sections"
           className="no-scrollbar flex items-center gap-1 overflow-x-auto px-3 pr-8"
         >
-          <div className="mr-2 hidden sm:flex shrink-0 items-center gap-1.5 border-r border-[#E6ECF5] pr-3 py-2">
+          <div className="mr-2 hidden sm:flex shrink-0 items-center gap-1.5 border-r border-[#E6ECF5] pr-3 py-1.5">
             <CompanyLogo
               ticker={company.primaryTicker}
               name={company.officialName}
@@ -455,7 +455,7 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
                 type="button"
                 aria-selected={active}
                 onClick={() => setActiveTab(t.id)}
-                className={`border-b-2 px-3 py-2.5 text-[12px] font-semibold whitespace-nowrap transition-colors ${
+                className={`border-b-2 px-2.5 py-2 text-[12px] font-semibold whitespace-nowrap transition-colors ${
                   active
                     ? "border-[#0B1221] text-[#0B1221]"
                     : "border-transparent text-[#64748B] hover:text-[#0B1221]"

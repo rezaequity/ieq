@@ -122,15 +122,15 @@ export function TerminalReadinessStrip({
   return (
     <div
       aria-label="Status kelengkapan riset emiten"
-      className="ieq-terminal-card p-2.5"
+      className="ieq-terminal-card p-1.5"
     >
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 xl:grid-cols-6">
         {stages.map((st) => (
           <button
             key={st.label}
             type="button"
             onClick={st.onClick}
-            className={`ieq-press flex items-center gap-2.5 rounded-[10px] border px-3 py-2 text-left transition-colors ${
+            className={`ieq-press flex items-center gap-2 rounded-[8px] border px-2.5 py-1.5 text-left transition-colors ${
               st.active
                 ? "border-[#BFDBFE] bg-[#EFF6FF]/65"
                 : "border-[#F3F4F6] bg-[#FAFAFA] hover:border-[#E5E7EB] hover:bg-white"
@@ -218,7 +218,7 @@ export function TerminalFinancialAnalysisCard({
   const latestPeriod = financialWorkstation.periods[0];
 
   return (
-    <section className="ieq-terminal-card p-5">
+    <section className="ieq-terminal-card p-3.5 sm:p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="font-display text-[15px] font-bold text-[#111827]">
@@ -400,11 +400,11 @@ export function TerminalCompanyRightRail({
   ];
 
   return (
-    <aside className="space-y-4 xl:sticky xl:top-18 xl:self-start">
-      {/* Details Key-Value Card (Exact Reference Image 1 & 7 Right Card) */}
-      <section className="ieq-terminal-card p-4">
-        <h3 className="font-display text-[14px] font-bold text-[#111827]">Details</h3>
-        <dl className="mt-3 divide-y divide-[#F3F4F6] text-[12px]">
+    <aside className="space-y-3 xl:sticky xl:top-14 xl:self-start">
+      {/* Details Key-Value Card */}
+      <section className="ieq-terminal-card p-3.5">
+        <h3 className="font-display text-[13.5px] font-bold text-[#111827]">Details</h3>
+        <dl className="mt-2 divide-y divide-[#F3F4F6] text-[11.5px]">
           <div className="flex items-center justify-between gap-2 py-2">
             <dt className="text-[#6B7280]">Ticker</dt>
             <dd className="ieq-mono-pill">{company.primaryTicker}</dd>
@@ -461,9 +461,9 @@ export function TerminalCompanyRightRail({
         </dl>
       </section>
 
-      {/* Timeline Card (Exact Reference Image 7 Bottom-Right Timeline) */}
-      <section className="ieq-terminal-card p-4">
-        <h3 className="font-display text-[14px] font-bold text-[#111827]">Timeline</h3>
+      {/* Timeline Card */}
+      <section className="ieq-terminal-card p-3.5">
+        <h3 className="font-display text-[13.5px] font-bold text-[#111827]">Timeline</h3>
         {timelineEvents.length === 0 ? (
           <p className="mt-2.5 text-[11.5px] text-[#6B7280]">
             Belum ada riwayat bertanggal untuk emiten ini.

@@ -236,12 +236,12 @@ export function AppSidebarShell({ children }: { children: React.ReactNode }) {
   const renderSidebarContent = (isDrawer = false) => {
     const isMini = !isDrawer && collapsed;
     return (
-      <div className={cn("flex h-full flex-col justify-between py-4", isMini ? "px-2" : "px-3.5")}>
+      <div className={cn("flex h-full flex-col justify-between py-3", isMini ? "px-2" : "px-3")}>
         <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar">
           {/* Brand Header */}
           <div
             className={cn(
-              "mb-3.5 flex items-center gap-2",
+              "mb-2.5 flex items-center gap-2",
               isMini ? "flex-col justify-center px-0" : "justify-between px-1"
             )}
           >
@@ -295,15 +295,15 @@ export function AppSidebarShell({ children }: { children: React.ReactNode }) {
           )}
 
           {/* Grouped Navigation */}
-          <nav aria-label={isDrawer ? "Mobile navigation" : "Primary sidebar navigation"} className="space-y-3">
+          <nav aria-label={isDrawer ? "Mobile navigation" : "Primary sidebar navigation"} className="space-y-2.5">
             {NAV_GROUPS.map((group) => (
               <div key={group.title}>
                 {!isMini ? (
-                  <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-[0.07em] text-[#94A3B8]">
+                  <div className="px-2 pb-0.5 text-[9.5px] font-bold uppercase tracking-[0.07em] text-[#94A3B8]">
                     {group.title}
                   </div>
                 ) : (
-                  <div className="mx-auto my-1.5 h-px w-6 bg-[#E5E7EB]" aria-hidden="true" />
+                  <div className="mx-auto my-1 h-px w-6 bg-[#E5E7EB]" aria-hidden="true" />
                 )}
                 <div className="space-y-0.5">
                   {group.items.map((item) => {
@@ -322,10 +322,10 @@ export function AppSidebarShell({ children }: { children: React.ReactNode }) {
                         aria-current={active ? "page" : undefined}
                         title={isMini ? `${item.label}${item.badge ? ` (${item.badge})` : ""}` : undefined}
                         className={cn(
-                          "flex items-center rounded-[8px] text-[13px] transition-colors duration-100",
+                          "flex items-center rounded-[7px] text-[12.5px] transition-colors duration-100",
                           isMini
-                            ? "mx-auto h-9 w-9 justify-center p-0"
-                            : "justify-between gap-2 px-2.5 py-2",
+                            ? "mx-auto h-8 w-8 justify-center p-0"
+                            : "justify-between gap-2 px-2.5 py-1.5",
                           active ? activeCls : idleCls
                         )}
                       >
@@ -495,9 +495,9 @@ export function AppSidebarShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* v2 Terminal Sticky Top Bar (Breadcrumb + Search + Mode Switcher on lg+) */}
+        {/* v2 Terminal Sticky Top Bar (Compact h-11 Breadcrumb + Search + Mode Switcher on lg+) */}
         {isTerminal && (
-          <header className="sticky top-0 z-30 hidden h-13 items-center justify-between gap-4 border-b border-[#E5E7EB] bg-white px-5 lg:flex lg:px-7">
+          <header className="sticky top-0 z-30 hidden h-11 items-center justify-between gap-3 border-b border-[#E5E7EB] bg-white px-4 lg:flex lg:px-6">
             <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[12.5px]">
               {breadcrumbs.map((crumb, idx) => (
                 <span key={`${crumb.label}-${idx}`} className="flex min-w-0 items-center gap-1.5">
@@ -528,7 +528,7 @@ export function AppSidebarShell({ children }: { children: React.ReactNode }) {
         {/* Mobile & Tablet Sticky Header (< lg) */}
         <header
           className={cn(
-            "sticky top-0 z-40 flex h-14 items-center justify-between gap-2 border-b bg-white/95 px-3 backdrop-blur-sm sm:px-4 lg:hidden",
+            "sticky top-0 z-40 flex h-12 items-center justify-between gap-2 border-b bg-white/95 px-3 backdrop-blur-sm sm:px-4 lg:hidden",
             isTerminal ? "border-[#E5E7EB]" : "border-[#E6ECF5]"
           )}
         >

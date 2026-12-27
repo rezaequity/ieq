@@ -30,41 +30,41 @@ export default async function SectorsPage() {
   const totalMapped = sectors.reduce((s, x) => s + x.issuerCount, 0);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[20px] font-semibold tracking-tight text-[#0B1221]">
-            Sector Intelligence Dashboard — 11 Sektor GICS
+    <div className="space-y-3.5">
+      {/* Compact Header: Primary Actions near Title, Secondary Population Metadata right */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="font-display text-[19px] font-extrabold tracking-[-0.03em] text-[#0B1221] sm:text-[21px]">
+            Sector Intelligence — 11 Sektor GICS
           </h1>
-          <p className="mt-1 text-[12px] text-[#64748B]">
-            Populasi aktif <strong className="text-[#0B1221]">{m.identifiedIssuers}</strong> emiten unik:{" "}
-            <strong className="text-[#0B1221]">{totalMapped}</strong> terpetakan ke 11 sektor (
-            {m.verifiedIssuers} verified · {m.provisionalIssuers} provisional),{" "}
-            <strong className="text-[#8F6412]">{m.pendingIssuers}</strong> pending review,{" "}
-            <strong className="text-[#166534]">{m.issuersWithFinancials}</strong> emiten ber-LK lengkap.
-          </p>
+          <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
+            <Link
+              href="/compare"
+              className="ieq-press inline-flex items-center gap-1 rounded-[7px] bg-[#2563EB] px-2.5 py-1 font-semibold text-white hover:bg-[#1D4ED8]"
+            >
+              <Scale className="h-3.5 w-3.5" />
+              <span>Bandingkan Sektor</span>
+            </Link>
+            <Link
+              href="/industries?representedOnly=true"
+              className="ieq-press rounded-[7px] border border-[#CBD5E1] bg-white px-2.5 py-1 font-semibold text-[#0B1221] hover:bg-[#F6F8FC]"
+            >
+              {m.industryProfilesCount} Profil Industri →
+            </Link>
+            <Link
+              href="/companies?hasFinancials=true"
+              className="ieq-press rounded-[7px] border border-[#059669]/40 bg-[#ECFDF5] px-2.5 py-1 font-semibold text-[#166534] hover:bg-[#D1FAE5]"
+            >
+              Ber-LK ({m.issuersWithFinancials}) →
+            </Link>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-[12px]">
-          <Link
-            href="/companies?hasFinancials=true"
-            className="rounded border border-[#059669]/40 bg-[#ECFDF5] px-3 py-1.5 font-semibold text-[#166534] hover:bg-[#D1FAE5]"
-          >
-            Emiten Ber-LK Lengkap ({m.issuersWithFinancials}) →
-          </Link>
-          <Link
-            href="/industries?representedOnly=true"
-            className="rounded border border-[#CBD5E1] bg-white px-3 py-1.5 font-medium text-[#0B1221] hover:bg-[#F6F8FC]"
-          >
-            {m.industryProfilesCount} Profil Industri →
-          </Link>
-          <Link
-            href="/compare"
-            className="inline-flex items-center gap-1.5 rounded bg-[#0B1221] px-3 py-1.5 font-medium text-white hover:bg-[#1E293B]"
-          >
-            <Scale className="h-3.5 w-3.5" />
-            <span>Bandingkan Sektor</span>
-          </Link>
-        </div>
+        <p className="text-[11px] text-[#64748B] tabular-nums">
+          <strong className="font-mono text-[#0B1221]">{m.identifiedIssuers}</strong> emiten ·{" "}
+          <strong className="font-mono text-[#0B1221]">{totalMapped}</strong> terpetakan (
+          {m.verifiedIssuers} ver. · {m.provisionalIssuers} prov.) ·{" "}
+          <strong className="font-mono text-[#8F6412]">{m.pendingIssuers}</strong> pending
+        </p>
       </div>
 
       {/* Compact Sector Intelligence Cards (Photo Cards / Compact List) */}

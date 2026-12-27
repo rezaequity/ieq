@@ -350,12 +350,12 @@ export function StockPickerClient({
   const activeLensObj = LENSES.find((l) => l.id === lens) ?? LENSES[0];
 
   return (
-    <div className="space-y-5">
-      {/* v2 Terminal Mode Interactive 4-Step Configuration Stepper (Reference Image 2 & 6) */}
+    <div className="space-y-3.5">
+      {/* v2 Terminal Mode Interactive 4-Step Configuration Stepper */}
       {isTerminal && (
         <nav
           aria-label="Tahapan konfigurasi screening"
-          className="ieq-terminal-card overflow-x-auto no-scrollbar px-3 py-2.5"
+          className="ieq-terminal-card overflow-x-auto no-scrollbar px-2.5 py-2"
         >
           <ol className="grid min-w-[640px] grid-cols-4 gap-2">
             {[
@@ -435,69 +435,63 @@ export function StockPickerClient({
         </nav>
       )}
 
-      <div className={isTerminal ? "grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start" : ""}>
-      <div className="min-w-0 space-y-5">
-      {/* Header & Mode Switch */}
-      <section className="ieq-card p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-[#0B1221] sm:text-[24px]">
-                Explainable 9-Pillar Stock Picker
-              </h1>
-              <CitationBadge
-                source={simulationMode ? "Simulasi 12 Benchmark" : `Live IDX · ${r.formulaVersion}`}
-                status={simulationMode ? "provisional" : "verified"}
-              />
+      <div className={isTerminal ? "grid grid-cols-1 gap-3.5 xl:grid-cols-[minmax(0,1fr)_288px] xl:items-start" : ""}>
+      <div className="min-w-0 space-y-3.5">
+      {/* Compact Header: Primary Actions clustered near Title, Secondary Citation Metadata right */}
+      <section className="ieq-card p-3.5 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-display text-[19px] font-extrabold tracking-[-0.03em] text-[#0B1221] sm:text-[21px]">
+              Explainable 9-Pillar Stock Picker
+            </h1>
+            <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
+              <button
+                type="button"
+                onClick={() => {
+                  const nextSim = !simulationMode;
+                  setSimulationMode(nextSim);
+                  void executePreview({ nextSim });
+                }}
+                className={`ieq-press inline-flex items-center gap-1 rounded-[7px] border px-2.5 py-1 font-semibold transition-colors ${
+                  simulationMode
+                    ? "border-[#2563EB] bg-[#2563EB] text-white shadow-xs"
+                    : "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8] hover:bg-[#DBEAFE]"
+                }`}
+              >
+                <FlaskConical className="h-3.5 w-3.5" />
+                <span>{simulationMode ? "Kembali ke Live IDX" : "Simulasi (12 Benchmark)"}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={exportCsv}
+                className="ieq-press inline-flex items-center gap-1 rounded-[7px] border border-[#E6ECF5] bg-white px-2.5 py-1 font-semibold text-[#0B1221] shadow-2xs hover:border-[#2563EB]/45 hover:text-[#2563EB]"
+              >
+                <Download className="h-3.5 w-3.5 text-[#2563EB]" />
+                <span>Export CSV</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={saving || simulationMode}
+                onClick={handleSaveSnapshot}
+                title={simulationMode ? "Simulasi sintetis tidak dapat disimpan sebagai snapshot resmi" : "Simpan snapshot ranking"}
+                className="ieq-press inline-flex items-center gap-1 rounded-[7px] border border-[#E6ECF5] bg-white px-2.5 py-1 font-semibold text-[#0B1221] shadow-2xs hover:border-[#2563EB]/45 hover:text-[#2563EB] disabled:opacity-50"
+              >
+                <Save className="h-3.5 w-3.5" />
+                <span>{saving ? "Menyimpan..." : "Simpan Snapshot"}</span>
+              </button>
             </div>
-            <p className="mt-1 max-w-3xl text-[12px] text-[#64748B]">
-              Mesin pemeringkatan 9 pilar tanpa tumpang-tindih metrik (<em>non-overlapping</em>) dengan
-              isolasi cohort, winsorization P5–P95 (aktif saat n ≥ 10), gerbang kecukupan data (≥60%), dan audit penuh tiap metrik.
-            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-[12px]">
-            <button
-              type="button"
-              onClick={() => {
-                const nextSim = !simulationMode;
-                setSimulationMode(nextSim);
-                void executePreview({ nextSim });
-              }}
-              className={`ieq-press inline-flex items-center gap-1.5 rounded-[9px] border px-3 py-1.5 font-semibold transition-colors ${
-                simulationMode
-                  ? "border-[#2563EB] bg-[#2563EB] text-white shadow-xs"
-                  : "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8] hover:bg-[#DBEAFE]"
-              }`}
-            >
-              <FlaskConical className="h-3.5 w-3.5" />
-              <span>{simulationMode ? "Kembali ke Data Live IDX" : "Uji Simulasi Sintetis (12 Benchmark)"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={exportCsv}
-              className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] border border-[#E6ECF5] bg-white px-3 py-1.5 font-semibold text-[#0B1221] shadow-2xs hover:border-[#2563EB]/45 hover:text-[#2563EB]"
-            >
-              <Download className="h-3.5 w-3.5 text-[#2563EB]" />
-              <span>Export CSV</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={saving || simulationMode}
-              onClick={handleSaveSnapshot}
-              title={simulationMode ? "Simulasi sintetis tidak dapat disimpan sebagai snapshot resmi" : "Simpan snapshot ranking"}
-              className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] border border-[#E6ECF5] bg-white px-3 py-1.5 font-semibold text-[#0B1221] shadow-2xs hover:border-[#2563EB]/45 hover:text-[#2563EB] disabled:opacity-50"
-            >
-              <Save className="h-3.5 w-3.5" />
-              <span>{saving ? "Menyimpan..." : "Simpan Snapshot"}</span>
-            </button>
-          </div>
+          <CitationBadge
+            source={simulationMode ? "Simulasi 12 Benchmark" : `Live IDX · ${r.formulaVersion}`}
+            status={simulationMode ? "provisional" : "verified"}
+          />
         </div>
 
         {/* Template Selector */}
-        <div id="sp-step-template" className="mt-4 scroll-mt-16 border-t border-[#F1F5F9] pt-4">
+        <div id="sp-step-template" className="mt-3 scroll-mt-14 border-t border-[#F1F5F9] pt-3">
           <div className="mb-2 flex items-center justify-between gap-2">
             <label
               htmlFor="stock-picker-template-select"
@@ -812,28 +806,28 @@ export function StockPickerClient({
       )}
 
       {/* Cohort Summary KPI Strip */}
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <div className="rounded-xl border border-[#E6ECF5] bg-white px-4 py-3">
-          <div className="text-[11px] uppercase text-[#64748B]">Cohort Terfilter</div>
-          <div className="mt-0.5 text-[20px] font-semibold text-[#0B1221] tabular-nums">{r.cohortCount}</div>
-          <div className="text-[11px] text-[#64748B]">{r.filteredOutCount} tersaring filter awal</div>
+      <section className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
+        <div className="rounded-xl border border-[#E6ECF5] bg-white px-3 py-2">
+          <div className="text-[10px] font-semibold uppercase text-[#64748B]">Cohort Terfilter</div>
+          <div className="mt-0.5 font-mono text-[18px] font-bold text-[#0B1221] tabular-nums">{r.cohortCount}</div>
+          <div className="text-[10.5px] text-[#64748B]">{r.filteredOutCount} tersaring filter awal</div>
         </div>
-        <div className="rounded-xl border border-[#E6ECF5] bg-white px-4 py-3">
-          <div className="text-[11px] uppercase text-[#64748B]">Eligible Ranked</div>
-          <div className="mt-0.5 text-[20px] font-semibold text-[#059669] tabular-nums">{r.eligibleCount}</div>
-          <div className="text-[11px] text-[#64748B]">Lolos gerbang ≥ {minCompleteness}%</div>
+        <div className="rounded-xl border border-[#E6ECF5] bg-white px-3 py-2">
+          <div className="text-[10px] font-semibold uppercase text-[#64748B]">Eligible Ranked</div>
+          <div className="mt-0.5 font-mono text-[18px] font-bold text-[#059669] tabular-nums">{r.eligibleCount}</div>
+          <div className="text-[10.5px] text-[#64748B]">Lolos gerbang ≥ {minCompleteness}%</div>
         </div>
-        <div className="rounded-xl border border-[#E6ECF5] bg-white px-4 py-3">
-          <div className="text-[11px] uppercase text-[#64748B]">Ineligible (Isolated)</div>
-          <div className="mt-0.5 text-[20px] font-semibold text-[#8F6412] tabular-nums">{r.ineligibleCount}</div>
-          <div className="text-[11px] text-[#64748B]">Tidak mencemari persentil peer</div>
+        <div className="rounded-xl border border-[#E6ECF5] bg-white px-3 py-2">
+          <div className="text-[10px] font-semibold uppercase text-[#64748B]">Ineligible (Isolated)</div>
+          <div className="mt-0.5 font-mono text-[18px] font-bold text-[#8F6412] tabular-nums">{r.ineligibleCount}</div>
+          <div className="text-[10.5px] text-[#64748B]">Tidak mencemari persentil</div>
         </div>
-        <div className="rounded-xl border border-[#E6ECF5] bg-white px-4 py-3">
-          <div className="text-[11px] uppercase text-[#64748B]">Winsorization (P5–P95)</div>
-          <div className="mt-0.5 text-[16px] font-semibold text-[#0B1221]">
+        <div className="rounded-xl border border-[#E6ECF5] bg-white px-3 py-2">
+          <div className="text-[10px] font-semibold uppercase text-[#64748B]">Winsorization (P5–P95)</div>
+          <div className="mt-0.5 text-[14px] font-bold text-[#0B1221]">
             {r.winsorizationActive ? "Aktif (n ≥ 10)" : "Exact Min-Max (n < 10)"}
           </div>
-          <div className="text-[11px] text-[#64748B]">Formula {r.formulaVersion}</div>
+          <div className="text-[10.5px] text-[#64748B]">Formula {r.formulaVersion}</div>
         </div>
       </section>
 

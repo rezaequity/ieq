@@ -132,7 +132,7 @@ export function SectorWorkstationClient({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5">
       {/* 1. Header Sektor (Cover R2, Pemilih 11 Sektor, 4 KPI) */}
       <SectorWorkstationHeader
         sector={data.sector}
@@ -158,7 +158,7 @@ export function SectorWorkstationClient({
               aria-selected={isActive}
               data-testid={`workstation-tab-${tab.id}`}
               onClick={() => handleTabChange(tab.id)}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-2 text-[12px] font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11.5px] font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
                 isActive
                   ? "bg-[#0B1221] text-white shadow-2xs"
                   : "text-[#475569] hover:bg-[#F6F8FC] hover:text-[#0B1221]"

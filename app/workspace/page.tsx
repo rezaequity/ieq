@@ -53,22 +53,22 @@ export default async function WorkspacePage() {
   ]);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[20px] font-semibold tracking-tight text-[#0B1221]">
-            Research Workspace — {user.name}
+    <div className="space-y-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="font-display text-[19px] font-bold tracking-tight text-[#0B1221] sm:text-[21px]">
+            Workspace — {user.name}
           </h1>
-          <p className="mt-0.5 text-[12px] text-[#64748B]">
-            Role: <strong className="font-mono uppercase text-[#1E293B]">{user.roleCode}</strong> · {user.email} · Seluruh catatan &amp; tesis terisolasi per pemilik akun.
-          </p>
+          <Link
+            href="/watchlist"
+            className="rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#0B1221] hover:bg-[#F6F8FC]"
+          >
+            Watchlist →
+          </Link>
         </div>
-        <Link
-          href="/watchlist"
-          className="rounded border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-medium text-[#0B1221] hover:bg-[#F6F8FC]"
-        >
-          Buka Watchlist →
-        </Link>
+        <p className="text-[11px] text-[#64748B]">
+          Role: <strong className="font-mono uppercase text-[#1E293B]">{user.roleCode}</strong> · {user.email} · Terisolasi per akun
+        </p>
       </div>
 
       <WorkspaceClient

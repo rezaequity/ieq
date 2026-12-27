@@ -559,10 +559,10 @@ export function GicsDatabaseManagerClient({
         />
       )}
 
-      {/* Dashboard Summary KPI Cards (6 Cards) */}
+      {/* Dashboard Summary KPI Cards (6 Compact Cards) */}
       {!isTerminal && (
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <div className="rounded-xl border border-[#E6ECF5] bg-white p-3.5">
+      <section className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
+        <div className="rounded-xl border border-[#E6ECF5] bg-white p-2.5">
           <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wide text-[#64748B]">
             <span>Total Perusahaan</span>
             <Building2 className="h-3.5 w-3.5 text-[#2563EB]" />
@@ -732,19 +732,19 @@ export function GicsDatabaseManagerClient({
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#E6ECF5] bg-white p-4">
+        <div className="rounded-xl border border-[#E6ECF5] bg-white p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-[13px] font-semibold text-[#0B1221]">
-                Cakupan Aset Visual (Logo &amp; Cover Sektor/Industri)
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-[12.5px] font-semibold text-[#0B1221]">
+                Cakupan Aset Visual (Logo &amp; Cover)
               </h2>
-              <p className="text-[11px] text-[#64748B]">
-                Fallback monogram konsisten aktif untuk emiten tanpa logo; optimasi WebP/SVG otomatis.
-              </p>
+              <Link href="/sectors" className="text-[11px] font-semibold text-[#2563EB] hover:underline">
+                Kelola Cover Sektor →
+              </Link>
             </div>
-            <Link href="/sectors" className="text-[11px] font-semibold text-[#2563EB] hover:underline">
-              Kelola Cover Sektor →
-            </Link>
+            <span className="text-[10.5px] text-[#64748B]">
+              Fallback monogram · WebP/SVG otomatis
+            </span>
           </div>
           <div className="mt-2.5 grid grid-cols-3 gap-2.5 text-[11px]">
             <div className="rounded border border-[#E6ECF5] bg-[#F8FAFD] p-2">

@@ -17,54 +17,50 @@ export default async function IndustriesPage({
   const items = await listSubIndustries({ sector, representedOnly, q });
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-[#2563EB]">
-            Module 03 · Industry &amp; Sub-Industry Intelligence
-          </div>
-          <h1 className="mt-0.5 text-[20px] font-semibold text-[#0B1221]">
-            GICS Sub-Industries ({items.length} shown)
+    <div className="space-y-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="font-display text-[19px] font-extrabold tracking-[-0.03em] text-[#0B1221] sm:text-[21px]">
+            GICS Sub-Industries ({items.length})
           </h1>
-          <p className="mt-1 text-[12px] text-[#64748B]">
-            163 official GICS Sub-Industries with 35 dedicated Indonesian research profiles covering industry drivers, operating KPIs, and typical valuation multiples.
-          </p>
+          <div className="flex items-center gap-1.5 text-[11.5px]">
+            <Link
+              href="/industries?representedOnly=true"
+              className={`rounded-md border px-2.5 py-1 font-semibold ${
+                representedOnly
+                  ? "border-[#0B1221] bg-[#0B1221] text-white"
+                  : "border-[#CBD5E1] bg-white text-[#0B1221] hover:bg-[#F6F8FC]"
+              }`}
+            >
+              Represented Profiles (35)
+            </Link>
+            <Link
+              href="/industries"
+              className={`rounded-md border px-2.5 py-1 font-semibold ${
+                !representedOnly
+                  ? "border-[#0B1221] bg-[#0B1221] text-white"
+                  : "border-[#CBD5E1] bg-white text-[#0B1221] hover:bg-[#F6F8FC]"
+              }`}
+            >
+              All Official (163)
+            </Link>
+          </div>
         </div>
-
-        <div className="flex items-center gap-2 text-[12px]">
-          <Link
-            href="/industries?representedOnly=true"
-            className={`rounded border px-3 py-1.5 font-medium ${
-              representedOnly
-                ? "border-[#0B1221] bg-[#0B1221] text-white"
-                : "border-[#CBD5E1] bg-white text-[#0B1221] hover:bg-[#F6F8FC]"
-            }`}
-          >
-            Represented Profiles (35)
-          </Link>
-          <Link
-            href="/industries"
-            className={`rounded border px-3 py-1.5 font-medium ${
-              !representedOnly
-                ? "border-[#0B1221] bg-[#0B1221] text-white"
-                : "border-[#CBD5E1] bg-white text-[#0B1221] hover:bg-[#F6F8FC]"
-            }`}
-          >
-            All Official Sub-Industries (163)
-          </Link>
-        </div>
+        <p className="text-[11px] text-[#64748B]">
+          163 official GICS Sub-Industries · 35 IDX research profiles (drivers, KPIs &amp; multiples)
+        </p>
       </div>
 
       <section className="overflow-x-auto rounded-xl border border-[#E6ECF5] bg-white">
         <table className="w-full border-collapse text-left text-[12px]">
           <thead>
-            <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
-              <th className="px-3 py-2.5">Code</th>
-              <th className="px-3 py-2.5">Sub-Industry</th>
-              <th className="px-3 py-2.5">Sector / Industry</th>
-              <th className="px-3 py-2.5">Archetype</th>
-              <th className="px-3 py-2.5 text-right">Issuers</th>
-              <th className="px-3 py-2.5 text-right">IDX Profile</th>
+            <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[10.5px] font-semibold uppercase tracking-wide text-[#64748B]">
+              <th className="px-3 py-2">Code</th>
+              <th className="px-3 py-2">Sub-Industry</th>
+              <th className="px-3 py-2">Sector / Industry</th>
+              <th className="px-3 py-2">Archetype</th>
+              <th className="px-3 py-2 text-right">Issuers</th>
+              <th className="px-3 py-2 text-right">IDX Profile</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E6ECF5]">
@@ -96,11 +92,11 @@ export default async function IndustriesPage({
                 <td className="px-3 py-2 text-right tabular-nums font-semibold text-[#0B1221]">
                   {sub.issuerCount}
                 </td>
-                <td className="px-3 py-2 text-right">
+                <td className="px-3 py-2 text-right whitespace-nowrap">
                   {sub.hasProfile ? (
                     <Link
                       href={`/industries/${sub.code}`}
-                      className="rounded border border-[#059669]/30 bg-[#059669]/10 px-2 py-0.5 text-[11px] font-medium text-[#059669] hover:bg-[#059669]/20"
+                      className="inline-flex whitespace-nowrap rounded border border-[#059669]/30 bg-[#059669]/10 px-2 py-0.5 text-[11px] font-medium text-[#059669] hover:bg-[#059669]/20"
                     >
                       View Profile
                     </Link>

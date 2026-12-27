@@ -31,13 +31,13 @@ export default async function CompaniesPage({
   ]);
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-[#0B1221] sm:text-[25px]">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="font-display text-[20px] font-extrabold tracking-[-0.03em] text-[#0B1221] sm:text-[22px]">
           Direktori Emiten Multi-Bursa
         </h1>
-        <p className="mt-1 text-[12px] text-[#64748B]">
-          Filter emiten lintas 7 bursa (IDX &amp; global benchmark) berdasarkan Sektor GICS, status klasifikasi, kelengkapan LK, dan flag konglomerasi — lengkap dengan export CSV.
+        <p className="text-[11.5px] text-[#64748B]">
+          7 bursa (IDX &amp; global benchmark) · Filter GICS, klasifikasi, kelengkapan LK &amp; export CSV
         </p>
       </div>
 

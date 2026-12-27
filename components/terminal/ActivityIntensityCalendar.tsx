@@ -107,26 +107,26 @@ export function ActivityIntensityCalendar({
   }, [dates]);
 
   return (
-    <section className="ieq-terminal-card p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="font-display text-[15px] font-bold text-[#111827]">{title}</h2>
-          <p className="mt-0.5 text-[11.5px] text-[#6B7280]">
+    <section className="ieq-terminal-card p-3.5 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <h2 className="font-display text-[14px] font-bold text-[#111827]">{title}</h2>
+          <p className="text-[11px] text-[#6B7280]">
             {subtitle} · <span className="font-mono">{grid.rangeLabel}</span>
           </p>
         </div>
-        <div className="flex items-center gap-1.5 text-[10.5px] text-[#6B7280]" aria-label="Legenda intensitas kalender">
+        <div className="flex items-center gap-1.5 text-[10px] text-[#6B7280]" aria-label="Legenda intensitas kalender">
           <span>0</span>
-          <span className="h-2.5 w-4 rounded-[3px] border border-[#E5E7EB] bg-[#F3F4F6]" />
-          <span className="h-2.5 w-4 rounded-[3px] border border-[#BFDBFE] bg-[#DBEAFE]" />
-          <span className="h-2.5 w-4 rounded-[3px] border border-[#60A5FA]/40 bg-[#93C5FD]" />
-          <span className="h-2.5 w-4 rounded-[3px] border border-[#2563EB]/30 bg-[#3B82F6]" />
-          <span className="h-2.5 w-4 rounded-[3px] border border-[#1E40AF]/30 bg-[#1D4ED8]" />
+          <span className="h-2.5 w-3.5 rounded-[3px] border border-[#E5E7EB] bg-[#F3F4F6]" />
+          <span className="h-2.5 w-3.5 rounded-[3px] border border-[#BFDBFE] bg-[#DBEAFE]" />
+          <span className="h-2.5 w-3.5 rounded-[3px] border border-[#60A5FA]/40 bg-[#93C5FD]" />
+          <span className="h-2.5 w-3.5 rounded-[3px] border border-[#2563EB]/30 bg-[#3B82F6]" />
+          <span className="h-2.5 w-3.5 rounded-[3px] border border-[#1E40AF]/30 bg-[#1D4ED8]" />
           <span>Tinggi</span>
         </div>
       </div>
 
-      <div className="mt-4 flex flex-col gap-5 xl:flex-row xl:items-center">
+      <div className="mt-2.5 flex flex-col gap-4 xl:flex-row xl:items-center">
         {/* 12-Week Intensity Matrix */}
         <div className="overflow-x-auto pb-1">
           <div className="inline-flex flex-col gap-1">

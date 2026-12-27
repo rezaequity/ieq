@@ -208,27 +208,28 @@ export function IssuerDirectoryClient({
 
   return (
     <section className="rounded-xl border border-[#E6ECF5] bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6ECF5] px-4 py-3">
-        <div>
-          <h2 className="text-[15px] font-semibold text-[#0B1221]">IDX Issuer Directory</h2>
-          <p className="text-[11px] text-[#64748B]">
-            Showing <span className="tabular-nums font-medium text-[#0B1221]">{rows.length}</span> of{" "}
-            <span className="tabular-nums font-medium text-[#0B1221]">{meta.total}</span> matching
-            issuers · Missing financial figures remain blank (&ldquo;—&rdquo;), never coerced to zero.
-          </p>
+      {/* Compact Header: Action Button near Title, Secondary Showing Metadata on Right */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6ECF5] px-3.5 py-2">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2 className="text-[14px] font-semibold text-[#0B1221]">IDX Issuer Directory</h2>
+          <button
+            type="button"
+            onClick={exportCsv}
+            className="ieq-press inline-flex items-center gap-1 rounded-md border border-[#E6ECF5] bg-[#F8FAFD] px-2.5 py-1 text-[11px] font-semibold text-[#0B1221] hover:border-[#2563EB]/45 hover:bg-white hover:text-[#2563EB]"
+          >
+            <Download className="h-3 w-3 text-[#2563EB]" />
+            <span>Export Page CSV</span>
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={exportCsv}
-          className="inline-flex items-center gap-1.5 rounded border border-[#E6ECF5] bg-white px-2.5 py-1.5 text-[12px] font-medium text-[#0B1221] hover:bg-[#F6F8FC]"
-        >
-          <Download className="h-3.5 w-3.5" />
-          <span>Export Page CSV</span>
-        </button>
+        <p className="text-[11px] text-[#64748B] tabular-nums">
+          Menampilkan <span className="font-mono font-semibold text-[#0B1221]">{rows.length}</span> dari{" "}
+          <span className="font-mono font-semibold text-[#0B1221]">{meta.total}</span> emiten · Kosong ={" "}
+          <span className="font-mono">&ldquo;—&rdquo;</span>
+        </p>
       </div>
 
       {/* Focus Scope Quick Presets */}
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-[#E6ECF5] bg-white px-4 py-2.5 text-[11px]">
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-[#E6ECF5] bg-white px-3.5 py-2 text-[11px]">
         <span className="mr-1 font-semibold uppercase tracking-wide text-[#64748B]">Fokus:</span>
         <button
           type="button"
@@ -512,34 +513,34 @@ export function IssuerDirectoryClient({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-[12px]">
           <thead>
-            <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
-              <th className="ieq-sticky-col bg-[#F8FAFD] px-3 py-2">
+            <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
+              <th className="ieq-sticky-col bg-[#F8FAFD] px-3 py-1.5">
                 <button type="button" onClick={() => handleSort("ticker")} className="hover:text-[#0B1221]">
                   Ticker {sort === "ticker" ? (order === "asc" ? "↑" : "↓") : ""}
                 </button>
               </th>
-              <th className="px-3 py-2">
+              <th className="px-2.5 py-1.5">
                 <button type="button" onClick={() => handleSort("name")} className="hover:text-[#0B1221]">
                   Company Name {sort === "name" ? (order === "asc" ? "↑" : "↓") : ""}
                 </button>
               </th>
-              <th className="px-3 py-2">
+              <th className="px-2.5 py-1.5">
                 <button type="button" onClick={() => handleSort("sector")} className="hover:text-[#0B1221]">
                   GICS Sector &amp; Sub-Industry {sort === "sector" ? (order === "asc" ? "↑" : "↓") : ""}
                 </button>
               </th>
-              <th className="px-3 py-2">Archetype</th>
-              <th className="px-3 py-2">
+              <th className="px-2.5 py-1.5">Archetype</th>
+              <th className="px-2.5 py-1.5">
                 <button type="button" onClick={() => handleSort("status")} className="hover:text-[#0B1221]">
                   Status
                 </button>
               </th>
-              <th className="px-3 py-2">Confidence</th>
-              <th className="px-3 py-2 text-right">Mkt Cap (IDR bn)</th>
-              <th className="px-3 py-2 text-right">Rev Growth</th>
-              <th className="px-3 py-2 text-right">ROE</th>
-              <th className="px-3 py-2 text-right">Financials</th>
-              <th className="px-3 py-2 text-right">
+              <th className="px-2.5 py-1.5">Confidence</th>
+              <th className="px-2.5 py-1.5 text-right">Mkt Cap (IDR bn)</th>
+              <th className="px-2.5 py-1.5 text-right">Rev Growth</th>
+              <th className="px-2.5 py-1.5 text-right">ROE</th>
+              <th className="px-2.5 py-1.5 text-right">Financials</th>
+              <th className="px-3 py-1.5 text-right">
                 <button type="button" onClick={() => handleSort("completeness")} className="hover:text-[#0B1221]">
                   Coverage {sort === "completeness" ? (order === "asc" ? "↑" : "↓") : ""}
                 </button>

@@ -252,36 +252,36 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
   }, [comparison.rows]);
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <section className="ieq-card p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-[#0B1221] sm:text-[24px]">
-                Comparison Center — Sektor, Industri &amp; Emiten IDX
-              </h1>
-              <CitationBadge
-                source={`D1 Aligned · ${comparison.entities.length} Entitas`}
-                status="verified"
-              />
-            </div>
-            <p className="mt-1 text-[12px] text-[#64748B]">
-              Perbandingan berdampingan dengan penyelarasan periode, proteksi accounting archetype (bank vs non-finansial), dan pelaporan data kosong secara transparan (<span className="font-mono font-semibold text-[#0B1221]">—</span>).
-            </p>
+    <div className="space-y-3.5">
+      {/* Compact Header: Action near Title, Secondary Citation Metadata right */}
+      <section className="ieq-card p-3.5 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="font-display text-[19px] font-extrabold tracking-[-0.03em] text-[#0B1221] sm:text-[21px]">
+              Comparison Center
+            </h1>
+            <button
+              type="button"
+              onClick={exportCsv}
+              className="ieq-press inline-flex items-center gap-1 rounded-[7px] border border-[#E6ECF5] bg-[#F8FAFD] px-2.5 py-1 text-[11.5px] font-semibold text-[#0B1221] shadow-2xs hover:border-[#2563EB]/45 hover:bg-white hover:text-[#2563EB]"
+            >
+              <Download className="h-3.5 w-3.5 text-[#2563EB]" />
+              <span>Export CSV</span>
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={exportCsv}
-            className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] border border-[#E6ECF5] bg-white px-3.5 py-1.5 text-[12px] font-semibold text-[#0B1221] shadow-2xs hover:border-[#2563EB]/45 hover:text-[#2563EB]"
-          >
-            <Download className="h-3.5 w-3.5 text-[#2563EB]" />
-            Export CSV
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="hidden text-[11px] text-[#64748B] xl:inline">
+              Penyelarasan periode · Proteksi archetype · Kosong = <span className="font-mono font-semibold text-[#0B1221]">—</span>
+            </span>
+            <CitationBadge
+              source={`D1 Aligned · ${comparison.entities.length} Entitas`}
+              status="verified"
+            />
+          </div>
         </div>
 
         {/* Dimension Switcher + Controls */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#F1F5F9] pt-4">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#F1F5F9] pt-2.5">
           <div className="ieq-seg text-[12px]">
             {(
               [
@@ -363,7 +363,7 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
         )}
 
         {/* Selected Entities Chips & Add Picker */}
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
           {selectedIds.map((id) => (
             <span
               key={id}
@@ -415,9 +415,9 @@ export function ComparisonCenterClient({ directory, initialComparison }: Directo
 
       {/* Peer Entity Summary Cards Strip */}
       {comparison.entities.length > 0 && (
-        <section className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        <section className="grid grid-cols-2 gap-2 lg:grid-cols-4">
           {comparison.entities.map((ent) => (
-            <div key={ent.id} className="ieq-card flex items-start justify-between gap-2 p-3.5">
+            <div key={ent.id} className="ieq-card flex items-start justify-between gap-2 p-2.5">
               <div className="flex items-start gap-2.5 min-w-0">
                 {comparison.dimension === "company" && (
                   <CompanyLogo

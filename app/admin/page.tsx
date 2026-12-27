@@ -28,52 +28,68 @@ export default async function AdminDataQualityPage() {
   const m = overview.metrics;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-[#0B1221] sm:text-[25px]">
-            Pusat Kualitas Data &amp; Tata Kelola Riset (QA &amp; Governance)
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="font-display text-[19px] font-extrabold tracking-[-0.03em] text-[#0B1221] sm:text-[21px]">
+            QA &amp; Governance
           </h1>
-          <p className="mt-1 text-[12px] text-[#64748B]">
-            Status rekonsiliasi penuh 945 emiten BEI ({m.classifiedIssuers} Core GICS · {m.pendingIssuers} peer-ready pending), pengaturan tampilan homepage, log QA (<span className="font-mono">QA-001..QA-017</span>), dan sumber riset Tier 1–2.
-          </p>
+          <Link
+            href="/gics-management"
+            className="ieq-press inline-flex items-center gap-1 rounded-[7px] bg-[#2563EB] px-2.5 py-1 text-[11.5px] font-semibold text-white shadow-2xs hover:bg-[#1D4ED8] whitespace-nowrap"
+          >
+            Kelola GICS DB →
+          </Link>
         </div>
-        <Link
-          href="/gics-management"
-          className="ieq-press inline-flex items-center gap-1.5 rounded-[9px] bg-[#2563EB] px-4 py-2 text-[12px] font-semibold text-white shadow-xs hover:bg-[#1D4ED8] whitespace-nowrap"
-        >
-          Kelola GICS Database Management →
-        </Link>
+        <p className="text-[11px] text-[#64748B] tabular-nums">
+          Rekonsiliasi 945 emiten ({m.classifiedIssuers} Core · {m.pendingIssuers} pending) · <span className="font-mono">QA-001..QA-017</span> · Sumber Tier 1–2
+        </p>
       </div>
 
       {/* Reconciliation Control Strip */}
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <div className="ieq-card p-3.5">
-          <div className="text-[10.5px] font-semibold uppercase text-[#64748B]">Workbook Issuers</div>
-          <div className="mt-1 font-mono text-[20px] font-bold text-[#0B1221] tabular-nums">{m.identifiedIssuers}</div>
-          <div className="text-[11px] text-[#64748B]">{m.provisionalIssuers} provisional · {m.pendingIssuers} pending</div>
-        </div>
-        <div className="ieq-card p-3.5">
-          <div className="text-[10.5px] font-semibold uppercase text-[#64748B]">IDX Daftar Saham Ref</div>
-          <div className="mt-1 font-mono text-[20px] font-bold text-[#0B1221] tabular-nums">{c?.idxDirectoryRowCount ?? 944}</div>
-          <div className="text-[11px] text-[#64748B]">Unreconciled directory rows</div>
-        </div>
-        <div className="ieq-card p-3.5">
-          <div className="text-[10.5px] font-semibold uppercase text-[#64748B]">IDX Stock Summary Ref</div>
-          <div className="mt-1 font-mono text-[20px] font-bold text-[#0B1221] tabular-nums">{c?.idxStockSummaryRowCount ?? 945}</div>
-          <div className="text-[11px] text-[#64748B]">Trading feed reference</div>
-        </div>
-        <div className="ieq-card p-3.5">
-          <div className="text-[10.5px] font-semibold uppercase text-[#64748B]">Secondary CSV Ref</div>
-          <div className="mt-1 font-mono text-[20px] font-bold text-[#0B1221] tabular-nums">{c?.secondaryCsvRowCount ?? 951}</div>
-          <div className="text-[11px] text-[#64748B]">Tier 2 cross-check only</div>
-        </div>
-        <div className="ieq-card border-[#FECDD3] bg-[#FFF1F2]/70 p-3.5">
-          <div className="text-[10.5px] font-semibold uppercase text-[#BE123C]">Reconciliation Status</div>
-          <div className="mt-1 font-display text-[15px] font-bold text-[#BE123C]">
-            {c?.reconciliationStatus ?? "NOT COMPLETE"}
+      <section className="grid grid-cols-2 gap-2.5 md:grid-cols-5">
+        <div className="ieq-card min-w-0 px-3 py-2.5">
+          <div className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">Workbook Issuers</div>
+          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+            <span className="font-mono text-[18px] font-bold text-[#0B1221] tabular-nums">{m.identifiedIssuers}</span>
+            <span className="text-[10.5px] text-[#64748B]">{m.provisionalIssuers} prov · {m.pendingIssuers} pend</span>
           </div>
-          <div className="text-[11px] text-[#BE123C]">{c?.coverageStatus ?? "PARTIAL / PROVISIONAL"}</div>
+        </div>
+        <div className="ieq-card min-w-0 px-3 py-2.5">
+          <div className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">IDX Daftar Saham</div>
+          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+            <span className="font-mono text-[18px] font-bold text-[#0B1221] tabular-nums">{c?.idxDirectoryRowCount ?? 944}</span>
+            <span className="text-[10.5px] text-[#64748B]">directory rows</span>
+          </div>
+        </div>
+        <div className="ieq-card min-w-0 px-3 py-2.5">
+          <div className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">IDX Stock Summary</div>
+          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+            <span className="font-mono text-[18px] font-bold text-[#0B1221] tabular-nums">{c?.idxStockSummaryRowCount ?? 945}</span>
+            <span className="text-[10.5px] text-[#64748B]">trading feed</span>
+          </div>
+        </div>
+        <div className="ieq-card min-w-0 px-3 py-2.5">
+          <div className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">Secondary CSV Ref</div>
+          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+            <span className="font-mono text-[18px] font-bold text-[#0B1221] tabular-nums">{c?.secondaryCsvRowCount ?? 951}</span>
+            <span className="text-[10.5px] text-[#64748B]">Tier 2 cross-check</span>
+          </div>
+        </div>
+        <div className="ieq-card col-span-2 min-w-0 border-[#FECDD3] bg-[#FFF1F2]/70 px-3 py-2.5 md:col-span-1">
+          <div className="text-[10px] font-semibold uppercase tracking-wide text-[#BE123C]">Reconciliation</div>
+          <div
+            title={c?.reconciliationStatus ?? "NOT COMPLETE"}
+            className="mt-0.5 break-words font-display text-[12px] font-bold leading-snug text-[#BE123C]"
+          >
+            {(c?.reconciliationStatus ?? "NOT COMPLETE").replace(/_/g, " ")}
+          </div>
+          <div
+            title={c?.coverageStatus ?? "PARTIAL / PROVISIONAL"}
+            className="mt-0.5 break-words text-[10px] leading-snug text-[#BE123C]/90"
+          >
+            {(c?.coverageStatus ?? "PARTIAL / PROVISIONAL").replace(/_/g, " ")}
+          </div>
         </div>
       </section>
 
