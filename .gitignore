@@ -39,3 +39,7 @@ data/raw/*
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
+
+# Local agent skills
+.agents/
+
