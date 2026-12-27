@@ -12,6 +12,7 @@ import {
 } from "@/lib/company-research";
 import { compressLogoFileInBrowser } from "@/lib/logo-optimizer";
 import { IndonesiaAssetMap } from "@/features/company/IndonesiaAssetMap";
+import { ResearchTemplateDownloadControl } from "@/components/company/ResearchTemplateDownloadControl";
 
 interface ManagerModalProps {
   ticker: string;
@@ -402,33 +403,43 @@ export function CompanyResearchManagerModal({
           )}
         </div>
 
-        {/* Dataset Tabs */}
-        <div className="flex items-center gap-1 overflow-x-auto border-b border-[#E6ECF5] bg-white px-4 pt-2">
-          {(
-            [
-              ["assets", "Aset & Lokasi"],
-              ["permits", "Izin & Lisensi"],
-              ["products", "Produk & Brand"],
-              ["kpis", "KPI Operasional"],
-              ["import", "Import CSV / Excel"],
-            ] as Array<[ManagerTab, string]>
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => {
-                setTab(id);
-                resetMessages();
-              }}
-              className={`border-b-2 px-3 py-2 text-[12px] font-semibold whitespace-nowrap ${
-                tab === id
-                  ? "border-[#0B1221] text-[#0B1221]"
-                  : "border-transparent text-[#64748B] hover:text-[#0B1221]"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        {/* Dataset Tabs + Quick Template Download Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6ECF5] bg-white px-4 pt-1.5">
+          <div className="flex items-center gap-1 overflow-x-auto">
+            {(
+              [
+                ["assets", "Aset & Lokasi"],
+                ["permits", "Izin & Lisensi"],
+                ["products", "Produk & Brand"],
+                ["kpis", "KPI Operasional"],
+                ["import", "Import CSV / Excel"],
+              ] as Array<[ManagerTab, string]>
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setTab(id);
+                  resetMessages();
+                }}
+                className={`border-b-2 px-3 py-2 text-[12px] font-semibold whitespace-nowrap ${
+                  tab === id
+                    ? "border-[#0B1221] text-[#0B1221]"
+                    : "border-transparent text-[#64748B] hover:text-[#0B1221]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="pb-1.5">
+            <ResearchTemplateDownloadControl
+              defaultSector={primaryModule}
+              ticker={ticker}
+              companyName={companyName}
+              variant="inline-buttons"
+            />
+          </div>
         </div>
 
         {/* Body */}
@@ -1138,6 +1149,18 @@ export function CompanyResearchManagerModal({
           {/* TAB 5: BULK IMPORT CSV / EXCEL */}
           {tab === "import" && (
             <div className="space-y-3 text-[12px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF]/70 px-3 py-2 text-[11px] text-[#1E3A8A]">
+                <div>
+                  <strong className="text-[#0B1221]">Unduh Template Siap Isi ({sectorCfg.shortLabel}):</strong>{" "}
+                  Gunakan <strong>DOCX</strong> untuk mengisi teks + tabel + tempel foto/screenshot lalu unggah ke Antigravity, atau <strong>Excel (.XLSX)</strong> 5-sheet untuk import langsung di bawah.
+                </div>
+                <ResearchTemplateDownloadControl
+                  defaultSector={primaryModule}
+                  ticker={ticker}
+                  companyName={companyName}
+                  variant="inline-buttons"
+                />
+              </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <label className="block text-[11px] font-semibold text-[#475569]">Jenis Dataset</label>

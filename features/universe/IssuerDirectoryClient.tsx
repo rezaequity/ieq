@@ -12,6 +12,7 @@ import {
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { CoverageRing } from "@/components/ui/CoverageRing";
 import { GicsTreePicker } from "@/components/ui/GicsTreePicker";
+import { ResearchTemplateDownloadControl } from "@/components/company/ResearchTemplateDownloadControl";
 import {
   ActiveFilterChipBar,
   type ActiveFilterChip,
@@ -208,10 +209,11 @@ export function IssuerDirectoryClient({
 
   return (
     <section className="rounded-xl border border-[#E6ECF5] bg-white">
-      {/* Compact Header: Action Button near Title, Secondary Showing Metadata on Right */}
+      {/* Compact Header: Action Buttons near Title, Secondary Showing Metadata on Right */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6ECF5] px-3.5 py-2">
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-[14px] font-semibold text-[#0B1221]">IDX Issuer Directory</h2>
+          <ResearchTemplateDownloadControl defaultSector={sector} variant="popover" />
           <button
             type="button"
             onClick={exportCsv}

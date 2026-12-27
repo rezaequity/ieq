@@ -30,6 +30,7 @@ import {
   formatResponsiveAxisTick,
 } from "@/lib/driver-analytics";
 import { IndonesiaAssetMap, type MapAssetItem } from "@/features/company/IndonesiaAssetMap";
+import { ResearchTemplateDownloadControl } from "@/components/company/ResearchTemplateDownloadControl";
 
 export interface CompanyResearchWorkspacePayload {
   primaryModule: SectorModuleKey;
@@ -250,11 +251,17 @@ export function SectorBusinessAssetsPanel({
               </div>
             )}
 
+            <ResearchTemplateDownloadControl
+              defaultSector={selectedModule}
+              ticker={ticker}
+              variant="inline-buttons"
+            />
+
             {canEdit && (
               <button
                 type="button"
                 onClick={() => onOpenManager("assets")}
-                className="inline-flex items-center gap-1.5 rounded bg-[#0B1221] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1E293B]"
+                className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#0B1221] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#1E293B]"
               >
                 <Database className="h-3.5 w-3.5" />
                 Kelola Data Perusahaan
