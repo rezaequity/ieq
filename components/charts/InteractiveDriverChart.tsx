@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Area,
   AreaChart,
@@ -19,7 +20,20 @@ import {
   YAxis,
   ZAxis,
 } from "recharts";
-import { AlertCircle, Calendar, PlusCircle } from "lucide-react";
+import {
+  AlertCircle,
+  Calendar,
+  ChevronDown,
+  Download,
+  FileImage,
+  Image as ImageIcon,
+  Maximize2,
+  Minimize2,
+  PlusCircle,
+  RotateCcw,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import {
   buildBase100ComparisonSeries,
   buildPairedScatterPoints,
@@ -33,6 +47,8 @@ import {
   type DriverRangePreset,
   type DriverSeriesPoint,
 } from "@/lib/driver-analytics";
+import type { FigureExportMode } from "@/lib/driver-figure-export";
+import { DriverFigureExportModal } from "@/components/charts/DriverFigureExportModal";
 import { formatNullableNumber } from "@/lib/utils";
 
 export interface ComparableDriverSeries {
@@ -67,6 +83,15 @@ const CHART_LABELS: Record<DriverChartType, string> = {
   timeline: "Timeline",
 };
 
+function computeYAxisWidth(domain: [number, number]): number {
+  const sampleMax = Math.max(
+    formatResponsiveAxisTick(domain[0]).length,
+    formatResponsiveAxisTick(domain[1]).length,
+    formatResponsiveAxisTick((domain[0] + domain[1]) / 2).length
+  );
+  return Math.min(82, Math.max(58, sampleMax * 7.5 + 18));
+}
+
 export function InteractiveDriverChart({
   driverCode,
   driverName,
@@ -95,13 +120,59 @@ export function InteractiveDriverChart({
   const [compareCode, setCompareCode] = useState<string>("");
   const [useBase100, setUseBase100] = useState(false);
 
+  // Expanded / Fullscreen interactive modal + manual resize state
+  const [expanded, setExpanded] = useState(false);
+  const [expandedWidthPct, setExpandedWidthPct] = useState(100);
+  const [expandedHeightPx, setExpandedHeightPx] = useState(460);
+
+  // Export Figure dropdown menu + preview modal state
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [exportInitialMode, setExportInitialMode] = useState<FigureExportMode>("annotated");
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
+
+  // Close export dropdown on outside click or Escape
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+    function onDocClick(e: MouseEvent) {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setExportMenuOpen(false);
+      }
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setExportMenuOpen(false);
+    }
+    document.addEventListener("mousedown", onDocClick);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [exportMenuOpen]);
+
+  // Close expanded fullscreen preview on Escape (when export modal isn't open on top)
+  useEffect(() => {
+    if (!expanded || exportModalOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setExpanded(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [expanded, exportModalOpen]);
+
   // Keep selected chart valid when switching drivers
   const activeChart: DriverChartType = compat.allowed.includes(selectedChart)
     ? selectedChart
     : compat.defaultType;
 
   const filteredObs = useMemo(
-    () => filterObservationsByRange(observations, range, customFrom || undefined, customTo || undefined),
+    () =>
+      filterObservationsByRange(
+        observations,
+        range,
+        customFrom || undefined,
+        customTo || undefined
+      ),
     [observations, range, customFrom, customTo]
   );
 
@@ -154,14 +225,13 @@ export function InteractiveDriverChart({
   }, [compareMode, compareSeriesObj, filteredObs, unit, useBase100]);
 
   const hasNegative = validPoints.some((p) => (p.value ?? 0) < 0);
-  const chartHeight = compact ? "h-56 sm:h-64" : "h-64 sm:h-72 lg:h-80";
 
   // Dynamic responsive Y-axis bounds strictly derived from visible data range
   const singleYDomain = useMemo(
     () =>
       computeResponsiveAxisDomain(
         validPoints.map((p) => p.value),
-        { paddingRatio: 0.12, clampZeroFloor: !hasNegative }
+        { paddingRatio: 0.14, clampZeroFloor: !hasNegative }
       ),
     [validPoints, hasNegative]
   );
@@ -170,7 +240,7 @@ export function InteractiveDriverChart({
     () =>
       computeResponsiveAxisDomain(
         validPoints.map((p) => p.value),
-        { paddingRatio: 0.12, clampZeroFloor: !hasNegative }
+        { paddingRatio: 0.14, clampZeroFloor: !hasNegative }
       ),
     [validPoints, hasNegative]
   );
@@ -182,412 +252,848 @@ export function InteractiveDriverChart({
       allVals.push(p.valueA, p.valueB);
     }
     const neg = allVals.some((v) => v !== null && v < 0);
-    return computeResponsiveAxisDomain(allVals, { paddingRatio: 0.12, clampZeroFloor: !neg });
+    return computeResponsiveAxisDomain(allVals, { paddingRatio: 0.14, clampZeroFloor: !neg });
   }, [multiLineData]);
 
   const scatterXDomain = useMemo(() => {
     if (!scatterData?.points?.length) return [0, 1] as [number, number];
     const xs = scatterData.points.map((p) => p.x);
-    return computeResponsiveAxisDomain(xs, { paddingRatio: 0.12, clampZeroFloor: xs.every((v) => v >= 0) });
+    return computeResponsiveAxisDomain(xs, {
+      paddingRatio: 0.14,
+      clampZeroFloor: xs.every((v) => v >= 0),
+    });
   }, [scatterData]);
 
   const scatterYDomain = useMemo(() => {
     if (!scatterData?.points?.length) return [0, 1] as [number, number];
     const ys = scatterData.points.map((p) => p.y);
-    return computeResponsiveAxisDomain(ys, { paddingRatio: 0.12, clampZeroFloor: ys.every((v) => v >= 0) });
+    return computeResponsiveAxisDomain(ys, {
+      paddingRatio: 0.14,
+      clampZeroFloor: ys.every((v) => v >= 0),
+    });
   }, [scatterData]);
 
-  return (
-    <div className="space-y-3">
-      {/* Top Toolbar: Chart Switcher + Range Selector */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Pilih tipe grafik">
-          {(["line", "area", "bar", "step", "timeline"] as const).map((ct) => {
-            const allowed = compat.allowed.includes(ct);
-            const active = compareMode === "none" && activeChart === ct;
-            return (
-              <button
-                key={ct}
-                type="button"
-                disabled={!allowed}
-                title={allowed ? `Tampilkan grafik ${CHART_LABELS[ct]}` : compat.reasonByDisabled[ct]}
-                onClick={() => {
-                  setCompareMode("none");
-                  setSelectedChart(ct);
-                }}
-                className={`rounded border px-2 py-1 text-[11px] font-medium transition-colors ${
-                  active
-                    ? "border-[#0B1221] bg-[#0B1221] text-white"
-                    : allowed
-                      ? "border-[#CBD5E1] bg-white text-[#475569] hover:border-[#2563EB] hover:text-[#0B1221]"
-                      : "cursor-not-allowed border-[#E6ECF5] bg-[#F8FAFD] text-[#94A3B8]"
-                }`}
-              >
-                {CHART_LABELS[ct]}
-              </button>
-            );
-          })}
-        </div>
+  const singleYWidth = useMemo(() => computeYAxisWidth(singleYDomain), [singleYDomain]);
+  const barYWidth = useMemo(() => computeYAxisWidth(barYDomain), [barYDomain]);
+  const multiYWidth = useMemo(() => computeYAxisWidth(multiYDomain), [multiYDomain]);
+  const scatterYWidth = useMemo(() => computeYAxisWidth(scatterYDomain), [scatterYDomain]);
 
-        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Pilih rentang waktu">
-          {(["1Y", "3Y", "5Y", "ALL", "CUSTOM"] as const).map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => onRangeChange(r)}
-              className={`rounded border px-2 py-1 text-[11px] font-medium tabular-nums transition-colors ${
-                range === r
-                  ? "border-[#2563EB] bg-[#EBF2FA] text-[#0B1221]"
-                  : "border-[#E6ECF5] bg-white text-[#64748B] hover:border-[#CBD5E1]"
-              }`}
-            >
-              {r === "ALL" ? "Semua" : r === "CUSTOM" ? "Kustom" : r}
-            </button>
-          ))}
-        </div>
-      </div>
+  // Determine whether current active view has exportable actual data
+  const exportDisabledReason = useMemo(() => {
+    if (validPoints.length === 0) {
+      return `Data historis aktual untuk ${driverCode} belum tersedia sehingga figure belum dapat diunduh.`;
+    }
+    if (compareMode === "scatter" && scatterData && !scatterData.eligible) {
+      return scatterData.reason || "Pasangan observasi scatter tidak mencukupi untuk diekspor.";
+    }
+    if (compareMode === "multiline" && multiLineData && !multiLineData.eligible) {
+      return multiLineData.reason || "Data perbandingan seri tidak mencukupi untuk diekspor.";
+    }
+    return null;
+  }, [validPoints.length, driverCode, compareMode, scatterData, multiLineData]);
 
-      {/* Custom Date Range Picker */}
-      {range === "CUSTOM" && (
-        <div className="flex flex-wrap items-center gap-2 rounded border border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2 text-[11px]">
-          <Calendar className="h-3.5 w-3.5 text-[#64748B]" />
-          <label className="text-[#475569]">Dari:</label>
-          <input
-            type="date"
-            value={customFrom}
-            onChange={(e) => setCustomFrom(e.target.value)}
-            className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px]"
-          />
-          <label className="text-[#475569]">Sampai:</label>
-          <input
-            type="date"
-            value={customTo}
-            onChange={(e) => setCustomTo(e.target.value)}
-            className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[11px]"
-          />
-        </div>
-      )}
+  const canExport = exportDisabledReason === null;
 
-      {/* Optional Series Comparison Bar (Multi-Line / Scatter) */}
-      {comparableSeries.length > 0 && validPoints.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded border border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2 text-[11px]">
-          <span className="font-semibold text-[#475569]">Bandingkan Seri:</span>
-          <select
-            aria-label="Pilih variabel pembanding"
-            value={compareCode}
-            onChange={(e) => {
-              const next = e.target.value;
-              setCompareCode(next);
-              if (!next) setCompareMode("none");
-              else if (compareMode === "none") setCompareMode("multiline");
-            }}
-            className="rounded border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] text-[#0B1221]"
-          >
-            <option value="">— Hanya seri tunggal —</option>
-            {comparableSeries
-              .filter((c) => c.driverCode !== driverCode)
-              .map((c) => (
-                <option key={c.driverCode} value={c.driverCode}>
-                  {c.driverName} ({c.unit})
-                </option>
-              ))}
-          </select>
-          {compareCode && (
-            <>
-              <button
-                type="button"
-                onClick={() => setCompareMode("multiline")}
-                className={`rounded border px-2 py-0.5 font-medium ${
-                  compareMode === "multiline"
-                    ? "border-[#0B1221] bg-[#0B1221] text-white"
-                    : "border-[#CBD5E1] bg-white text-[#475569]"
-                }`}
-              >
-                Multi-Line
-              </button>
-              <button
-                type="button"
-                onClick={() => setCompareMode("scatter")}
-                className={`rounded border px-2 py-0.5 font-medium ${
-                  compareMode === "scatter"
-                    ? "border-[#0B1221] bg-[#0B1221] text-white"
-                    : "border-[#CBD5E1] bg-white text-[#475569]"
-                }`}
-              >
-                Scatter
-              </button>
-              {compareMode === "multiline" &&
-                compareSeriesObj &&
-                compareSeriesObj.unit.toLowerCase() === unit.toLowerCase() && (
-                  <label className="ml-auto inline-flex items-center gap-1 text-[#475569]">
-                    <input
-                      type="checkbox"
-                      checked={useBase100}
-                      onChange={(e) => setUseBase100(e.target.checked)}
-                    />
-                    Indeks Basis 100
-                  </label>
-                )}
-            </>
-          )}
-        </div>
-      )}
+  function openExportModal(selectedMode: FigureExportMode) {
+    setExportMenuOpen(false);
+    setExportInitialMode(selectedMode);
+    setExportModalOpen(true);
+  }
 
-      {/* Empty State (Zero Fabrication) */}
-      {validPoints.length === 0 ? (
-        <div className="rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFD] p-5 text-center">
-          <div className="text-[13px] font-semibold text-[#0B1221]">
-            Belum Ada Observasi Historis Aktual ({driverCode})
-          </div>
-          <p className="mx-auto mt-1 max-w-md text-[11px] leading-relaxed text-[#64748B]">
-            Sesuai prinsip integritas data <em>Zero Fabrication</em>, grafik tidak menampilkan kurva buatan. Visual default seri ini adalah{" "}
-            <strong className="text-[#0B1221]">{CHART_LABELS[compat.defaultType]}</strong> ({unit} · {frequency}).
-          </p>
-          {canEdit && onOpenInput ? (
-            <button
-              type="button"
-              onClick={onOpenInput}
-              className="mt-3 inline-flex items-center gap-1.5 rounded bg-[#0B1221] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1E293B]"
-            >
-              <PlusCircle className="h-3.5 w-3.5" />
-              Input Observasi Aktual
-            </button>
-          ) : (
-            <p className="mt-2 text-[10px] text-[#64748B]">
-              Login sebagai Editor/Admin untuk memasukkan observasi atau mengimpor CSV/Excel.
-            </p>
-          )}
-        </div>
-      ) : compareMode === "scatter" && scatterData ? (
-        !scatterData.eligible ? (
-          <div className="flex items-start gap-2 rounded border border-[#D97706]/40 bg-[#FFFBF0] p-3 text-[11px] text-[#8F6412]">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{scatterData.reason}</span>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            <div className={`${chartHeight} w-full`}>
-              <ResponsiveContainer width="100%" height="100%">
-                <ScatterChart margin={{ top: 10, right: 16, left: 4, bottom: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF5" />
-                  <XAxis
-                    type="number"
-                    dataKey="x"
-                    domain={scatterXDomain}
-                    name={driverName}
-                    unit={` ${unit}`}
-                    tickFormatter={formatResponsiveAxisTick}
-                    tick={{ fill: "#64748B", fontSize: 10 }}
-                  />
-                  <YAxis
-                    type="number"
-                    dataKey="y"
-                    domain={scatterYDomain}
-                    name={compareSeriesObj?.driverName}
-                    unit={` ${compareSeriesObj?.unit ?? ""}`}
-                    tickFormatter={formatResponsiveAxisTick}
-                    tick={{ fill: "#64748B", fontSize: 10 }}
-                    width={54}
-                  />
-                  <ZAxis range={[45, 45]} />
-                  <Tooltip
-                    cursor={{ strokeDasharray: "3 3" }}
-                    formatter={(val, name) => [String(val), String(name)]}
-                    labelFormatter={(_l, payload) => {
-                      const pt = payload?.[0]?.payload as { date?: string } | undefined;
-                      return pt?.date ? `Tanggal: ${pt.date}` : "";
-                    }}
-                  />
-                  <Scatter name={`${driverName} vs ${compareSeriesObj?.driverName}`} data={scatterData.points} fill="#2563EB" />
-                </ScatterChart>
-              </ResponsiveContainer>
-            </div>
-            <p className="text-[10px] text-[#64748B]">
-              Menampilkan {scatterData.points.length} pasangan tanggal identik. Catatan analitis: hubungan statistik pada scatter tidak membuktikan sebab-akibat.
-            </p>
-          </div>
-        )
-      ) : compareMode === "multiline" && multiLineData ? (
-        !multiLineData.eligible ? (
-          <div className="flex items-start gap-2 rounded border border-[#D97706]/40 bg-[#FFFBF0] p-3 text-[11px] text-[#8F6412]">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{multiLineData.reason}</span>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {multiLineData.normalized && (
-              <div className="rounded border border-[#2563EB]/30 bg-[#EBF2FA] px-2.5 py-1 text-[10px] text-[#0B1221]">
-                Satuan berbeda ({unit} vs {compareSeriesObj?.unit}) — dinormalisasi ke <strong>Indeks Basis 100</strong> pada tanggal dasar <strong>{multiLineData.baseDate}</strong>.
-              </div>
-            )}
-            <div className={`${chartHeight} min-w-0 w-full`}>
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={multiLineData.points} margin={{ top: 8, right: 14, left: 2, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF5" />
-                  <XAxis dataKey="observationDate" minTickGap={24} tick={{ fill: "#64748B", fontSize: 10 }} />
-                  <YAxis
-                    domain={multiYDomain}
-                    tickFormatter={formatResponsiveAxisTick}
-                    tick={{ fill: "#64748B", fontSize: 10 }}
-                    width={54}
-                  />
-                  <Tooltip />
-                  <Legend wrapperStyle={{ fontSize: "11px" }} />
-                  <Line
-                    type="monotone"
-                    dataKey="valueA"
-                    name={multiLineData.normalized ? `${driverName} (Idx 100)` : `${driverName} (${unit})`}
-                    stroke="#0B1221"
-                    strokeWidth={2}
-                    connectNulls={false}
-                    dot={{ r: 2.5 }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="valueB"
-                    name={
-                      multiLineData.normalized
-                        ? `${compareSeriesObj?.driverName} (Idx 100)`
-                        : `${compareSeriesObj?.driverName} (${compareSeriesObj?.unit})`
-                    }
-                    stroke="#059669"
-                    strokeWidth={2}
-                    connectNulls={false}
-                    dot={{ r: 2.5 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        )
-      ) : activeChart === "timeline" ? (
-        <div className="max-h-64 space-y-2 overflow-y-auto rounded border border-[#E6ECF5] bg-[#F8FAFD] p-3">
-          {filteredObs.map((pt) => (
+  const figureBasePayload = useMemo(
+    () => ({
+      driverCode,
+      driverName,
+      unit,
+      frequency,
+      sourceLabel,
+      chartType: activeChart,
+      compareMode,
+      observations: filteredObs,
+      multiLine:
+        compareMode === "multiline" && multiLineData && compareSeriesObj
+          ? {
+              normalized: multiLineData.normalized,
+              baseDate: multiLineData.baseDate,
+              compareCode: compareSeriesObj.driverCode,
+              compareName: compareSeriesObj.driverName,
+              compareUnit: compareSeriesObj.unit,
+              points: multiLineData.points,
+            }
+          : null,
+      scatter:
+        compareMode === "scatter" && scatterData && compareSeriesObj
+          ? {
+              compareCode: compareSeriesObj.driverCode,
+              compareName: compareSeriesObj.driverName,
+              compareUnit: compareSeriesObj.unit,
+              points: scatterData.points,
+            }
+          : null,
+    }),
+    [
+      driverCode,
+      driverName,
+      unit,
+      frequency,
+      sourceLabel,
+      activeChart,
+      compareMode,
+      filteredObs,
+      multiLineData,
+      scatterData,
+      compareSeriesObj,
+    ]
+  );
+
+  // Shared inner chart & controls renderer (used both inline and in Expanded/Fullscreen mode)
+  function renderChartWorkspace(isModalView: boolean) {
+    const inlineHeightClass = compact
+      ? "min-h-[260px] h-[270px] sm:h-[300px]"
+      : "min-h-[280px] h-[300px] sm:h-[340px] lg:h-[380px]";
+
+    const plotBoxStyle = isModalView
+      ? { height: `${expandedHeightPx}px`, minHeight: "280px" }
+      : undefined;
+
+    const chartMargin = { top: 18, right: 28, left: 10, bottom: 14 };
+    const tooltipCommonProps = {
+      allowEscapeViewBox: { x: false, y: false },
+      wrapperStyle: { zIndex: 30, pointerEvents: "none" as const, maxWidth: "240px" },
+      contentStyle: {
+        fontSize: "11.5px",
+        borderRadius: "8px",
+        border: "1px solid #E5E7EB",
+        boxShadow: "0 8px 20px -8px rgba(15,23,42,0.18)",
+        backgroundColor: "#FFFFFF",
+      },
+    };
+
+    return (
+      <div className="min-w-0 space-y-3">
+        {/* Top Controls Bar: Chart Types, Ranges, Download Figure & Expand */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          {/* Left: Chart Type & Time Range */}
+          <div className="flex flex-wrap items-center gap-2">
             <div
-              key={`${pt.observationDate}-${pt.revisionNo ?? 1}`}
-              className="flex items-start justify-between gap-3 rounded border border-[#E6ECF5] bg-white px-3 py-2 text-[11px]"
+              className="flex flex-wrap items-center gap-1"
+              role="group"
+              aria-label="Pilih tipe grafik"
             >
-              <div>
-                <div className="font-mono font-semibold text-[#0B1221]">{pt.observationDate}</div>
-                <div className="text-[#64748B]">
-                  {pt.revisionReason || pt.sourceName || sourceLabel || "Peristiwa kebijakan tercatat"}
-                </div>
-              </div>
-              <div className="text-right font-mono font-semibold text-[#2563EB] tabular-nums whitespace-nowrap">
-                {pt.value !== null ? `${formatNullableNumber(pt.value, { decimals: 2 })} ${unit}` : "Event"}
-              </div>
+              {(["line", "area", "bar", "step", "timeline"] as const).map((ct) => {
+                const allowed = compat.allowed.includes(ct);
+                const active = compareMode === "none" && activeChart === ct;
+                return (
+                  <button
+                    key={ct}
+                    type="button"
+                    disabled={!allowed}
+                    title={
+                      allowed
+                        ? `Tampilkan grafik ${CHART_LABELS[ct]}`
+                        : compat.reasonByDisabled[ct]
+                    }
+                    onClick={() => {
+                      setCompareMode("none");
+                      setSelectedChart(ct);
+                    }}
+                    className={`rounded-md border px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
+                      active
+                        ? "border-[#0B1221] bg-[#0B1221] text-white"
+                        : allowed
+                          ? "border-[#CBD5E1] bg-white text-[#475569] hover:border-[#2563EB] hover:text-[#0B1221]"
+                          : "cursor-not-allowed border-[#E6ECF5] bg-[#F8FAFD] text-[#94A3B8]"
+                    }`}
+                  >
+                    {CHART_LABELS[ct]}
+                  </button>
+                );
+              })}
             </div>
-          ))}
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {/* Latest Value & Period Change Strip */}
-          <div className="flex flex-wrap items-baseline justify-between gap-2 rounded border border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2 text-[11px]">
-            <div className="flex items-baseline gap-2 tabular-nums">
-              <span className="text-[16px] font-bold text-[#0B1221]">
-                {formatNullableNumber(changeStats.latestValue, { decimals: 2 })} {unit}
-              </span>
-              <span className="text-[#64748B]">per {changeStats.latestDate}</span>
-            </div>
-            <div className="tabular-nums">
-              {changeStats.absoluteChange !== null ? (
-                <span
-                  className={`font-semibold ${
-                    changeStats.absoluteChange >= 0 ? "text-[#059669]" : "text-[#E11D48]"
+
+            <div
+              className="flex flex-wrap items-center gap-1"
+              role="group"
+              aria-label="Pilih rentang waktu"
+            >
+              {(["1Y", "3Y", "5Y", "ALL", "CUSTOM"] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => onRangeChange(r)}
+                  className={`rounded-md border px-2.5 py-1 text-[11.5px] font-medium tabular-nums transition-colors ${
+                    range === r
+                      ? "border-[#2563EB] bg-[#EFF6FF] font-semibold text-[#1D4ED8]"
+                      : "border-[#E6ECF5] bg-white text-[#64748B] hover:border-[#CBD5E1] hover:text-[#0B1221]"
                   }`}
                 >
-                  {changeStats.absoluteChange >= 0 ? "+" : ""}
-                  {formatNullableNumber(changeStats.absoluteChange, { decimals: 2 })} {unit}
-                  {changeStats.percentChange !== null && (
-                    <> ({changeStats.percentChange >= 0 ? "+" : ""}{changeStats.percentChange}%)</>
-                  )}
-                </span>
-              ) : (
-                <span className="text-[#64748B]">1 titik observasi (perubahan belum dapat dihitung)</span>
-              )}
+                  {r === "ALL" ? "Semua" : r === "CUSTOM" ? "Kustom" : r}
+                </button>
+              ))}
             </div>
           </div>
 
-          <div className={`${chartHeight} min-w-0 w-full`}>
-            <ResponsiveContainer width="100%" height="100%">
-              {activeChart === "bar" ? (
-                <BarChart data={filteredObs} margin={{ top: 8, right: 14, left: 2, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF5" />
-                  <XAxis dataKey="observationDate" minTickGap={24} tick={{ fill: "#64748B", fontSize: 10 }} />
-                  <YAxis
-                    domain={barYDomain}
-                    tickFormatter={formatResponsiveAxisTick}
-                    tick={{ fill: "#64748B", fontSize: 10 }}
-                    width={54}
-                  />
-                  {hasNegative && <ReferenceLine y={0} stroke="#94A3B8" />}
-                  <Tooltip
-                    formatter={(val) => [`${val} ${unit}`, driverName]}
-                    contentStyle={{ fontSize: "11px", borderRadius: "6px" }}
-                  />
-                  <Bar dataKey="value" fill="#2563EB" radius={[3, 3, 0, 0]} />
-                </BarChart>
-              ) : activeChart === "area" ? (
-                <AreaChart data={filteredObs} margin={{ top: 8, right: 14, left: 2, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF5" />
-                  <XAxis dataKey="observationDate" minTickGap={24} tick={{ fill: "#64748B", fontSize: 10 }} />
-                  <YAxis
-                    domain={singleYDomain}
-                    tickFormatter={formatResponsiveAxisTick}
-                    tick={{ fill: "#64748B", fontSize: 10 }}
-                    width={54}
-                  />
-                  {hasNegative && <ReferenceLine y={0} stroke="#94A3B8" />}
-                  <Tooltip
-                    formatter={(val) => [`${val} ${unit}`, driverName]}
-                    contentStyle={{ fontSize: "11px", borderRadius: "6px" }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="value"
-                    stroke="#0B1221"
-                    fill="#2563EB"
-                    fillOpacity={0.14}
-                    strokeWidth={2}
-                    connectNulls={false}
-                  />
-                </AreaChart>
-              ) : (
-                <LineChart data={filteredObs} margin={{ top: 8, right: 14, left: 2, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF5" />
-                  <XAxis dataKey="observationDate" minTickGap={24} tick={{ fill: "#64748B", fontSize: 10 }} />
-                  <YAxis
-                    domain={singleYDomain}
-                    tickFormatter={formatResponsiveAxisTick}
-                    tick={{ fill: "#64748B", fontSize: 10 }}
-                    width={54}
-                  />
-                  {hasNegative && <ReferenceLine y={0} stroke="#94A3B8" />}
-                  <Tooltip
-                    formatter={(val) => [`${val} ${unit}`, driverName]}
-                    contentStyle={{ fontSize: "11px", borderRadius: "6px" }}
-                  />
-                  <Line
-                    type={activeChart === "step" ? "stepAfter" : "monotone"}
-                    dataKey="value"
-                    stroke="#0B1221"
-                    strokeWidth={2}
-                    connectNulls={false}
-                    dot={{ r: 2.5, fill: "#2563EB" }}
-                    activeDot={{ r: 5 }}
-                  />
-                </LineChart>
+          {/* Right: Download Figure (with 2-Option Dropdown) + Expand / Fullscreen */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div className="relative" ref={exportMenuRef}>
+              <button
+                type="button"
+                disabled={!canExport}
+                title={
+                  exportDisabledReason ??
+                  "Ekspor grafik sebagai gambar PNG resolusi tinggi (dengan keterangan atau polos)"
+                }
+                aria-haspopup="menu"
+                aria-expanded={exportMenuOpen}
+                onClick={() => setExportMenuOpen((prev) => !prev)}
+                className="ieq-press inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[11.5px] font-semibold text-[#0B1221] shadow-2xs transition-colors hover:border-[#2563EB] hover:text-[#2563EB] disabled:cursor-not-allowed disabled:border-[#E6ECF5] disabled:bg-[#F8FAFD] disabled:text-[#94A3B8]"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Download Figure</span>
+                <ChevronDown className="h-3 w-3 opacity-70" />
+              </button>
+
+              {exportMenuOpen && canExport && (
+                <div
+                  role="menu"
+                  aria-label="Pilihan format ekspor figure"
+                  className="absolute left-0 z-40 mt-1.5 w-64 max-w-[calc(100vw-48px)] rounded-xl border border-[#E5E7EB] bg-white p-1.5 shadow-xl sm:left-auto sm:right-0"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => openExportModal("annotated")}
+                    className="flex w-full items-start gap-2.5 rounded-lg px-3 py-2 text-left transition-colors hover:bg-[#EFF6FF]"
+                  >
+                    <FileImage className="mt-0.5 h-4 w-4 shrink-0 text-[#2563EB]" />
+                    <div className="min-w-0">
+                      <div className="text-[12px] font-semibold text-[#0B1221]">
+                        A. Figure dengan Keterangan
+                      </div>
+                      <div className="mt-0.5 text-[10.5px] leading-snug text-[#64748B]">
+                        Judul, ID, satuan, sumber, legend &amp; caption siap laporan.
+                      </div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => openExportModal("plain")}
+                    className="mt-0.5 flex w-full items-start gap-2.5 rounded-lg px-3 py-2 text-left transition-colors hover:bg-[#EFF6FF]"
+                  >
+                    <ImageIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#475569]" />
+                    <div className="min-w-0">
+                      <div className="text-[12px] font-semibold text-[#0B1221]">
+                        B. Figure Polos
+                      </div>
+                      <div className="mt-0.5 text-[10.5px] leading-snug text-[#64748B]">
+                        Grafik, sumbu &amp; legend saja (latar putih atau transparan).
+                      </div>
+                    </div>
+                  </button>
+                </div>
               )}
-            </ResponsiveContainer>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#64748B]">
-            <span>Sumber: {sourceLabel || "Terdaftar pada Master Variabel"}</span>
-            <span>
-              {validPoints.length} titik aktual · Celah nilai kosong ditampilkan apa adanya (tanpa interpolasi)
-            </span>
+            </div>
+
+            {!isModalView ? (
+              <button
+                type="button"
+                onClick={() => setExpanded(true)}
+                title="Perbesar preview grafik (mode expanded dengan pengaturan ukuran manual)"
+                className="ieq-press inline-flex items-center gap-1.5 rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-2.5 py-1.5 text-[11.5px] font-semibold text-[#475569] transition-colors hover:border-[#2563EB] hover:bg-white hover:text-[#2563EB]"
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Expand</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setExpanded(false)}
+                className="ieq-press inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-[11.5px] font-semibold text-[#0B1221] hover:bg-[#F8FAFD]"
+              >
+                <Minimize2 className="h-3.5 w-3.5" />
+                <span>Keluar Expand</span>
+              </button>
+            )}
           </div>
         </div>
-      )}
-    </div>
+
+        {/* Custom Date Range Picker */}
+        {range === "CUSTOM" && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2 text-[11.5px]">
+            <Calendar className="h-3.5 w-3.5 text-[#64748B]" />
+            <label className="text-[#475569]">Dari:</label>
+            <input
+              type="date"
+              value={customFrom}
+              onChange={(e) => setCustomFrom(e.target.value)}
+              className="rounded-md border border-[#CBD5E1] bg-white px-2 py-1 text-[11.5px]"
+            />
+            <label className="text-[#475569]">Sampai:</label>
+            <input
+              type="date"
+              value={customTo}
+              onChange={(e) => setCustomTo(e.target.value)}
+              className="rounded-md border border-[#CBD5E1] bg-white px-2 py-1 text-[11.5px]"
+            />
+          </div>
+        )}
+
+        {/* Optional Series Comparison Bar (Multi-Line / Scatter) */}
+        {comparableSeries.length > 0 && validPoints.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2 text-[11.5px]">
+            <span className="font-semibold text-[#475569]">Bandingkan Seri:</span>
+            <select
+              aria-label="Pilih variabel pembanding"
+              value={compareCode}
+              onChange={(e) => {
+                const next = e.target.value;
+                setCompareCode(next);
+                if (!next) setCompareMode("none");
+                else if (compareMode === "none") setCompareMode("multiline");
+              }}
+              className="max-w-full rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11.5px] text-[#0B1221]"
+            >
+              <option value="">— Hanya seri tunggal —</option>
+              {comparableSeries
+                .filter((c) => c.driverCode !== driverCode)
+                .map((c) => (
+                  <option key={c.driverCode} value={c.driverCode}>
+                    {c.driverName} ({c.unit})
+                  </option>
+                ))}
+            </select>
+            {compareCode && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setCompareMode("multiline")}
+                  className={`rounded-md border px-2.5 py-1 font-medium ${
+                    compareMode === "multiline"
+                      ? "border-[#0B1221] bg-[#0B1221] text-white"
+                      : "border-[#CBD5E1] bg-white text-[#475569]"
+                  }`}
+                >
+                  Multi-Line
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCompareMode("scatter")}
+                  className={`rounded-md border px-2.5 py-1 font-medium ${
+                    compareMode === "scatter"
+                      ? "border-[#0B1221] bg-[#0B1221] text-white"
+                      : "border-[#CBD5E1] bg-white text-[#475569]"
+                  }`}
+                >
+                  Scatter
+                </button>
+                {compareMode === "multiline" &&
+                  compareSeriesObj &&
+                  compareSeriesObj.unit.toLowerCase() === unit.toLowerCase() && (
+                    <label className="inline-flex items-center gap-1.5 text-[#475569] sm:ml-auto">
+                      <input
+                        type="checkbox"
+                        checked={useBase100}
+                        onChange={(e) => setUseBase100(e.target.checked)}
+                        className="accent-[#2563EB]"
+                      />
+                      Indeks Basis 100
+                    </label>
+                  )}
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Empty State (Zero Fabrication + Clear Download Disabled Notice) */}
+        {validPoints.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFD] p-6 text-center">
+            <div className="text-[13.5px] font-semibold text-[#0B1221]">
+              Belum Ada Observasi Historis Aktual ({driverCode})
+            </div>
+            <p className="mx-auto mt-1.5 max-w-lg text-[12px] leading-relaxed text-[#64748B]">
+              Sesuai prinsip integritas data <em>Zero Fabrication</em>, grafik dan ekspor figure
+              tidak menampilkan kurva buatan. Visual default seri ini adalah{" "}
+              <strong className="text-[#0B1221]">{CHART_LABELS[compat.defaultType]}</strong> (
+              {unit} · {frequency}). Tombol <strong>Download Figure</strong> akan aktif otomatis
+              setelah observasi aktual tersedia.
+            </p>
+            {canEdit && onOpenInput ? (
+              <button
+                type="button"
+                onClick={onOpenInput}
+                className="ieq-press mt-3.5 inline-flex items-center gap-1.5 rounded-lg bg-[#0B1221] px-3.5 py-2 text-[12px] font-semibold text-white hover:bg-[#1E293B]"
+              >
+                <PlusCircle className="h-3.5 w-3.5" />
+                Input Observasi Aktual
+              </button>
+            ) : (
+              <p className="mt-2.5 text-[11px] text-[#64748B]">
+                Login sebagai Editor/Admin untuk memasukkan observasi atau mengimpor CSV/Excel.
+              </p>
+            )}
+          </div>
+        ) : compareMode === "scatter" && scatterData ? (
+          !scatterData.eligible ? (
+            <div className="flex items-start gap-2 rounded-lg border border-[#D97706]/40 bg-[#FFFBF0] p-3.5 text-[12px] text-[#8F6412]">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{scatterData.reason}</span>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-[#E6ECF5] bg-white p-3.5 sm:p-5 space-y-2.5">
+              <div
+                className={`${isModalView ? "w-full" : inlineHeightClass} min-w-0 w-full`}
+                style={plotBoxStyle}
+              >
+                <ResponsiveContainer width="100%" height="100%">
+                  <ScatterChart margin={{ top: 18, right: 28, left: 12, bottom: 20 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF5" />
+                    <XAxis
+                      type="number"
+                      dataKey="x"
+                      domain={scatterXDomain}
+                      name={driverName}
+                      unit={` ${unit}`}
+                      tickFormatter={formatResponsiveAxisTick}
+                      tick={{ fill: "#64748B", fontSize: 11 }}
+                      tickMargin={8}
+                    />
+                    <YAxis
+                      type="number"
+                      dataKey="y"
+                      domain={scatterYDomain}
+                      name={compareSeriesObj?.driverName}
+                      unit={` ${compareSeriesObj?.unit ?? ""}`}
+                      tickFormatter={formatResponsiveAxisTick}
+                      tick={{ fill: "#64748B", fontSize: 11 }}
+                      tickMargin={6}
+                      width={scatterYWidth}
+                    />
+                    <ZAxis range={[48, 48]} />
+                    <Tooltip
+                      {...tooltipCommonProps}
+                      cursor={{ strokeDasharray: "3 3" }}
+                      formatter={(val, name) => [String(val), String(name)]}
+                      labelFormatter={(_l, payload) => {
+                        const pt = payload?.[0]?.payload as { date?: string } | undefined;
+                        return pt?.date ? `Tanggal: ${pt.date}` : "";
+                      }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: "11.5px", paddingTop: "8px" }} />
+                    <Scatter
+                      name={`${driverName} (${unit}) vs ${compareSeriesObj?.driverName} (${compareSeriesObj?.unit})`}
+                      data={scatterData.points}
+                      fill="#2563EB"
+                    />
+                  </ScatterChart>
+                </ResponsiveContainer>
+              </div>
+              <p className="text-[11px] text-[#64748B]">
+                Menampilkan {scatterData.points.length} pasangan tanggal identik. Catatan analitis:
+                hubungan statistik pada scatter tidak membuktikan sebab-akibat.
+              </p>
+            </div>
+          )
+        ) : compareMode === "multiline" && multiLineData ? (
+          !multiLineData.eligible ? (
+            <div className="flex items-start gap-2 rounded-lg border border-[#D97706]/40 bg-[#FFFBF0] p-3.5 text-[12px] text-[#8F6412]">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{multiLineData.reason}</span>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-[#E6ECF5] bg-white p-3.5 sm:p-5 space-y-2.5">
+              {multiLineData.normalized && (
+                <div className="rounded-lg border border-[#2563EB]/30 bg-[#EFF6FF] px-3 py-1.5 text-[11px] text-[#0B1221]">
+                  Satuan berbeda ({unit} vs {compareSeriesObj?.unit}) — dinormalisasi ke{" "}
+                  <strong>Indeks Basis 100</strong> pada tanggal dasar{" "}
+                  <strong>{multiLineData.baseDate}</strong>.
+                </div>
+              )}
+              <div
+                className={`${isModalView ? "w-full" : inlineHeightClass} min-w-0 w-full`}
+                style={plotBoxStyle}
+              >
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={multiLineData.points} margin={chartMargin}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF5" />
+                    <XAxis
+                      dataKey="observationDate"
+                      interval="preserveStartEnd"
+                      minTickGap={32}
+                      padding={{ left: 10, right: 14 }}
+                      tick={{ fill: "#64748B", fontSize: 11 }}
+                      tickMargin={8}
+                    />
+                    <YAxis
+                      domain={multiYDomain}
+                      tickFormatter={formatResponsiveAxisTick}
+                      tick={{ fill: "#64748B", fontSize: 11 }}
+                      tickMargin={6}
+                      width={multiYWidth}
+                    />
+                    <Tooltip {...tooltipCommonProps} />
+                    <Legend wrapperStyle={{ fontSize: "11.5px", paddingTop: "8px" }} />
+                    <Line
+                      type="monotone"
+                      dataKey="valueA"
+                      name={
+                        multiLineData.normalized
+                          ? `${driverName} (Idx 100)`
+                          : `${driverName} (${unit})`
+                      }
+                      stroke="#0B1221"
+                      strokeWidth={2.2}
+                      connectNulls={false}
+                      dot={{ r: 2.5 }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="valueB"
+                      name={
+                        multiLineData.normalized
+                          ? `${compareSeriesObj?.driverName} (Idx 100)`
+                          : `${compareSeriesObj?.driverName} (${compareSeriesObj?.unit})`
+                      }
+                      stroke="#059669"
+                      strokeWidth={2.2}
+                      connectNulls={false}
+                      dot={{ r: 2.5 }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          )
+        ) : activeChart === "timeline" ? (
+          <div
+            className="space-y-2 overflow-y-auto rounded-xl border border-[#E6ECF5] bg-[#F8FAFD] p-3.5 sm:p-4"
+            style={{ maxHeight: isModalView ? `${expandedHeightPx}px` : "340px" }}
+          >
+            {filteredObs.map((pt) => (
+              <div
+                key={`${pt.observationDate}-${pt.revisionNo ?? 1}`}
+                className="flex items-start justify-between gap-3 rounded-lg border border-[#E6ECF5] bg-white px-3.5 py-2.5 text-[12px]"
+              >
+                <div>
+                  <div className="font-mono font-semibold text-[#0B1221]">
+                    {pt.observationDate}
+                  </div>
+                  <div className="text-[11.5px] text-[#64748B]">
+                    {pt.revisionReason || pt.sourceName || sourceLabel || "Peristiwa kebijakan tercatat"}
+                  </div>
+                </div>
+                <div className="text-right font-mono font-semibold text-[#2563EB] tabular-nums whitespace-nowrap">
+                  {pt.value !== null
+                    ? `${formatNullableNumber(pt.value, { decimals: 2 })} ${unit}`
+                    : "Event"}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-xl border border-[#E6ECF5] bg-white p-3.5 sm:p-5 space-y-3">
+            {/* Latest Value & Period Change Strip */}
+            <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-3.5 py-2.5 text-[11.5px]">
+              <div className="flex flex-wrap items-baseline gap-2 tabular-nums">
+                <span className="font-mono text-[17px] font-bold text-[#0B1221]">
+                  {formatNullableNumber(changeStats.latestValue, { decimals: 2 })} {unit}
+                </span>
+                <span className="text-[#64748B]">per {changeStats.latestDate}</span>
+              </div>
+              <div className="font-mono tabular-nums">
+                {changeStats.absoluteChange !== null ? (
+                  <span
+                    className={`font-semibold ${
+                      changeStats.absoluteChange >= 0 ? "text-[#059669]" : "text-[#E11D48]"
+                    }`}
+                  >
+                    {changeStats.absoluteChange >= 0 ? "+" : ""}
+                    {formatNullableNumber(changeStats.absoluteChange, { decimals: 2 })} {unit}
+                    {changeStats.percentChange !== null && (
+                      <>
+                        {" "}
+                        ({changeStats.percentChange >= 0 ? "+" : ""}
+                        {changeStats.percentChange}%)
+                      </>
+                    )}
+                  </span>
+                ) : (
+                  <span className="font-sans text-[#64748B]">
+                    1 titik observasi (perubahan belum dapat dihitung)
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Padded Full-Width Unclipped Plot Area */}
+            <div
+              className={`${isModalView ? "w-full" : inlineHeightClass} min-w-0 w-full`}
+              style={plotBoxStyle}
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                {activeChart === "bar" ? (
+                  <BarChart data={filteredObs} margin={chartMargin}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF5" />
+                    <XAxis
+                      dataKey="observationDate"
+                      interval="preserveStartEnd"
+                      minTickGap={32}
+                      padding={{ left: 10, right: 14 }}
+                      tick={{ fill: "#64748B", fontSize: 11 }}
+                      tickMargin={8}
+                    />
+                    <YAxis
+                      domain={barYDomain}
+                      tickFormatter={formatResponsiveAxisTick}
+                      tick={{ fill: "#64748B", fontSize: 11 }}
+                      tickMargin={6}
+                      width={barYWidth}
+                    />
+                    {hasNegative && <ReferenceLine y={0} stroke="#94A3B8" />}
+                    <Tooltip
+                      {...tooltipCommonProps}
+                      formatter={(val) => [`${val} ${unit}`, driverName]}
+                    />
+                    <Legend wrapperStyle={{ fontSize: "11.5px", paddingTop: "8px" }} />
+                    <Bar
+                      dataKey="value"
+                      name={`${driverName} (${unit})`}
+                      fill="#2563EB"
+                      radius={[3, 3, 0, 0]}
+                    />
+                  </BarChart>
+                ) : activeChart === "area" ? (
+                  <AreaChart data={filteredObs} margin={chartMargin}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF5" />
+                    <XAxis
+                      dataKey="observationDate"
+                      interval="preserveStartEnd"
+                      minTickGap={32}
+                      padding={{ left: 10, right: 14 }}
+                      tick={{ fill: "#64748B", fontSize: 11 }}
+                      tickMargin={8}
+                    />
+                    <YAxis
+                      domain={singleYDomain}
+                      tickFormatter={formatResponsiveAxisTick}
+                      tick={{ fill: "#64748B", fontSize: 11 }}
+                      tickMargin={6}
+                      width={singleYWidth}
+                    />
+                    {hasNegative && <ReferenceLine y={0} stroke="#94A3B8" />}
+                    <Tooltip
+                      {...tooltipCommonProps}
+                      formatter={(val) => [`${val} ${unit}`, driverName]}
+                    />
+                    <Legend wrapperStyle={{ fontSize: "11.5px", paddingTop: "8px" }} />
+                    <Area
+                      type="monotone"
+                      dataKey="value"
+                      name={`${driverName} (${unit})`}
+                      stroke="#0B1221"
+                      fill="#2563EB"
+                      fillOpacity={0.14}
+                      strokeWidth={2.2}
+                      connectNulls={false}
+                    />
+                  </AreaChart>
+                ) : (
+                  <LineChart data={filteredObs} margin={chartMargin}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E6ECF5" />
+                    <XAxis
+                      dataKey="observationDate"
+                      interval="preserveStartEnd"
+                      minTickGap={32}
+                      padding={{ left: 10, right: 14 }}
+                      tick={{ fill: "#64748B", fontSize: 11 }}
+                      tickMargin={8}
+                    />
+                    <YAxis
+                      domain={singleYDomain}
+                      tickFormatter={formatResponsiveAxisTick}
+                      tick={{ fill: "#64748B", fontSize: 11 }}
+                      tickMargin={6}
+                      width={singleYWidth}
+                    />
+                    {hasNegative && <ReferenceLine y={0} stroke="#94A3B8" />}
+                    <Tooltip
+                      {...tooltipCommonProps}
+                      formatter={(val) => [`${val} ${unit}`, driverName]}
+                    />
+                    <Legend wrapperStyle={{ fontSize: "11.5px", paddingTop: "8px" }} />
+                    <Line
+                      type={activeChart === "step" ? "stepAfter" : "monotone"}
+                      dataKey="value"
+                      name={`${driverName} (${unit})`}
+                      stroke="#0B1221"
+                      strokeWidth={2.2}
+                      connectNulls={false}
+                      dot={{ r: 2.8, fill: "#2563EB" }}
+                      activeDot={{ r: 5 }}
+                    />
+                  </LineChart>
+                )}
+              </ResponsiveContainer>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2 text-[11px] text-[#64748B]">
+              <span>Sumber: {sourceLabel || "Terdaftar pada Master Variabel"}</span>
+              <span className="font-mono text-[10.5px]">
+                {validPoints.length} titik aktual · Celah nilai kosong ditampilkan apa adanya
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {renderChartWorkspace(false)}
+
+      {/* EXPANDED / FULLSCREEN RESIZABLE CHART MODAL (Portaled to document.body for true fullscreen overlay) */}
+      {expanded &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Mode Perbesar Grafik — ${driverName}`}
+            onClick={() => setExpanded(false)}
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-[#0B1221]/60 p-2 backdrop-blur-[2px] sm:p-5"
+          >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex max-h-[95vh] w-full max-w-[1440px] flex-col overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#F7F8FA] shadow-2xl"
+          >
+            {/* Expanded Modal Header */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] bg-white px-4 py-3 sm:px-6">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="ieq-mono-pill font-semibold text-[#2563EB]">
+                    {driverCode}
+                  </span>
+                  <h2 className="truncate font-display text-[15px] font-extrabold text-[#0B1221] sm:text-[17px]">
+                    {driverName}
+                  </h2>
+                </div>
+                <div className="mt-0.5 text-[11.5px] text-[#64748B]">
+                  Satuan: <strong className="text-[#0B1221]">{unit}</strong> · Frekuensi:{" "}
+                  <strong className="text-[#0B1221]">{frequency}</strong> · Sumber:{" "}
+                  {sourceLabel || "Master Variabel"}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setExpanded(false)}
+                aria-label="Tutup mode perbesar grafik"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#64748B] hover:border-[#CBD5E1] hover:text-[#0B1221]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Manual Preview Size Adjustment Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] bg-[#FAFAFB] px-4 py-2.5 text-[11.5px] sm:px-6">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#334155]">
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-[#2563EB]" />
+                  <span>Ukuran Preview Manual:</span>
+                </span>
+
+                {/* Width Presets & Slider (Desktop/Tablet) */}
+                <div className="hidden items-center gap-2 sm:flex">
+                  <label htmlFor="chart-exp-width" className="text-[#64748B]">
+                    Lebar
+                  </label>
+                  <input
+                    id="chart-exp-width"
+                    type="range"
+                    min={55}
+                    max={100}
+                    step={5}
+                    value={expandedWidthPct}
+                    onChange={(e) => setExpandedWidthPct(Number(e.target.value))}
+                    className="w-24 accent-[#2563EB]"
+                  />
+                  <span className="w-9 font-mono text-[11px] font-semibold text-[#0B1221] tabular-nums">
+                    {expandedWidthPct}%
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {[75, 90, 100].map((pct) => (
+                      <button
+                        key={pct}
+                        type="button"
+                        onClick={() => setExpandedWidthPct(pct)}
+                        className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                          expandedWidthPct === pct
+                            ? "border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8]"
+                            : "border-[#E5E7EB] bg-white text-[#64748B]"
+                        }`}
+                      >
+                        {pct}%
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Height Slider (All Viewports) */}
+                <div className="flex items-center gap-2">
+                  <label htmlFor="chart-exp-height" className="text-[#64748B]">
+                    Tinggi
+                  </label>
+                  <input
+                    id="chart-exp-height"
+                    type="range"
+                    min={300}
+                    max={680}
+                    step={20}
+                    value={expandedHeightPx}
+                    onChange={(e) => setExpandedHeightPx(Number(e.target.value))}
+                    className="w-24 accent-[#2563EB]"
+                  />
+                  <span className="w-12 font-mono text-[11px] font-semibold text-[#0B1221] tabular-nums">
+                    {expandedHeightPx}px
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setExpandedWidthPct(100);
+                  setExpandedHeightPx(460);
+                }}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2563EB] hover:underline"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>Reset Ukuran</span>
+              </button>
+            </div>
+
+            {/* Resizable Expanded Canvas Area */}
+            <div className="flex-1 overflow-auto p-3.5 sm:p-6">
+              <div
+                className="mx-auto transition-[width] duration-150 ease-out"
+                style={{ width: `${expandedWidthPct}%`, minWidth: "280px" }}
+              >
+                {renderChartWorkspace(true)}
+              </div>
+            </div>
+          </div>
+        </div>,
+          document.body
+        )}
+
+      {/* EXPORT FIGURE PREVIEW & DOWNLOAD MODAL */}
+      <DriverFigureExportModal
+        open={exportModalOpen}
+        initialMode={exportInitialMode}
+        onClose={() => setExportModalOpen(false)}
+        figureBase={figureBasePayload}
+      />
+    </>
   );
 }

@@ -284,7 +284,7 @@ export function DriverDetailClient({
       </section>
 
       {/* Interactive Chart, Observation Table & Revision History */}
-      <section className="rounded-xl border border-[#E6ECF5] bg-white p-4">
+      <section className="rounded-xl border border-[#E6ECF5] bg-white p-4 sm:p-5 lg:p-6">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#E6ECF5] pb-2.5">
           <div className="flex gap-1.5">
             {(

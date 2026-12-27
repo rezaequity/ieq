@@ -771,7 +771,7 @@ export function SectorMacroWorkspaceClient({
             <div
               className={
                 sectorLink
-                  ? "grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] xl:items-start"
+                  ? "grid grid-cols-1 gap-5 min-[1380px]:grid-cols-[minmax(0,1fr)_340px] min-[1380px]:items-start"
                   : "space-y-4"
               }
             >

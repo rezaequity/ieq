@@ -193,11 +193,11 @@ html[data-ui-mode="v2"] .ieq-card {
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: none;
   }
 }
 
 .ieq-expand-panel {
-  animation: ieqExpandReveal 220ms var(--ease-out-quart) both;
+  animation: ieqExpandReveal 220ms var(--ease-out-quart);
   transform-origin: top center;
 }
