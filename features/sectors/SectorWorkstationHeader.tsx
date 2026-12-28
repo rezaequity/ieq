@@ -1,8 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, ChevronDown, FileSpreadsheet, Layers, MapPin } from "lucide-react";
+import {
+  Building2,
+  Check,
+  ChevronDown,
+  Cpu,
+  Factory,
+  FileSpreadsheet,
+  Flame,
+  HeartPulse,
+  Landmark,
+  Layers,
+  MapPin,
+  Radio,
+  ShoppingBag,
+  ShoppingCart,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import {
   focalPointToObjectPosition,
@@ -11,6 +28,24 @@ import {
 } from "@/lib/sector-cover";
 import { formatTileInteger, formatTilePct } from "@/lib/sector-tiles";
 import type { SectorWorkstationData } from "@/lib/sector-workstation";
+
+const SECTOR_ICON_MAP: Record<string, LucideIcon> = {
+  "10": Flame,
+  "15": Layers,
+  "20": Factory,
+  "25": ShoppingBag,
+  "30": ShoppingCart,
+  "35": HeartPulse,
+  "40": Landmark,
+  "45": Cpu,
+  "50": Radio,
+  "55": Zap,
+  "60": Building2,
+};
+
+function getSectorIcon(code: string): LucideIcon {
+  return SECTOR_ICON_MAP[code] ?? Layers;
+}
 
 interface SectorWorkstationHeaderProps {
   sector: SectorWorkstationData["sector"];
@@ -27,9 +62,31 @@ export function SectorWorkstationHeader({
 }: SectorWorkstationHeaderProps) {
   const router = useRouter();
   const [imgFailed, setImgFailed] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const switcherRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!switcherOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (switcherRef.current && !switcherRef.current.contains(e.target as Node)) {
+        setSwitcherOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSwitcherOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [switcherOpen]);
 
   const palette = getSectorPlaceholderPalette(sector.code);
   const showPhoto = Boolean(cover?.coverUrl && !imgFailed);
+  const ActiveSectorIcon = getSectorIcon(sector.code);
+  const activeSectorSummary = allSectors.find((s) => s.code === sector.code);
 
   return (
     <div className="space-y-2.5">
@@ -39,36 +96,79 @@ export function SectorWorkstationHeader({
             items={[
               { label: "Beranda", href: "/" },
               { label: "Sektor", href: "/sectors" },
-              { label: `${sector.code} · ${sector.name}` },
+              { label: sector.name },
             ]}
           />
-          {/* Pemilih 11 Sektor — dekat breadcrumb konteks sektor */}
-          <div className="relative">
-            <label htmlFor="sector-quick-switcher" className="sr-only">
-              Pindah Sektor
-            </label>
-            <select
+          {/* Pemilih 11 Sektor dengan ikon simbol per sektor */}
+          <div ref={switcherRef} className="relative">
+            <button
+              type="button"
               id="sector-quick-switcher"
               data-testid="sector-quick-switcher"
-              value={sector.code}
-              onChange={(e) => {
-                const target = e.target.value;
-                if (target && target !== sector.code) {
-                  router.push(`/sectors/${encodeURIComponent(target)}`);
-                }
-              }}
-              className="appearance-none rounded-md border border-[#CBD5E1] bg-white py-1 pr-7 pl-2 text-[11.5px] font-semibold text-[#0B1221] shadow-2xs transition-colors hover:border-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+              aria-haspopup="listbox"
+              aria-expanded={switcherOpen}
+              aria-label="Pindah Sektor"
+              onClick={() => setSwitcherOpen((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#CBD5E1] bg-white py-1 pr-2.5 pl-2.5 text-[11.5px] font-semibold text-[#0B1221] shadow-2xs transition-colors hover:border-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
             >
-              {allSectors.map((s) => (
-                <option key={s.code} value={s.code}>
-                  {s.code} · {s.name} ({s.issuerCount})
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              className="pointer-events-none absolute top-1/2 right-2 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]"
-              aria-hidden="true"
-            />
+              <ActiveSectorIcon className="h-3.5 w-3.5 shrink-0 text-[#2563EB]" aria-hidden="true" />
+              <span>
+                {sector.name}
+                {activeSectorSummary ? ` (${activeSectorSummary.issuerCount})` : ""}
+              </span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 shrink-0 text-[#64748B] transition-transform duration-150 ${
+                  switcherOpen ? "rotate-180" : ""
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {switcherOpen && (
+              <div
+                role="listbox"
+                aria-label="Daftar 11 Sektor GICS"
+                className="absolute left-0 z-40 mt-1.5 w-[256px] overflow-hidden rounded-lg border border-[#CBD5E1] bg-white py-1 shadow-lg"
+              >
+                {allSectors.map((s) => {
+                  const Icon = getSectorIcon(s.code);
+                  const isActive = s.code === sector.code;
+                  return (
+                    <button
+                      key={s.code}
+                      type="button"
+                      role="option"
+                      aria-selected={isActive}
+                      onClick={() => {
+                        setSwitcherOpen(false);
+                        if (s.code !== sector.code) {
+                          router.push(`/sectors/${encodeURIComponent(s.code)}`);
+                        }
+                      }}
+                      className={`flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-left text-[12px] transition-colors ${
+                        isActive
+                          ? "bg-[#EFF6FF] font-semibold text-[#1D4ED8]"
+                          : "font-medium text-[#0B1221] hover:bg-[#F8FAFC]"
+                      }`}
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <Icon
+                          className={`h-3.5 w-3.5 shrink-0 ${
+                            isActive ? "text-[#2563EB]" : "text-[#64748B]"
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">{s.name}</span>
+                      </span>
+                      <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[11px] text-[#64748B] tabular-nums">
+                        <span>({s.issuerCount})</span>
+                        {isActive && <Check className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
         <span className="text-[10.5px] text-[#64748B] tabular-nums">
