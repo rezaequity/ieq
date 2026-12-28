@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Camera,
@@ -9,6 +9,8 @@ import {
   Filter,
   Info,
   Layers,
+  LayoutGrid,
+  List,
   Scale,
   Square,
   Trash2,
@@ -36,6 +38,8 @@ interface SectorIndustryGalleryTabProps {
   isAdmin?: boolean;
 }
 
+const GALLERY_VIEW_STORAGE_KEY = "ieq_industry_gallery_view_v1";
+
 export function SectorIndustryGalleryTab({
   sectorCode,
   sectorName,
@@ -47,6 +51,8 @@ export function SectorIndustryGalleryTab({
   isAdmin = false,
 }: SectorIndustryGalleryTabProps) {
   const [taxonomyView, setTaxonomyView] = useState<"sub_industry" | "industry">("sub_industry");
+  const [displayMode, setDisplayMode] = useState<"cards" | "list">("cards");
+  const [touchedCode, setTouchedCode] = useState<string | null>(null);
   const [limitNotice, setLimitNotice] = useState(false);
   const [showComparePanel, setShowComparePanel] = useState(false);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
@@ -55,6 +61,27 @@ export function SectorIndustryGalleryTab({
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const uploadTargetRef = useRef<WorkstationIndustryItem | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(GALLERY_VIEW_STORAGE_KEY);
+      if (saved === "cards" || saved === "list") {
+        setDisplayMode(saved);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
+
+  const handleDisplayModeChange = (next: "cards" | "list") => {
+    setDisplayMode(next);
+    setTouchedCode(null);
+    try {
+      window.localStorage.setItem(GALLERY_VIEW_STORAGE_KEY, next);
+    } catch {
+      // Ignore storage write errors
+    }
+  };
 
   const handleTriggerUpload = (item: WorkstationIndustryItem) => {
     uploadTargetRef.current = item;
@@ -115,6 +142,16 @@ export function SectorIndustryGalleryTab({
   };
 
   const activeItems = taxonomyView === "sub_industry" ? subIndustries : industries;
+
+  const { totalIssuers, maxIssuers } = useMemo(() => {
+    let total = 0;
+    let max = 0;
+    for (const it of activeItems) {
+      total += it.issuerCount;
+      if (it.issuerCount > max) max = it.issuerCount;
+    }
+    return { totalIssuers: total, maxIssuers: max };
+  }, [activeItems]);
 
   // Keep selected compare items aligned with current taxonomy level
   const selectedItems = activeItems.filter((item) =>
@@ -184,6 +221,41 @@ export function SectorIndustryGalleryTab({
               }`}
             >
               Industri ({industries.length})
+            </button>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Pilihan tampilan galeri industri"
+            className="ieq-seg"
+          >
+            <button
+              type="button"
+              onClick={() => handleDisplayModeChange("cards")}
+              aria-pressed={displayMode === "cards"}
+              data-testid="industry-view-cards"
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors duration-100 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+                displayMode === "cards"
+                  ? "bg-white text-[#0B1221] shadow-xs"
+                  : "text-[#64748B] hover:text-[#0B1221]"
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Photo Cards</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDisplayModeChange("list")}
+              aria-pressed={displayMode === "list"}
+              data-testid="industry-view-list"
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors duration-100 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
+                displayMode === "list"
+                  ? "bg-white text-[#0B1221] shadow-xs"
+                  : "text-[#64748B] hover:text-[#0B1221]"
+              }`}
+            >
+              <List className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Compact List</span>
             </button>
           </div>
         </div>
@@ -289,226 +361,478 @@ export function SectorIndustryGalleryTab({
         </div>
       )}
 
-      {/* Galeri Kartu Industri / Sub-Industri (Container-Query Grid: 4 >=1200px, 3 960-1199px, 2 600-959px, 1 <600px) */}
+      {/* Galeri Kartu Industri / Sub-Industri (Mode 1: Full-Bleed Photo Cards 4/baris · Mode 2: Compact List) */}
       {activeItems.length === 0 ? (
         <div className="rounded-lg border border-[#E6ECF5] bg-white p-8 text-center text-[12px] text-[#64748B]">
           Belum ada data industri terwakili pada sektor ini.
         </div>
-      ) : (
-        <div className="@container w-full">
-          <div
-            data-testid="industry-gallery-grid"
-            className="grid grid-cols-1 gap-3.5 @[600px]:grid-cols-2 @[960px]:grid-cols-3 @[1200px]:grid-cols-4"
-          >
-            {activeItems.map((item) => {
-              const isSelected = selectedCompareCodes.includes(item.code);
-              const theme = getIndustryFallbackTheme(item.code, sectorCode);
-              const resolvedCover =
-                item.code in coverOverrides ? coverOverrides[item.code] : item.coverUrl;
-              const showPhoto = Boolean(resolvedCover && !failedImages[item.code]);
+      ) : displayMode === "cards" ? (
+        <div
+          data-testid="industry-gallery-grid"
+          className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-4 2xl:grid-cols-5"
+        >
+          {activeItems.map((item) => {
+            const isSelected = selectedCompareCodes.includes(item.code);
+            const isTouched = touchedCode === item.code;
+            const theme = getIndustryFallbackTheme(item.code, sectorCode);
+            const resolvedCover =
+              item.code in coverOverrides ? coverOverrides[item.code] : item.coverUrl;
+            const showPhoto = Boolean(resolvedCover && !failedImages[item.code]);
 
-              return (
-                <article
-                  key={item.code}
-                  className={`group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border bg-white transition-colors duration-150 motion-reduce:transition-none ${
-                    isSelected
-                      ? "border-[#2563EB] ring-2 ring-[#2563EB]/25 shadow-sm"
-                      : "border-[#D8E2EE] hover:border-[#2563EB] hover:shadow-md"
-                  }`}
+            const sharePct =
+              totalIssuers > 0 ? (item.issuerCount / totalIssuers) * 100 : null;
+            const lkPct = item.financialCoveragePct;
+            const lkRounded = lkPct !== null ? Math.round(lkPct) : null;
+            const donutRadius = 26;
+            const donutCircumference = 2 * Math.PI * donutRadius;
+            const donutDash =
+              lkPct !== null
+                ? (Math.min(100, Math.max(0, lkPct)) / 100) * donutCircumference
+                : 0;
+            const donutColor =
+              lkPct === null
+                ? "#64748B"
+                : lkPct >= 80
+                  ? "#10B981"
+                  : lkPct >= 40
+                    ? "#F59E0B"
+                    : "#60A5FA";
+            const relativeIssuerWidth =
+              maxIssuers > 0
+                ? Math.min(100, Math.max(4, (item.issuerCount / maxIssuers) * 100))
+                : 0;
+            const lkBarWidth = lkPct !== null ? Math.min(100, Math.max(4, lkPct)) : 0;
+
+            return (
+              <article
+                key={item.code}
+                className={`group relative h-[172px] min-w-0 overflow-hidden rounded-[12px] border bg-[#0B1221] shadow-2xs transition-[border-color,box-shadow] duration-200 focus-within:ring-2 focus-within:ring-[#2563EB]/30 motion-reduce:transition-none sm:h-[188px] ${
+                  isSelected
+                    ? "border-[#2563EB] ring-2 ring-[#2563EB]/35 shadow-sm"
+                    : "border-[#D8E2EE] hover:border-[#2563EB] hover:shadow-md focus-within:border-[#2563EB]"
+                }`}
+              >
+                <Link
+                  href={`/industries/${item.code}`}
+                  aria-label={`Buka profil ${item.name}`}
+                  onClick={(e) => {
+                    if (
+                      typeof window !== "undefined" &&
+                      window.matchMedia("(hover: none)").matches &&
+                      touchedCode !== item.code
+                    ) {
+                      e.preventDefault();
+                      setTouchedCode(item.code);
+                    }
+                  }}
+                  className="relative block h-full w-full focus:outline-none"
                 >
-                  {/* Cover Preview 16:9 (R2 or curated business fallback) */}
-                  <div className="relative aspect-video w-full shrink-0 overflow-hidden">
-                    <Link
-                      href={`/industries/${item.code}`}
-                      aria-label={`Buka profil ${item.name}`}
-                      className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
-                    >
-                      <div
-                        className="h-full w-full"
+                  {/* 100% Full-Bleed Cover Photo */}
+                  <div
+                    className="absolute inset-0 h-full w-full"
+                    style={{
+                      background: `linear-gradient(135deg, ${theme.from}, ${theme.to})`,
+                    }}
+                  >
+                    {showPhoto && resolvedCover ? (
+                      <img
+                        src={resolvedCover}
+                        alt={item.coverAltText || `Ilustrasi aktivitas bisnis ${item.name}`}
+                        loading="lazy"
+                        decoding="async"
+                        onError={() =>
+                          setFailedImages((prev) => ({ ...prev, [item.code]: true }))
+                        }
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                         style={{
-                          background: `linear-gradient(135deg, ${theme.from}, ${theme.to})`,
+                          objectPosition: focalPointToObjectPosition(
+                            item.coverFocalPoint ?? "center"
+                          ),
                         }}
+                      />
+                    ) : (
+                      <svg
+                        viewBox="0 0 320 180"
+                        preserveAspectRatio="xMidYMid slice"
+                        aria-hidden="true"
+                        className="h-full w-full"
                       >
-                        {showPhoto && resolvedCover ? (
-                          <img
-                            src={resolvedCover}
-                            alt={item.coverAltText || `Ilustrasi aktivitas bisnis ${item.name}`}
-                            loading="lazy"
-                            decoding="async"
-                            onError={() =>
-                              setFailedImages((prev) => ({ ...prev, [item.code]: true }))
-                            }
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-                            style={{
-                              objectPosition: focalPointToObjectPosition(
-                                item.coverFocalPoint ?? "center"
-                              ),
-                            }}
-                          />
-                        ) : (
-                          <svg
-                            viewBox="0 0 320 180"
-                            preserveAspectRatio="xMidYMid slice"
-                            aria-hidden="true"
-                            className="h-full w-full"
+                        <defs>
+                          <pattern
+                            id={`ind-grid-${item.code}`}
+                            width="20"
+                            height="20"
+                            patternUnits="userSpaceOnUse"
                           >
-                            <defs>
-                              <pattern
-                                id={`ind-grid-${item.code}`}
-                                width="20"
-                                height="20"
-                                patternUnits="userSpaceOnUse"
-                              >
-                                <path
-                                  d="M 20 0 L 0 0 0 20"
-                                  fill="none"
-                                  stroke="rgba(255,255,255,0.08)"
-                                  strokeWidth="1"
-                                />
-                              </pattern>
-                            </defs>
-                            <rect width="320" height="180" fill={`url(#ind-grid-${item.code})`} />
-                            <circle cx="272" cy="34" r="54" fill="rgba(255,255,255,0.09)" />
                             <path
-                              d="M0 150 L62 102 L124 128 L188 72 L254 114 L320 62 L320 180 L0 180 Z"
-                              fill="rgba(15,23,42,0.32)"
+                              d="M 20 0 L 0 0 0 20"
+                              fill="none"
+                              stroke="rgba(255,255,255,0.08)"
+                              strokeWidth="1"
                             />
-                          </svg>
-                        )}
-                      </div>
-                      <div
-                        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/20 via-transparent to-slate-950/60"
+                          </pattern>
+                        </defs>
+                        <rect width="320" height="180" fill={`url(#ind-grid-${item.code})`} />
+                        <circle cx="272" cy="34" r="54" fill="rgba(255,255,255,0.09)" />
+                        <path
+                          d="M0 150 L62 102 L124 128 L188 72 L254 114 L320 62 L320 180 L0 180 Z"
+                          fill="rgba(15,23,42,0.32)"
+                        />
+                      </svg>
+                    )}
+                  </div>
+
+                  {/* State 1: 100% Full-Bleed Photo + Floating Name only */}
+                  <div
+                    className={`pointer-events-none absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-[#0B1221]/85 via-[#0B1221]/20 to-transparent p-3.5 transition-opacity duration-200 motion-reduce:transition-none ${
+                      isTouched
+                        ? "opacity-0"
+                        : "opacity-100 group-hover:opacity-0 group-focus-within:opacity-0"
+                    }`}
+                  >
+                    <h3 className="line-clamp-2 break-words font-display text-[15px] font-bold leading-snug tracking-[-0.02em] text-white drop-shadow-xs sm:text-[16px]">
+                      {item.name}
+                    </h3>
+                  </div>
+
+                  {/* State 2 (Versi 1): Dark Glass Donut + Proportional Bars on Hover/Touch */}
+                  <div
+                    className={`absolute inset-0 flex flex-col justify-between bg-[#0B1221]/85 p-3.5 text-white backdrop-blur-md transition-opacity duration-200 motion-reduce:transition-none ${
+                      isTouched
+                        ? "opacity-100"
+                        : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+                    }`}
+                  >
+                    {/* Header: Name + Arrow */}
+                    <div className="flex items-center justify-between gap-2 pr-8">
+                      <span className="truncate font-display text-[12.5px] font-bold tracking-[-0.015em] text-white">
+                        {item.name}
+                      </span>
+                      <ArrowUpRight
+                        className="h-3.5 w-3.5 shrink-0 text-[#93C5FD]"
                         aria-hidden="true"
                       />
-                      <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
-                        <span className="rounded border border-white/25 bg-[#0F172A]/80 px-2 py-0.5 font-mono text-[10.5px] font-bold text-white backdrop-blur-[2px]">
-                          {item.code}
-                        </span>
-                        <span className="rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-[#0B1221]">
-                          {item.taxonomyLevel === "sub_industry" ? "Sub-Industri" : "Industri"}
-                        </span>
-                      </div>
-                      <div className="absolute bottom-2 left-2.5 right-2.5 flex items-center gap-1.5 text-[10px] text-white/95">
-                        <Layers className="h-3 w-3 shrink-0" aria-hidden="true" />
-                        <span className="truncate">
-                          {item.taxonomyLevel === "sub_industry"
-                            ? item.parentIndustryName
-                            : item.industryGroupName}
-                        </span>
-                      </div>
-                    </Link>
+                    </div>
 
-                    {/* Admin-only quick photo upload/delete controls */}
-                    {isAdmin && (
-                      <div className="absolute right-2 bottom-2 z-10 flex items-center gap-1">
-                        <button
-                          type="button"
-                          disabled={uploadingCode === item.code}
-                          onClick={() => handleTriggerUpload(item)}
-                          aria-label={`Unggah foto cover 16:9 untuk ${item.name}`}
-                          className="inline-flex items-center gap-1 rounded border border-white/25 bg-[#0B1221]/90 px-2 py-0.5 text-[10px] font-medium text-white hover:bg-[#2563EB] disabled:opacity-50"
+                    {/* Middle: SVG LK Donut + 2 Proportional Metric Bars */}
+                    <div className="flex items-center gap-3">
+                      <svg
+                        width="62"
+                        height="62"
+                        viewBox="0 0 64 64"
+                        className="shrink-0"
+                        aria-label={`Coverage LK ${lkRounded !== null ? `${lkRounded}%` : "N/A"}`}
+                      >
+                        <circle
+                          cx="32"
+                          cy="32"
+                          r={donutRadius}
+                          fill="none"
+                          stroke="rgba(255,255,255,0.14)"
+                          strokeWidth="6"
+                        />
+                        <circle
+                          cx="32"
+                          cy="32"
+                          r={donutRadius}
+                          fill="none"
+                          stroke={donutColor}
+                          strokeWidth="6"
+                          strokeDasharray={`${donutDash} ${donutCircumference}`}
+                          strokeLinecap="round"
+                          transform="rotate(-90 32 32)"
+                        />
+                        <text
+                          x="32"
+                          y="31"
+                          textAnchor="middle"
+                          fill="#FFFFFF"
+                          className="font-mono text-[12px] font-bold"
                         >
-                          <Camera className="h-3 w-3" aria-hidden="true" />
-                          <span>{uploadingCode === item.code ? "..." : "Foto"}</span>
-                        </button>
-                        {showPhoto && (
-                          <button
-                            type="button"
-                            disabled={uploadingCode === item.code}
-                            onClick={() => void handleDeleteCover(item.code)}
-                            aria-label={`Hapus foto cover ${item.name}`}
-                            className="inline-flex items-center rounded border border-white/25 bg-[#991B1B]/90 p-1 text-white hover:bg-[#DC2626] disabled:opacity-50"
-                          >
-                            <Trash2 className="h-3 w-3" aria-hidden="true" />
-                          </button>
-                        )}
+                          {lkRounded !== null ? `${lkRounded}%` : "N/A"}
+                        </text>
+                        <text
+                          x="32"
+                          y="42"
+                          textAnchor="middle"
+                          fill="#94A3B8"
+                          className="text-[7.5px] font-semibold tracking-wider"
+                        >
+                          LK
+                        </text>
+                      </svg>
+
+                      <div className="min-w-0 flex-1 space-y-2 tabular-nums">
+                        <div>
+                          <div className="flex items-baseline justify-between gap-1 text-[10.5px]">
+                            <span className="text-[#CBD5E1]">Emiten</span>
+                            <span className="font-mono font-bold text-white">
+                              {formatTileInteger(item.issuerCount)}{" "}
+                              <span className="font-medium text-[#93C5FD]">
+                                ({formatTilePct(sharePct)})
+                              </span>
+                            </span>
+                          </div>
+                          <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                            <div
+                              className="h-full rounded-full bg-[#3B82F6]"
+                              style={{ width: `${relativeIssuerWidth}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className="flex items-baseline justify-between gap-1 text-[10.5px]">
+                            <span className="text-[#CBD5E1]">Ber-LK</span>
+                            <span className="font-mono font-bold text-white">
+                              {item.issuersWithFinancials}/{item.issuerCount}
+                            </span>
+                          </div>
+                          <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                            <div
+                              className="h-full rounded-full bg-[#10B981]"
+                              style={{ width: `${lkBarWidth}%` }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Footer spacer reserved for interactive compare/filter controls */}
+                    <div className="h-[22px]" aria-hidden="true" />
+                  </div>
+                </Link>
+
+                {/* Interactive Footer Controls overlaid cleanly in State 2 */}
+                <div
+                  className={`absolute inset-x-3 bottom-2.5 z-20 flex items-center justify-between gap-1.5 border-t border-white/12 pt-1.5 text-[10px] transition-opacity duration-200 motion-reduce:transition-none ${
+                    isTouched
+                      ? "opacity-100"
+                      : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    data-testid={`compare-ind-${item.code}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleToggleCompare(item.code);
+                    }}
+                    aria-pressed={isSelected}
+                    className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white ${
+                      isSelected
+                        ? "bg-[#2563EB] text-white"
+                        : "text-[#CBD5E1] hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    {isSelected ? (
+                      <CheckSquare className="h-3 w-3" aria-hidden="true" />
+                    ) : (
+                      <Square className="h-3 w-3" aria-hidden="true" />
+                    )}
+                    <span>{isSelected ? "Dipilih" : "Bandingkan"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid={`view-issuers-ind-${item.code}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onViewIssuersForTaxonomy(item);
+                    }}
+                    className="inline-flex items-center gap-1 rounded border border-white/20 bg-white/10 px-1.5 py-0.5 font-medium text-white hover:bg-[#2563EB] hover:border-[#2563EB] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
+                  >
+                    <Filter className="h-2.5 w-2.5" aria-hidden="true" />
+                    <span>Emiten</span>
+                  </button>
+                </div>
+
+                {/* Admin-only subtle camera/trash icons on hover/focus */}
+                {isAdmin && (
+                  <div
+                    className={`absolute top-2.5 right-2.5 z-20 flex items-center gap-1 transition-opacity duration-150 ${
+                      isTouched
+                        ? "opacity-100"
+                        : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      disabled={uploadingCode === item.code}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleTriggerUpload(item);
+                      }}
+                      aria-label={`Unggah foto cover 16:9 untuk ${item.name}`}
+                      title={`Edit foto ${item.name}`}
+                      className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-white/25 bg-[#0B1221]/85 text-white shadow-xs hover:bg-[#2563EB] disabled:opacity-50"
+                    >
+                      <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    {showPhoto && (
+                      <button
+                        type="button"
+                        disabled={uploadingCode === item.code}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleDeleteCover(item.code);
+                        }}
+                        aria-label={`Hapus foto cover ${item.name}`}
+                        title={`Hapus foto ${item.name}`}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-white/25 bg-[#991B1B]/90 text-white shadow-xs hover:bg-[#DC2626] disabled:opacity-50"
+                      >
+                        <Trash2 className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        /* Mode 2: Compact List */
+        <div data-testid="industry-gallery-list" className="space-y-2">
+          {activeItems.map((item) => {
+            const isSelected = selectedCompareCodes.includes(item.code);
+            const theme = getIndustryFallbackTheme(item.code, sectorCode);
+            const resolvedCover =
+              item.code in coverOverrides ? coverOverrides[item.code] : item.coverUrl;
+            const showPhoto = Boolean(resolvedCover && !failedImages[item.code]);
+            const sharePct =
+              totalIssuers > 0 ? (item.issuerCount / totalIssuers) * 100 : null;
+            const shareWidth =
+              maxIssuers > 0
+                ? Math.min(100, Math.max(4, (item.issuerCount / maxIssuers) * 100))
+                : 0;
+
+            return (
+              <div
+                key={item.code}
+                className={`group flex items-center gap-2.5 rounded-[10px] border bg-white px-3 py-2 transition-colors duration-150 ${
+                  isSelected
+                    ? "border-[#2563EB] ring-1 ring-[#2563EB]/25"
+                    : "border-[#D8E2EE] hover:border-[#2563EB] hover:shadow-xs"
+                }`}
+              >
+                <button
+                  type="button"
+                  data-testid={`compare-ind-${item.code}`}
+                  onClick={() => handleToggleCompare(item.code)}
+                  aria-pressed={isSelected}
+                  aria-label={`Bandingkan ${item.name}`}
+                  className="shrink-0 rounded p-1 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#2563EB]"
+                >
+                  {isSelected ? (
+                    <CheckSquare className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
+                  ) : (
+                    <Square className="h-4 w-4 text-[#94A3B8]" aria-hidden="true" />
+                  )}
+                </button>
+
+                <Link
+                  href={`/industries/${item.code}`}
+                  className="flex min-w-0 flex-1 items-center gap-3 focus:outline-none"
+                >
+                  <div
+                    className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-[#CBD5E1]"
+                    style={{
+                      background: `linear-gradient(135deg, ${theme.from}, ${theme.to})`,
+                    }}
+                  >
+                    {showPhoto && resolvedCover ? (
+                      <img
+                        src={resolvedCover}
+                        alt={item.coverAltText || `Thumbnail ${item.name}`}
+                        loading="lazy"
+                        decoding="async"
+                        onError={() =>
+                          setFailedImages((prev) => ({ ...prev, [item.code]: true }))
+                        }
+                        className="h-full w-full object-cover"
+                        style={{
+                          objectPosition: focalPointToObjectPosition(
+                            item.coverFocalPoint ?? "center"
+                          ),
+                        }}
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center font-mono text-[10px] font-bold text-white/90">
+                        {item.code.slice(-4)}
                       </div>
                     )}
                   </div>
 
-                  {/* Body (actions pinned to bottom via mt-auto) */}
-                  <div className="flex flex-1 flex-col p-3.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <Link
-                        href={`/industries/${item.code}`}
-                        className="min-w-0 flex-1 break-words text-[13.5px] font-semibold leading-snug text-[#0B1221] hover:text-[#2563EB] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded"
-                      >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="truncate text-[12.5px] font-semibold text-[#0B1221] group-hover:text-[#2563EB] sm:text-[13px]">
                         {item.name}
-                      </Link>
-                      <div className="shrink-0">
+                      </span>
+                      <div className="hidden shrink-0 sm:block">
                         <ArchetypeBadge archetype={item.accountingArchetype} />
                       </div>
                     </div>
-
-                    <p className="mt-1.5 line-clamp-2 text-[11.5px] leading-relaxed text-[#64748B]">
-                      {item.principalActivities ??
-                        "Belum ada ringkasan profil lokal IDX untuk taksonomi ini."}
-                    </p>
-
-                    <div className="mt-auto pt-3 space-y-2.5">
-                      {/* Emiten unik & Coverage LK */}
-                      <div className="grid grid-cols-2 gap-2 rounded-md border border-[#E6ECF5] bg-[#F8FAFD] px-2.5 py-2 text-[11px] tabular-nums">
-                        <div className="min-w-0">
-                          <div className="text-[10px] uppercase text-[#64748B]">Emiten Unik</div>
-                          <div className="font-bold text-[#0B1221]">
-                            {formatTileInteger(item.issuerCount)} emiten
-                          </div>
-                        </div>
-                        <div className="min-w-0 text-right">
-                          <div className="text-[10px] uppercase text-[#64748B]">Coverage LK</div>
-                          <div className="font-bold text-[#0B1221]">
-                            {item.issuersWithFinancials}/{item.issuerCount} (
-                            {formatTilePct(item.financialCoveragePct, 0)})
-                          </div>
-                        </div>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <div className="h-1.5 w-full max-w-[160px] overflow-hidden rounded-full bg-[#E6ECF5]">
+                        <div
+                          className="h-full rounded-full bg-[#2563EB]"
+                          style={{ width: `${shareWidth}%` }}
+                        />
                       </div>
-
-                      {/* Actions pinned at bottom */}
-                      <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-[#F1F5F9] pt-2.5 text-[11px]">
-                        <button
-                          type="button"
-                          data-testid={`compare-ind-${item.code}`}
-                          onClick={() => handleToggleCompare(item.code)}
-                          aria-pressed={isSelected}
-                          className={`inline-flex items-center gap-1 rounded px-2 py-1 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] ${
-                            isSelected
-                              ? "bg-[#EEF4FB] text-[#0B1221]"
-                              : "text-[#475569] hover:bg-[#F6F8FC] hover:text-[#0B1221]"
-                          }`}
-                        >
-                          {isSelected ? (
-                            <CheckSquare className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
-                          ) : (
-                            <Square className="h-3.5 w-3.5 text-[#94A3B8]" aria-hidden="true" />
-                          )}
-                          <span>{isSelected ? "Dipilih" : "Bandingkan"}</span>
-                        </button>
-
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            data-testid={`view-issuers-ind-${item.code}`}
-                            onClick={() => onViewIssuersForTaxonomy(item)}
-                            className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2.5 py-1 font-medium text-[#0B1221] hover:border-[#2563EB] hover:bg-[#EEF4FB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
-                          >
-                            <Filter className="h-3 w-3 text-[#2563EB]" aria-hidden="true" />
-                            <span>Lihat Emiten</span>
-                          </button>
-                          <Link
-                            href={`/industries/${item.code}`}
-                            aria-label={`Detail profil ${item.name}`}
-                            className="inline-flex items-center rounded bg-[#0B1221] p-1.5 text-white hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
-                          >
-                            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                          </Link>
-                        </div>
-                      </div>
+                      <span className="text-[10.5px] text-[#64748B] tabular-nums sm:hidden">
+                        {formatTileInteger(item.issuerCount)} ({formatTilePct(sharePct)})
+                      </span>
                     </div>
                   </div>
-                </article>
-              );
-            })}
-          </div>
+
+                  <div className="hidden shrink-0 text-right tabular-nums sm:block sm:min-w-[92px]">
+                    <div className="text-[13px] font-bold text-[#0B1221]">
+                      {formatTileInteger(item.issuerCount)}{" "}
+                      <span className="text-[10.5px] font-normal text-[#64748B]">emiten</span>
+                    </div>
+                    <div className="text-[10.5px] font-semibold text-[#2563EB]">
+                      {formatTilePct(sharePct)} share
+                    </div>
+                  </div>
+
+                  <div className="hidden shrink-0 text-right text-[11px] text-[#64748B] tabular-nums md:block md:min-w-[96px]">
+                    <div className="font-semibold text-[#0B1221]">
+                      {item.issuersWithFinancials}/{item.issuerCount} LK
+                    </div>
+                    <div>{formatTilePct(item.financialCoveragePct, 0)} cover</div>
+                  </div>
+
+                  <ArrowUpRight
+                    className="h-4 w-4 shrink-0 text-[#64748B] transition-colors group-hover:text-[#2563EB]"
+                    aria-hidden="true"
+                  />
+                </Link>
+
+                <button
+                  type="button"
+                  data-testid={`view-issuers-ind-${item.code}`}
+                  onClick={() => onViewIssuersForTaxonomy(item)}
+                  className="hidden shrink-0 items-center gap-1 rounded-md border border-[#CBD5E1] bg-[#F8FAFD] px-2 py-1 text-[10.5px] font-medium text-[#0B1221] hover:border-[#2563EB] hover:bg-[#EEF4FB] sm:inline-flex"
+                >
+                  <Filter className="h-3 w-3 text-[#2563EB]" aria-hidden="true" />
+                  <span>Emiten</span>
+                </button>
+
+                {isAdmin && (
+                  <button
+                    type="button"
+                    disabled={uploadingCode === item.code}
+                    onClick={() => handleTriggerUpload(item)}
+                    aria-label={`Unggah foto cover 16:9 untuk ${item.name}`}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#CBD5E1] bg-[#F8FAFD] px-2 py-1 text-[10.5px] font-medium text-[#475569] hover:border-[#2563EB] hover:bg-[#EEF4FB] hover:text-[#0B1221]"
+                  >
+                    <Camera className="h-3 w-3" aria-hidden="true" />
+                    <span className="hidden sm:inline">Foto</span>
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
