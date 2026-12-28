@@ -28,7 +28,28 @@ import {
   type ActiveFilterChip,
 } from "@/components/ui/InstitutionalPrimitives";
 import { getSectorMonogramTheme } from "@/lib/company-logos";
+import { resolveSectorModules } from "@/lib/company-research";
 import { formatNullableNumber } from "@/lib/utils";
+
+function formatMacroDriverChip(code: string): string {
+  const known: Record<string, string> = {
+    NEWCASTLE_COAL: "Newcastle Coal",
+    BRENT_CRUDE: "Brent Crude",
+    USD_IDR_RATE: "USD/IDR",
+    BI_POLICY_RATE: "BI-Rate",
+    NICKEL_LME: "Nickel LME",
+    GOLD_PRICE: "Gold Price",
+    CPO_PRICE: "CPO Price",
+    ID_CPI_YOY: "Inflasi CPI",
+    ID_RETAIL_SALES: "Retail Sales",
+    US_10Y_YIELD: "US 10Y Yield",
+  };
+  if (known[code]) return known[code];
+  return code
+    .replace(/_/g, " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
 
 export interface CompanySnapshotRow {
   companyId: string;
@@ -1360,6 +1381,106 @@ export function IssuerDirectoryClient({
                       <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
                   </div>
+
+                  {/* Overview Business Model (Opsi 1 — Structured Business Canvas Mini, merged in same container) */}
+                  {(() => {
+                    const { primary: mod } = resolveSectorModules(
+                      activePreviewRow.sectorCode,
+                      activePreviewRow.subIndustryCode
+                    );
+                    const topProducts = mod.productCategories.slice(0, 3);
+                    const topAssets = mod.assetTypes.slice(0, 3);
+                    const topDrivers = mod.linkedMacroCodes.slice(0, 4);
+                    const topKpis = mod.recommendedKpis.slice(0, 4);
+
+                    return (
+                      <div className="space-y-2.5 border-t border-[#E6ECF5] pt-3.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="text-[12px] font-bold tracking-tight text-[#0B1221]">
+                            Overview Business Model
+                          </h3>
+                          <span className="rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 text-[9.5px] font-semibold text-[#1D4ED8]">
+                            {activePreviewRow.subIndustryName
+                              ? "Basis: Sub-Industri"
+                              : `Basis: ${mod.shortLabel}`}
+                          </span>
+                        </div>
+
+                        <p className="text-[11.5px] leading-relaxed text-[#475569]">
+                          <strong className="font-semibold text-[#0B1221]">{mod.titleId}</strong>
+                          {activePreviewRow.subIndustryName
+                            ? ` — fokus pada ${activePreviewRow.subIndustryName}.`
+                            : "."}
+                        </p>
+
+                        <div className="space-y-2">
+                          {/* Model Pendapatan & Aset */}
+                          <div className="rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-2.5 py-2">
+                            <div className="text-[9.5px] font-bold uppercase tracking-wider text-[#64748B]">
+                              Produk &amp; Aset Inti
+                            </div>
+                            <div className="mt-1 text-[11px] font-medium leading-snug text-[#0B1221]">
+                              {topProducts.join(" · ")}
+                            </div>
+                            <div className="mt-0.5 text-[10.5px] text-[#64748B]">
+                              Aset: {topAssets.join(", ")}
+                            </div>
+                          </div>
+
+                          {/* Driver & Sensitivitas Utama */}
+                          {topDrivers.length > 0 && (
+                            <div className="rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-2.5 py-2">
+                              <div className="text-[9.5px] font-bold uppercase tracking-wider text-[#64748B]">
+                                Driver &amp; Sensitivitas Utama
+                              </div>
+                              <div className="mt-1.5 flex flex-wrap gap-1">
+                                {topDrivers.map((drv) => (
+                                  <Link
+                                    key={drv}
+                                    href={`/drivers${activePreviewRow.sectorCode ? `?sector=${encodeURIComponent(activePreviewRow.sectorCode)}` : ""}`}
+                                    className="rounded border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 text-[10px] font-semibold text-[#1D4ED8] hover:bg-[#DBEAFE]"
+                                  >
+                                    {formatMacroDriverChip(drv)}
+                                  </Link>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* KPI Kunci Analisis */}
+                          {topKpis.length > 0 && (
+                            <div className="rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-2.5 py-2">
+                              <div className="text-[9.5px] font-bold uppercase tracking-wider text-[#64748B]">
+                                KPI Kunci Analisis
+                              </div>
+                              <div className="mt-1.5 flex flex-wrap gap-1">
+                                {topKpis.map((kpi) => (
+                                  <span
+                                    key={kpi.code}
+                                    title={kpi.description}
+                                    className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-[#1E293B]"
+                                  >
+                                    {kpi.label}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex items-center justify-between pt-0.5 text-[11px]">
+                          <span className="text-[#64748B]">{mod.shortLabel}</span>
+                          <Link
+                            href={`/companies/${activePreviewRow.primaryTicker}?tab=business`}
+                            className="inline-flex items-center gap-0.5 font-semibold text-[#2563EB] hover:underline"
+                          >
+                            <span>Business &amp; Assets</span>
+                            <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               );
             })() : (
