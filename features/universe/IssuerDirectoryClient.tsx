@@ -709,6 +709,7 @@ export function IssuerDirectoryClient({
                       Sector {sort === "sector" ? (order === "asc" ? "↑" : "↓") : ""}
                     </button>
                   </th>
+                  <th className="px-3.5 py-3 whitespace-nowrap">Sub-Industri</th>
                   <th className="border-l border-[#F1F5F9] px-4 py-3 text-right whitespace-nowrap">
                     Price
                   </th>
@@ -812,7 +813,23 @@ export function IssuerDirectoryClient({
                         )}
                       </td>
 
-                      {/* Col 4: Price (Stockbit bold right-aligned tabular numerals; — when EOD unavailable) */}
+                      {/* Col 4: Sub-Industri (single-line truncated link to /industries/[code]) */}
+                      <td className="max-w-[210px] px-3.5 py-2.5">
+                        {r.subIndustryCode && r.subIndustryName ? (
+                          <Link
+                            href={`/industries/${r.subIndustryCode}`}
+                            onClick={(e) => e.stopPropagation()}
+                            title={`${r.subIndustryCode} · ${r.subIndustryName}`}
+                            className="block truncate text-[12px] text-[#475569] hover:text-[#2563EB] hover:underline"
+                          >
+                            {r.subIndustryName}
+                          </Link>
+                        ) : (
+                          <span className="text-[12px] text-[#94A3B8]">—</span>
+                        )}
+                      </td>
+
+                      {/* Col 5: Price (Stockbit bold right-aligned tabular numerals; — when EOD unavailable) */}
                       <td className="border-l border-[#F1F5F9] px-4 py-2.5 text-right font-mono text-[13px] font-bold tabular-nums whitespace-nowrap">
                         {r.closePriceIdr !== null && r.closePriceIdr !== undefined ? (
                           <span className="text-[#059669]">
@@ -839,7 +856,7 @@ export function IssuerDirectoryClient({
                 })}
                 {!loading && rows.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-[12px] text-[#64748B]">
+                    <td colSpan={7} className="px-4 py-10 text-center text-[12px] text-[#64748B]">
                       Tidak ada emiten yang cocok dengan filter aktif.{" "}
                       <button
                         type="button"
