@@ -23,5 +23,8 @@
       "binding": "RAW_BUCKET",
       "bucket_name": "ieq-local-raw"
     }
-  ]
+  ],
+  "triggers": {
+    "crons": ["30 10 * * 1-5"]
+  }
 }

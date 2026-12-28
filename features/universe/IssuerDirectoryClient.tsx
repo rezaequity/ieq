@@ -9,6 +9,7 @@ import {
   Download,
   FileSpreadsheet,
   FileText,
+  RefreshCw,
   Scale,
   Search,
   SlidersHorizontal,
@@ -193,6 +194,9 @@ export function IssuerDirectoryClient({
   const [order, setOrder] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(initialMeta.page);
   const [loading, setLoading] = useState(false);
+  const [syncingEod, setSyncingEod] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [rightTab, setRightTab] = useState<"preview" | "summary">("preview");
   const [compareBasket, setCompareBasket] = useState<CompanySnapshotRow[]>([]);
   const [topSectors, setTopSectors] = useState<
@@ -301,7 +305,49 @@ export function IssuerDirectoryClient({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [q, exchange, sector, board, mappedOnly, status, confidence, specialCase, hasFinancials, sort, order, page]);
+  }, [q, exchange, sector, board, mappedOnly, status, confidence, specialCase, hasFinancials, sort, order, page, reloadTick]);
+
+  const handleTriggerEodSync = async () => {
+    if (syncingEod) return;
+    const targetEx = exchange || "IDX";
+    setSyncingEod(true);
+    setSyncNotice(null);
+    try {
+      const res = await fetch("/api/v1/admin/eod-sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ exchangeCode: targetEx, limit: 200 }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        data?: {
+          updatedCount: number;
+          requestedCount: number;
+          recomputedCount: number;
+          asOfDate: string | null;
+        };
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.data) {
+        setSyncNotice({
+          ok: false,
+          text: json.error?.message || `Gagal sinkronisasi EOD ${targetEx}.`,
+        });
+        return;
+      }
+      const d = json.data;
+      setSyncNotice({
+        ok: true,
+        text: `Sync ${targetEx} selesai: ${d.updatedCount}/${d.requestedCount} emiten diperbarui${
+          d.asOfDate ? ` (per ${d.asOfDate})` : ""
+        }${d.recomputedCount > 0 ? ` · ${d.recomputedCount} rasio dihitung ulang` : ""}.`,
+      });
+      setReloadTick((t) => t + 1);
+    } catch {
+      setSyncNotice({ ok: false, text: "Gagal terhubung ke layanan sinkronisasi EOD." });
+    } finally {
+      setSyncingEod(false);
+    }
+  };
 
   const handleSort = (col: typeof sort) => {
     if (sort === col) {
@@ -507,16 +553,51 @@ export function IssuerDirectoryClient({
           </div>
 
           {canEdit && (
-            <Link
-              href="/financial-database"
-              className="ieq-press inline-flex items-center gap-1.5 rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-2.5 py-1.5 text-[11.5px] font-semibold text-[#475569] hover:border-[#2563EB]/40 hover:bg-white hover:text-[#0B1221]"
-            >
-              <Upload className="h-3.5 w-3.5 text-[#059669]" aria-hidden="true" />
-              <span>Kelola LK</span>
-            </Link>
+            <>
+              <button
+                type="button"
+                disabled={syncingEod}
+                onClick={() => void handleTriggerEodSync()}
+                className="ieq-press inline-flex items-center gap-1.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1.5 text-[11.5px] font-semibold text-[#1D4ED8] hover:bg-[#DBEAFE] disabled:opacity-50"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${syncingEod ? "animate-spin" : ""}`}
+                  aria-hidden="true"
+                />
+                <span>{syncingEod ? "Syncing..." : `Sync Harga ${exchange || "IDX"}`}</span>
+              </button>
+              <Link
+                href="/financial-database"
+                className="ieq-press inline-flex items-center gap-1.5 rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-2.5 py-1.5 text-[11.5px] font-semibold text-[#475569] hover:border-[#2563EB]/40 hover:bg-white hover:text-[#0B1221]"
+              >
+                <Upload className="h-3.5 w-3.5 text-[#059669]" aria-hidden="true" />
+                <span>Kelola LK</span>
+              </Link>
+            </>
           )}
         </div>
       </div>
+
+      {syncNotice && (
+        <div
+          role="status"
+          className={`flex items-center justify-between gap-2 rounded-lg border px-3.5 py-2 text-[12px] font-medium ${
+            syncNotice.ok
+              ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]"
+              : "border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]"
+          }`}
+        >
+          <span>{syncNotice.text}</span>
+          <button
+            type="button"
+            onClick={() => setSyncNotice(null)}
+            aria-label="Tutup notifikasi sync"
+            className="rounded p-0.5 hover:bg-black/5"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* 2-Container Split Layout (Opsi 1: 65% Left Directory Table : 35% Right Research Workbench) */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
