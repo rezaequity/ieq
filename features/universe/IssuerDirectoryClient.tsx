@@ -751,7 +751,7 @@ export function IssuerDirectoryClient({
                       name={r.officialName}
                       sectorCode={r.sectorCode}
                       logoUrl={r.logoUrl}
-                      size="md"
+                      size="lg"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -909,7 +909,7 @@ export function IssuerDirectoryClient({
                               name={r.officialName}
                               sectorCode={r.sectorCode}
                               logoUrl={r.logoUrl}
-                              size="md"
+                              size="lg"
                             />
                           </button>
                           <div className="min-w-0 flex-1">
@@ -1060,7 +1060,7 @@ export function IssuerDirectoryClient({
                     name={selectedRow.officialName}
                     sectorCode={selectedRow.sectorCode}
                     logoUrl={selectedRow.logoUrl}
-                    size="md"
+                    size="lg"
                   />
                   <div className="min-w-0">
                     <div className="truncate font-display text-[14px] font-bold leading-snug text-[#0B1221]">
@@ -1234,7 +1234,7 @@ export function IssuerDirectoryClient({
                       name={activePreviewRow.officialName}
                       sectorCode={activePreviewRow.sectorCode}
                       logoUrl={activePreviewRow.logoUrl}
-                      size="md"
+                      size="lg"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">

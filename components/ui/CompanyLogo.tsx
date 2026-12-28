@@ -16,7 +16,7 @@ const SIZE_STYLES = {
   xs: { box: "h-6 w-6", radius: "rounded", text: "text-[8px]", pad: "p-0.5" },
   sm: { box: "h-7 w-7", radius: "rounded-md", text: "text-[9px]", pad: "p-1" },
   md: { box: "h-8 w-8", radius: "rounded-md", text: "text-[9.5px]", pad: "p-1" },
-  lg: { box: "h-11 w-11", radius: "rounded-lg", text: "text-[12px]", pad: "p-1.5" },
+  lg: { box: "h-11 w-11", radius: "rounded-lg", text: "text-[12px]", pad: "p-1" },
 } as const;
 
 export function CompanyLogo({
