@@ -493,13 +493,13 @@ export function IssuerDirectoryClient({
                 className="h-9 rounded-lg border border-[#CBD5E1] bg-white px-2.5 text-[12px] font-medium text-[#0B1221] focus:border-[#2563EB] sm:w-[155px]"
               >
                 <option value="">Semua Bursa (7)</option>
-                <option value="IDX">IDX · Indonesia</option>
-                <option value="NSE">NSE · India</option>
-                <option value="BSE">BSE · India</option>
-                <option value="NASDAQ">NASDAQ · US</option>
-                <option value="NYSE">NYSE · US</option>
-                <option value="SET">SET · Thailand</option>
-                <option value="MYX">MYX · Malaysia</option>
+                <option value="IDX">IDX - Indonesia</option>
+                <option value="NSE">NSE - India</option>
+                <option value="BSE">BSE - India</option>
+                <option value="NASDAQ">NASDAQ - US</option>
+                <option value="NYSE">NYSE - US</option>
+                <option value="SET">SET - Thailand</option>
+                <option value="MYX">MYX - Malaysia</option>
               </select>
 
               <div className="min-w-0 sm:w-[215px]">
