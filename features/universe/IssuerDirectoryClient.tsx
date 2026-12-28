@@ -121,6 +121,25 @@ function resolveExchangeAndTicker(row: CompanySnapshotRow): {
   };
 }
 
+function formatNativePrice(row: CompanySnapshotRow): string | null {
+  if (row.closePriceIdr === null || row.closePriceIdr === undefined) return null;
+  const { exchangeLabel } = resolveExchangeAndTicker(row);
+  const ccy = (row.reportingCurrency || "").trim().toUpperCase();
+  if (exchangeLabel === "NASDAQ" || exchangeLabel === "NYSE" || ccy === "USD") {
+    return `$${row.closePriceIdr.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+  if (exchangeLabel === "NSE" || exchangeLabel === "BSE" || ccy === "INR") {
+    return `₹${row.closePriceIdr.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+  }
+  if (exchangeLabel === "SET" || ccy === "THB") {
+    return `฿${row.closePriceIdr.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+  if (exchangeLabel === "MYX" || ccy === "MYR") {
+    return `RM ${row.closePriceIdr.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+  return formatNullableNumber(row.closePriceIdr, { decimals: 0 });
+}
+
 function formatCompactMcap(row: CompanySnapshotRow): string | null {
   if (row.marketCapIdrBn !== null && row.marketCapIdrBn !== undefined) {
     if (Math.abs(row.marketCapIdrBn) >= 1000) {
@@ -132,6 +151,12 @@ function formatCompactMcap(row: CompanySnapshotRow): string | null {
     return `Rp ${formatNullableNumber(row.marketCapIdrBn, { decimals: 0 })} B`;
   }
   if (row.marketCapUsdMn !== null && row.marketCapUsdMn !== undefined) {
+    if (Math.abs(row.marketCapUsdMn) >= 1_000_000) {
+      return `$${(row.marketCapUsdMn / 1_000_000).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })} T`;
+    }
     if (Math.abs(row.marketCapUsdMn) >= 1000) {
       return `$${(row.marketCapUsdMn / 1000).toLocaleString("en-US", {
         minimumFractionDigits: 1,
@@ -908,10 +933,8 @@ export function IssuerDirectoryClient({
 
                   <div className="shrink-0 text-right font-mono tabular-nums">
                     <div className="text-[12.5px] font-bold">
-                      {r.closePriceIdr !== null && r.closePriceIdr !== undefined ? (
-                        <span className="text-[#059669]">
-                          {formatNullableNumber(r.closePriceIdr, { decimals: 0 })}
-                        </span>
+                      {formatNativePrice(r) ? (
+                        <span className="text-[#059669]">{formatNativePrice(r)}</span>
                       ) : (
                         <span className="font-normal text-[#94A3B8]">—</span>
                       )}
@@ -1099,10 +1122,8 @@ export function IssuerDirectoryClient({
                       {/* Col 3: Price / Market Cap (Stacked right-aligned tabular-nums) */}
                       <td className="border-l border-[#F1F5F9] px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">
                         <div className="text-[12.5px] font-bold">
-                          {r.closePriceIdr !== null && r.closePriceIdr !== undefined ? (
-                            <span className="text-[#059669]">
-                              {formatNullableNumber(r.closePriceIdr, { decimals: 0 })}
-                            </span>
+                          {formatNativePrice(r) ? (
+                            <span className="text-[#059669]">{formatNativePrice(r)}</span>
                           ) : (
                             <span className="font-normal text-[#94A3B8]">—</span>
                           )}
@@ -1366,10 +1387,9 @@ export function IssuerDirectoryClient({
 
                       <div className="shrink-0 text-right font-mono tabular-nums">
                         <div className="text-[14.5px] font-bold leading-tight">
-                          {activePreviewRow.closePriceIdr !== null &&
-                          activePreviewRow.closePriceIdr !== undefined ? (
+                          {formatNativePrice(activePreviewRow) ? (
                             <span className="text-[#059669]">
-                              {formatNullableNumber(activePreviewRow.closePriceIdr, { decimals: 0 })}
+                              {formatNativePrice(activePreviewRow)}
                             </span>
                           ) : (
                             <span className="font-normal text-[#94A3B8]">—</span>

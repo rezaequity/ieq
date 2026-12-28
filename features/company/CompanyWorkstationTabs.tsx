@@ -32,6 +32,7 @@ import {
   type CompanyResearchWorkspacePayload,
 } from "@/features/company/SectorBusinessAssetsPanel";
 import { CompanyResearchManagerModal } from "@/features/company/CompanyResearchManagerModal";
+import { ShareholdersPanel } from "@/components/company/ShareholdersPanel";
 import { useUiMode } from "@/components/layout/UiModeProvider";
 import {
   TerminalCompanyRightRail,
@@ -646,6 +647,7 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
                 </div>
               )}
             </div>
+            <ShareholdersPanel ticker={company.primaryTicker} canEdit={canEdit} />
           </aside>
           )}
         </div>
