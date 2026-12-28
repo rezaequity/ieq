@@ -26,13 +26,14 @@ import {
   type ActiveFilterChip,
 } from "@/components/ui/InstitutionalPrimitives";
 import { getSectorMonogramTheme } from "@/lib/company-logos";
-import { formatRatioDisplayValue } from "@/lib/ratio-registry";
 import { formatNullableNumber } from "@/lib/utils";
 
 export interface CompanySnapshotRow {
   companyId: string;
   primaryTicker: string;
   officialName: string;
+  exchangeCode?: string | null;
+  reportingCurrency?: string | null;
   sectorCode: string | null;
   sectorName: string | null;
   subIndustryCode: string | null;
@@ -45,7 +46,9 @@ export interface CompanySnapshotRow {
   reviewStatus: string | null;
   listingBoard: string | null;
   listingStatus: string;
+  closePriceIdr?: number | null;
   marketCapIdrBn: number | null;
+  marketCapUsdMn?: number | null;
   revGrowthPct: number | null;
   roePct?: number | null;
   hasFinancials: number;
@@ -74,6 +77,46 @@ function boardLabelId(board: string | null): string {
   if (board === "Acceleration") return "Akselerasi";
   if (board === "Watchlist") return "Pemantauan Khusus";
   return board;
+}
+
+function resolveExchangeAndTicker(row: CompanySnapshotRow): {
+  exchangeLabel: string;
+  bareTicker: string;
+} {
+  const raw = row.primaryTicker.trim().toUpperCase();
+  if (raw.includes(":")) {
+    const [ex, tk] = raw.split(":");
+    return {
+      exchangeLabel: row.exchangeCode?.trim().toUpperCase() || ex || "IDX",
+      bareTicker: tk || raw,
+    };
+  }
+  return {
+    exchangeLabel: row.exchangeCode?.trim().toUpperCase() || "IDX",
+    bareTicker: raw,
+  };
+}
+
+function formatCompactMcap(row: CompanySnapshotRow): string | null {
+  if (row.marketCapIdrBn !== null && row.marketCapIdrBn !== undefined) {
+    if (Math.abs(row.marketCapIdrBn) >= 1000) {
+      return `Rp ${(row.marketCapIdrBn / 1000).toLocaleString("en-US", {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      })} T`;
+    }
+    return `Rp ${formatNullableNumber(row.marketCapIdrBn, { decimals: 0 })} B`;
+  }
+  if (row.marketCapUsdMn !== null && row.marketCapUsdMn !== undefined) {
+    if (Math.abs(row.marketCapUsdMn) >= 1000) {
+      return `$${(row.marketCapUsdMn / 1000).toLocaleString("en-US", {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      })} B`;
+    }
+    return `$${formatNullableNumber(row.marketCapUsdMn, { decimals: 0 })} M`;
+  }
+  return null;
 }
 
 export function IssuerDirectoryClient({
@@ -574,16 +617,16 @@ export function IssuerDirectoryClient({
           )}
         </div>
 
-        {/* 4. Three Quick Focus Choices + Compact Showing Count */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6ECF5] bg-white px-3.5 py-2 text-[11.5px]">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Pilihan cepat emiten">
+        {/* 4. Stockbit-Inspired Clean Pill Tabs + Compact Showing Count */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEF2F7] bg-white px-4 py-2.5 text-[12px]">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Pilihan cepat emiten">
             <button
               type="button"
               onClick={resetAllFilters}
-              className={`rounded-full px-3 py-1 font-semibold transition-colors ${
+              className={`rounded-full border px-3.5 py-1 text-[12px] font-semibold transition-colors ${
                 isQuickAll
-                  ? "bg-[#0B1221] text-white"
-                  : "border border-[#E6ECF5] bg-[#F8FAFD] text-[#475569] hover:border-[#CBD5E1] hover:text-[#0B1221]"
+                  ? "border-[#059669] bg-[#ECFDF5]/60 text-[#059669]"
+                  : "border-[#E5E7EB] bg-white text-[#475569] hover:border-[#CBD5E1] hover:text-[#0B1221]"
               }`}
             >
               Semua ({(meta.coverage?.totalUniverse ?? meta.total).toLocaleString("id-ID")})
@@ -597,10 +640,10 @@ export function IssuerDirectoryClient({
                 setOrder("desc");
                 setPage(1);
               }}
-              className={`rounded-full px-3 py-1 font-semibold transition-colors ${
+              className={`rounded-full border px-3.5 py-1 text-[12px] font-semibold transition-colors ${
                 isQuickLk
-                  ? "bg-[#059669] text-white"
-                  : "border border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] hover:bg-[#D1FAE5]"
+                  ? "border-[#059669] bg-[#ECFDF5] text-[#059669]"
+                  : "border-[#E5E7EB] bg-white text-[#475569] hover:border-[#059669]/50 hover:text-[#059669]"
               }`}
             >
               LK tersedia ({meta.coverage?.withFinancialsCount ?? 0})
@@ -614,17 +657,17 @@ export function IssuerDirectoryClient({
                 setOrder("desc");
                 setPage(1);
               }}
-              className={`rounded-full px-3 py-1 font-semibold transition-colors ${
+              className={`rounded-full border px-3.5 py-1 text-[12px] font-semibold transition-colors ${
                 isQuickMain
-                  ? "bg-[#0B1221] text-white"
-                  : "border border-[#E6ECF5] bg-[#F8FAFD] text-[#475569] hover:border-[#CBD5E1] hover:text-[#0B1221]"
+                  ? "border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]"
+                  : "border-[#E5E7EB] bg-white text-[#475569] hover:border-[#CBD5E1] hover:text-[#0B1221]"
               }`}
             >
               Papan Utama ({meta.coverage?.mainBoardCount ?? 0})
             </button>
           </div>
 
-          <p className="text-[11px] text-[#64748B] tabular-nums">
+          <p className="text-[11.5px] text-[#64748B] tabular-nums">
             Menampilkan <strong className="font-mono text-[#0B1221]">{rows.length}</strong> dari{" "}
             <strong className="font-mono text-[#0B1221]">{meta.total.toLocaleString("id-ID")}</strong> emiten
           </p>
@@ -633,71 +676,52 @@ export function IssuerDirectoryClient({
         {/* Active Filter Chips (only shown when active) */}
         <ActiveFilterChipBar chips={activeChips} onResetAll={resetAllFilters} />
 
-        {/* 5. Compact 7-Column Screening Table (48-54px Desktop Row Height) + Right Detail Panel */}
+        {/* 5. Stockbit-Inspired Clean 6-Column Table: Logo+Ticker, Nama Perusahaan, Sektor, Price, Mkt Cap, Bursa */}
         <div className={selectedRow ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_332px]" : ""}>
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-[12px]">
+            <table className="w-full border-collapse text-left text-[12.5px]">
               <thead>
-                <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[10.5px] font-semibold uppercase tracking-wide text-[#64748B]">
-                  <th className="ieq-sticky-col bg-[#F8FAFD] px-3.5 py-2 whitespace-nowrap">
+                <tr className="border-b-2 border-[#EEF2F7] bg-white text-[11.5px] font-semibold text-[#334155]">
+                  <th className="ieq-sticky-col bg-white px-4 py-3 whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => handleSort("ticker")}
                       className="hover:text-[#0B1221] focus-visible:outline-none focus-visible:underline"
                     >
-                      Ticker {sort === "ticker" ? (order === "asc" ? "↑" : "↓") : ""}
+                      Symbol {sort === "ticker" ? (order === "asc" ? "↑" : "↓") : ""}
                     </button>
                   </th>
-                  <th className="px-3 py-2 whitespace-nowrap">
+                  <th className="px-3.5 py-3 whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => handleSort("name")}
                       className="hover:text-[#0B1221] focus-visible:outline-none focus-visible:underline"
                     >
-                      Nama Emiten {sort === "name" ? (order === "asc" ? "↑" : "↓") : ""}
+                      Nama Perusahaan {sort === "name" ? (order === "asc" ? "↑" : "↓") : ""}
                     </button>
                   </th>
-                  <th className="px-3 py-2 whitespace-nowrap">
+                  <th className="px-3.5 py-3 whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => handleSort("sector")}
                       className="hover:text-[#0B1221] focus-visible:outline-none focus-visible:underline"
                     >
-                      Sektor {sort === "sector" ? (order === "asc" ? "↑" : "↓") : ""}
+                      Sector {sort === "sector" ? (order === "asc" ? "↑" : "↓") : ""}
                     </button>
                   </th>
-                  <th className="px-3 py-2 text-right whitespace-nowrap">Mkt Cap (Rp M)</th>
-                  <th className="px-3 py-2 text-right whitespace-nowrap">Growth</th>
-                  <th className="px-3 py-2 text-right whitespace-nowrap">ROE</th>
-                  <th className="px-3.5 py-2 text-right whitespace-nowrap">
-                    <button
-                      type="button"
-                      onClick={() => handleSort("completeness")}
-                      className="hover:text-[#0B1221] focus-visible:outline-none focus-visible:underline"
-                    >
-                      LK {sort === "completeness" ? (order === "asc" ? "↑" : "↓") : ""}
-                    </button>
+                  <th className="border-l border-[#F1F5F9] px-4 py-3 text-right whitespace-nowrap">
+                    Price
                   </th>
+                  <th className="px-4 py-3 text-right whitespace-nowrap">Market Cap</th>
+                  <th className="px-4 py-3 text-right whitespace-nowrap">Bursa</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EEF2F7]">
+              <tbody className="divide-y divide-[#F1F5F9]">
                 {rows.map((r) => {
                   const isSelected = selectedRow?.companyId === r.companyId;
                   const secTheme = getSectorMonogramTheme(r.sectorCode);
-                  const growthStr = formatRatioDisplayValue(
-                    r.revGrowthPct,
-                    "percent",
-                    r.revGrowthPct !== null && r.revGrowthPct !== undefined
-                      ? "available"
-                      : "unavailable_missing_input"
-                  );
-                  const roeStr = formatRatioDisplayValue(
-                    r.roePct ?? null,
-                    "percent",
-                    r.roePct !== null && r.roePct !== undefined
-                      ? "available"
-                      : "unavailable_missing_input"
-                  );
+                  const { exchangeLabel, bareTicker } = resolveExchangeAndTicker(r);
+                  const mcapDisplay = formatCompactMcap(r);
 
                   return (
                     <tr
@@ -706,14 +730,14 @@ export function IssuerDirectoryClient({
                       onClick={() => setSelectedRow(r)}
                       className={`group cursor-pointer transition-colors ${
                         isSelected
-                          ? "bg-[#EFF6FF]/80"
-                          : "hover:bg-[#F8FAFD]"
+                          ? "bg-[#EFF6FF]/70"
+                          : "bg-white hover:bg-[#F8FAFC]"
                       }`}
                     >
-                      {/* Col 1: Ticker + Logo */}
+                      {/* Col 1: Circular Logo + Bold Ticker (Stockbit Style) */}
                       <td
-                        className={`ieq-sticky-col px-3.5 py-2.5 font-semibold text-[#0B1221] whitespace-nowrap ${
-                          isSelected ? "bg-[#EFF6FF]/95" : "bg-white group-hover:bg-[#F8FAFD]"
+                        className={`ieq-sticky-col px-4 py-2.5 whitespace-nowrap ${
+                          isSelected ? "bg-[#EFF6FF]/95" : "bg-white group-hover:bg-[#F8FAFC]"
                         }`}
                       >
                         <button
@@ -723,36 +747,46 @@ export function IssuerDirectoryClient({
                             lastRowBtnRef.current = e.currentTarget;
                             setSelectedRow(r);
                           }}
-                          className="inline-flex items-center gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded"
+                          className="inline-flex items-center gap-2.5 text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
                         >
                           <CompanyLogo
                             ticker={r.primaryTicker}
                             name={r.officialName}
                             sectorCode={r.sectorCode}
                             logoUrl={r.logoUrl}
-                            size="sm"
+                            size="md"
+                            shape="circle"
                           />
-                          <span className="font-mono text-[12px] font-bold text-[#0B1221] group-hover:text-[#2563EB]">
-                            {r.primaryTicker}
+                          <span className="font-display text-[13.5px] font-bold tracking-tight text-[#0B1221] group-hover:text-[#2563EB]">
+                            {bareTicker}
                           </span>
                         </button>
                       </td>
 
-                      {/* Col 2: Nama Emiten (1 clean line; red dot only if Watchlist attention needed) */}
-                      <td className="max-w-[260px] px-3 py-2.5">
+                      {/* Col 2: Nama Perusahaan (+ subtle LK / FCA micro-indicator) */}
+                      <td className="max-w-[290px] px-3.5 py-2.5">
                         <div className="flex items-center gap-1.5">
                           <Link
                             href={`/companies/${r.primaryTicker}`}
                             onClick={(e) => e.stopPropagation()}
                             title={r.officialName}
-                            className="truncate font-medium text-[#0B1221] hover:text-[#2563EB] hover:underline"
+                            className="truncate text-[12.5px] font-medium text-[#1E293B] hover:text-[#2563EB] hover:underline"
                           >
                             {r.officialName}
                           </Link>
+                          {r.hasFinancials === 1 && (
+                            <span
+                              title="Laporan Keuangan tersedia di D1"
+                              className="inline-flex shrink-0 items-center gap-0.5 rounded bg-[#ECFDF5] px-1.5 py-0.5 text-[9.5px] font-semibold text-[#059669]"
+                            >
+                              <CheckCircle2 className="h-2.5 w-2.5" aria-hidden="true" />
+                              LK
+                            </span>
+                          )}
                           {r.listingBoard === "Watchlist" && (
                             <span
                               title="Papan Pemantauan Khusus (Watchlist)"
-                              className="shrink-0 rounded bg-[#FEF2F2] px-1.5 py-0 text-[9.5px] font-semibold text-[#B91C1C]"
+                              className="shrink-0 rounded bg-[#FEF2F2] px-1.5 py-0.5 text-[9.5px] font-semibold text-[#B91C1C]"
                             >
                               FCA
                             </span>
@@ -760,8 +794,8 @@ export function IssuerDirectoryClient({
                         </div>
                       </td>
 
-                      {/* Col 3: Sektor Utama (Sub-industri & GICS 8-digit moved cleanly to Detail Panel) */}
-                      <td className="px-3 py-2.5 whitespace-nowrap">
+                      {/* Col 3: Sector */}
+                      <td className="px-3.5 py-2.5 whitespace-nowrap">
                         {r.sectorCode && r.sectorName ? (
                           <span className="inline-flex items-center gap-1.5 text-[12px] text-[#334155]">
                             <span
@@ -772,56 +806,40 @@ export function IssuerDirectoryClient({
                             <span>{r.sectorName}</span>
                           </span>
                         ) : r.specialCaseFlag ? (
-                          <span className="text-[11.5px] font-medium text-[#B45309]">Konglomerasi</span>
+                          <span className="text-[12px] font-medium text-[#B45309]">Konglomerasi</span>
                         ) : (
-                          <span className="text-[11.5px] text-[#94A3B8]">Pending</span>
+                          <span className="text-[12px] text-[#94A3B8]">Pending</span>
                         )}
                       </td>
 
-                      {/* Col 4: Market Cap (— when unavailable) */}
-                      <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#334155] whitespace-nowrap">
-                        {r.marketCapIdrBn !== null && r.marketCapIdrBn !== undefined
-                          ? formatNullableNumber(r.marketCapIdrBn)
-                          : <span className="text-[#94A3B8]">—</span>}
-                      </td>
-
-                      {/* Col 5: Rev Growth (— when unavailable) */}
-                      <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">
-                        {r.revGrowthPct !== null && r.revGrowthPct !== undefined ? (
-                          <span className={r.revGrowthPct < 0 ? "text-[#E11D48]" : "text-[#334155]"}>
-                            {growthStr}
+                      {/* Col 4: Price (Stockbit bold right-aligned tabular numerals; — when EOD unavailable) */}
+                      <td className="border-l border-[#F1F5F9] px-4 py-2.5 text-right font-mono text-[13px] font-bold tabular-nums whitespace-nowrap">
+                        {r.closePriceIdr !== null && r.closePriceIdr !== undefined ? (
+                          <span className="text-[#059669]">
+                            {formatNullableNumber(r.closePriceIdr, { decimals: 0 })}
                           </span>
                         ) : (
-                          <span className="text-[#94A3B8]">—</span>
+                          <span className="font-normal text-[#94A3B8]">—</span>
                         )}
                       </td>
 
-                      {/* Col 6: ROE (— when unavailable) */}
-                      <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">
-                        {r.roePct !== null && r.roePct !== undefined ? (
-                          <span className="font-semibold text-[#0B1221]">{roeStr}</span>
-                        ) : (
-                          <span className="text-[#94A3B8]">—</span>
-                        )}
+                      {/* Col 5: Market Cap */}
+                      <td className="px-4 py-2.5 text-right font-mono text-[12px] font-medium tabular-nums text-[#334155] whitespace-nowrap">
+                        {mcapDisplay ?? <span className="text-[#94A3B8]">—</span>}
                       </td>
 
-                      {/* Col 7: LK Status (clear semantic indicator) */}
-                      <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
-                        {r.hasFinancials ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10.5px] font-semibold text-[#065F46]">
-                            <CheckCircle2 className="h-3 w-3 text-[#059669]" aria-hidden="true" />
-                            Tersedia
-                          </span>
-                        ) : (
-                          <span className="font-mono text-[11px] text-[#94A3B8]">—</span>
-                        )}
+                      {/* Col 6: Bursa (Exchange) */}
+                      <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                        <span className="inline-flex items-center rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#334155]">
+                          {exchangeLabel}
+                        </span>
                       </td>
                     </tr>
                   );
                 })}
                 {!loading && rows.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-4 py-10 text-center text-[12px] text-[#64748B]">
+                    <td colSpan={6} className="px-4 py-10 text-center text-[12px] text-[#64748B]">
                       Tidak ada emiten yang cocok dengan filter aktif.{" "}
                       <button
                         type="button"
