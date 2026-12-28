@@ -1323,57 +1323,56 @@ export function IssuerDirectoryClient({
                     </div>
                   </div>
 
-                  {/* GICS & Classification Metadata */}
-                  <dl className="divide-y divide-[#F1F5F9] rounded-lg border border-[#E6ECF5] bg-white px-3 text-[11.5px]">
-                    <div className="flex items-center justify-between gap-2 py-2">
-                      <dt className="text-[#64748B]">Sektor GICS</dt>
-                      <dd className="text-right font-semibold text-[#0B1221]">
-                        {activePreviewRow.sectorCode ? (
+                  {/* Opsi 1: Compact GICS Breadcrumb + Tag Strip */}
+                  <div className="space-y-2 rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2.5">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] leading-snug">
+                      {activePreviewRow.sectorCode && activePreviewRow.sectorName ? (
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="h-2 w-2 shrink-0 rounded-full"
+                            style={{
+                              backgroundColor: getSectorMonogramTheme(activePreviewRow.sectorCode)
+                                .accentBar,
+                            }}
+                          />
                           <Link
                             href={`/sectors/${activePreviewRow.sectorCode}`}
-                            className="hover:text-[#2563EB] hover:underline"
+                            className="font-bold text-[#0B1221] hover:text-[#2563EB] hover:underline"
                           >
                             {activePreviewRow.sectorName}
                           </Link>
-                        ) : activePreviewRow.specialCaseFlag ? (
-                          "Konglomerasi"
-                        ) : (
-                          "Pending"
-                        )}
-                      </dd>
-                    </div>
-                    <div className="flex items-start justify-between gap-2 py-2">
-                      <dt className="shrink-0 text-[#64748B]">Sub-Industri</dt>
-                      <dd className="text-right">
-                        {activePreviewRow.subIndustryCode ? (
+                        </>
+                      ) : (
+                        <span className="font-semibold text-[#64748B]">
+                          {activePreviewRow.specialCaseFlag ? "Konglomerasi" : "Pending GICS"}
+                        </span>
+                      )}
+
+                      {activePreviewRow.subIndustryCode && activePreviewRow.subIndustryName && (
+                        <>
+                          <span aria-hidden="true" className="font-semibold text-[#94A3B8]">
+                            ›
+                          </span>
                           <Link
                             href={`/industries/${activePreviewRow.subIndustryCode}`}
-                            className="font-medium text-[#2563EB] hover:underline"
+                            className="font-semibold text-[#2563EB] hover:underline"
                           >
                             {activePreviewRow.subIndustryName}
                           </Link>
-                        ) : (
-                          <span className="text-[#94A3B8]">—</span>
-                        )}
-                      </dd>
+                        </>
+                      )}
                     </div>
-                    <div className="flex items-center justify-between gap-2 py-2">
-                      <dt className="text-[#64748B]">Papan &amp; Archetype</dt>
-                      <dd className="flex items-center gap-1.5">
-                        <span className="font-medium text-[#0B1221]">
-                          {boardLabelId(activePreviewRow.listingBoard)}
-                        </span>
-                        <ArchetypeBadge archetype={activePreviewRow.accountingArchetype} />
-                      </dd>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex items-center rounded-full border border-[#E2E8F0] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#334155]">
+                        {boardLabelId(activePreviewRow.listingBoard)}
+                      </span>
+                      <ArchetypeBadge archetype={activePreviewRow.accountingArchetype} />
+                      <ClassificationStatusBadge status={activePreviewRow.classificationStatus} />
+                      <ConfidenceBadge confidence={activePreviewRow.confidenceLevel} />
                     </div>
-                    <div className="flex items-center justify-between gap-2 py-2">
-                      <dt className="text-[#64748B]">Status GICS</dt>
-                      <dd className="flex items-center gap-1">
-                        <ClassificationStatusBadge status={activePreviewRow.classificationStatus} />
-                        <ConfidenceBadge confidence={activePreviewRow.confidenceLevel} />
-                      </dd>
-                    </div>
-                  </dl>
+                  </div>
 
                   {/* Action Buttons */}
                   <div className="grid grid-cols-2 gap-2">
