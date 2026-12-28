@@ -195,6 +195,28 @@ export function IssuerDirectoryClient({
   const [loading, setLoading] = useState(false);
   const [rightTab, setRightTab] = useState<"preview" | "summary">("preview");
   const [compareBasket, setCompareBasket] = useState<CompanySnapshotRow[]>([]);
+  const [topSectors, setTopSectors] = useState<
+    Array<{ code: string; name: string; issuerCount: number }>
+  >([]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/v1/sectors")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((raw) => {
+        const json = raw as { data?: Array<{ code: string; name: string; issuerCount: number }> } | null;
+        if (!active || !json?.data) return;
+        const sorted = [...json.data]
+          .filter((s) => (s.issuerCount ?? 0) > 0)
+          .sort((a, b) => b.issuerCount - a.issuerCount)
+          .slice(0, 5);
+        setTopSectors(sorted);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const activePreviewRow = selectedRow ?? rows[0] ?? null;
 
@@ -1562,12 +1584,26 @@ export function IssuerDirectoryClient({
               )}
             </div>
 
-            {/* Quick Exchange Filter Chips */}
+            {/* Quick Exchange Filter Grid (4x2 balanced, zero orphan button) */}
             <div>
-              <div className="mb-2 text-[10.5px] font-bold uppercase tracking-wide text-[#64748B]">
-                Filter Cepat Bursa
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-[10.5px] font-bold uppercase tracking-wide text-[#64748B]">
+                  Filter Cepat Bursa
+                </span>
+                {exchange && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExchange("");
+                      setPage(1);
+                    }}
+                    className="text-[10.5px] font-semibold text-[#2563EB] hover:underline"
+                  >
+                    Reset
+                  </button>
+                )}
               </div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="grid grid-cols-4 gap-1.5">
                 {[
                   { value: "", label: "Semua" },
                   { value: "IDX", label: "IDX" },
@@ -1585,7 +1621,7 @@ export function IssuerDirectoryClient({
                       setExchange(ex.value);
                       setPage(1);
                     }}
-                    className={`rounded-md border px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors ${
+                    className={`rounded-md border px-2 py-1.5 text-center font-mono text-[10.5px] font-semibold transition-colors ${
                       exchange === ex.value
                         ? "border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8]"
                         : "border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:text-[#0B1221]"
@@ -1597,45 +1633,172 @@ export function IssuerDirectoryClient({
               </div>
             </div>
 
-            {/* Population & Data Coverage Summary */}
-            <div className="space-y-2 border-t border-[#EEF2F7] pt-3 text-[11.5px] tabular-nums">
-              <div className="text-[10.5px] font-bold uppercase tracking-wide text-[#64748B]">
-                Cakupan Data Direktori
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-2.5 py-2">
-                  <div className="text-[10px] text-[#64748B]">Total Populasi</div>
-                  <div className="font-mono text-[13.5px] font-bold text-[#0B1221]">
-                    {(meta.coverage?.totalUniverse ?? meta.total).toLocaleString("id-ID")}
+            {/* Top 5 Sectors by Live Issuer Count (Click to filter left table) */}
+            {topSectors.length > 0 && (() => {
+              const maxSecCount = Math.max(...topSectors.map((s) => s.issuerCount), 1);
+              return (
+                <div className="border-t border-[#EEF2F7] pt-3">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="text-[10.5px] font-bold uppercase tracking-wide text-[#64748B]">
+                      Top 5 Sektor (Klik Filter)
+                    </span>
+                    <Link
+                      href="/sectors"
+                      className="inline-flex items-center gap-0.5 text-[10.5px] font-semibold text-[#2563EB] hover:underline"
+                    >
+                      <span>Semua 11</span>
+                      <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                    </Link>
+                  </div>
+                  <div className="space-y-1.5">
+                    {topSectors.map((sec) => {
+                      const isActiveSec = sector === sec.code;
+                      const pct = Math.max(8, Math.round((sec.issuerCount / maxSecCount) * 100));
+                      const secTheme = getSectorMonogramTheme(sec.code);
+                      return (
+                        <button
+                          key={sec.code}
+                          type="button"
+                          onClick={() => {
+                            setSector(isActiveSec ? "" : sec.code);
+                            setPage(1);
+                          }}
+                          className={`grid w-full grid-cols-[minmax(0,118px)_1fr_34px] items-center gap-2 rounded-md px-1.5 py-1 text-left transition-colors ${
+                            isActiveSec
+                              ? "bg-[#EFF6FF] ring-1 ring-[#BFDBFE]"
+                              : "hover:bg-[#F8FAFD]"
+                          }`}
+                        >
+                          <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold text-[#0B1221]">
+                            <span
+                              aria-hidden="true"
+                              className="h-1.5 w-1.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: secTheme.accentBar }}
+                            />
+                            <span className="truncate">{sec.name}</span>
+                          </span>
+                          <span className="h-1.5 w-full overflow-hidden rounded-full bg-[#E6ECF5]">
+                            <span
+                              className="block h-full rounded-full bg-[#2563EB]"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </span>
+                          <span className="text-right font-mono text-[10.5px] font-bold text-[#334155] tabular-nums">
+                            {sec.issuerCount}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-                <div className="rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-2.5 py-2">
-                  <div className="text-[10px] text-[#64748B]">Terpetakan GICS</div>
-                  <div className="font-mono text-[13.5px] font-bold text-[#2563EB]">
-                    {(meta.coverage?.mappedCount ?? 0).toLocaleString("id-ID")}
+              );
+            })()}
+
+            {/* Population & GICS Coverage Bar + 3 KPIs */}
+            {(() => {
+              const totalPop = meta.coverage?.totalUniverse ?? meta.total;
+              const mappedPop = meta.coverage?.mappedCount ?? 0;
+              const pendingPop = meta.coverage?.pendingCount ?? Math.max(0, totalPop - mappedPop);
+              const lkPop = meta.coverage?.withFinancialsCount ?? 0;
+              const mappedPct = totalPop > 0 ? Math.round((mappedPop / totalPop) * 1000) / 10 : 0;
+
+              return (
+                <div className="space-y-2.5 border-t border-[#EEF2F7] pt-3 text-[11.5px] tabular-nums">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10.5px] font-bold uppercase tracking-wide text-[#64748B]">
+                      Cakupan Data Direktori
+                    </span>
+                    <span className="font-mono text-[10.5px] font-bold text-[#0B1221]">
+                      {mappedPct.toFixed(1)}% GICS
+                    </span>
+                  </div>
+
+                  <div
+                    className="flex h-2 w-full overflow-hidden rounded-full bg-[#F1F5F9]"
+                    role="progressbar"
+                    aria-label="Persentase emiten terpetakan GICS"
+                    aria-valuenow={Math.round(mappedPct)}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                  >
+                    <div
+                      className="h-full bg-[#2563EB]"
+                      style={{ width: `${Math.min(100, mappedPct)}%` }}
+                    />
+                    <div
+                      className="h-full bg-[#F59E0B]/75"
+                      style={{ width: `${Math.max(0, 100 - mappedPct)}%` }}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <div className="rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-2.5 py-2">
+                      <div className="text-[9.5px] font-medium text-[#64748B]">Populasi</div>
+                      <div className="font-mono text-[13px] font-bold text-[#0B1221]">
+                        {totalPop.toLocaleString("id-ID")}
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-2.5 py-2">
+                      <div className="text-[9.5px] font-medium text-[#64748B]">Terpetakan</div>
+                      <div className="font-mono text-[13px] font-bold text-[#2563EB]">
+                        {mappedPop.toLocaleString("id-ID")}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHasFinancials(hasFinancials === "true" ? "" : "true");
+                        setBoard("");
+                        setPage(1);
+                      }}
+                      className="rounded-lg border border-[#A7F3D0] bg-[#ECFDF5]/60 px-2.5 py-2 text-left transition-colors hover:bg-[#ECFDF5]"
+                    >
+                      <div className="text-[9.5px] font-semibold text-[#059669]">Ber-LK</div>
+                      <div className="font-mono text-[13px] font-bold text-[#059669]">
+                        {lkPop.toLocaleString("id-ID")}
+                      </div>
+                    </button>
+                  </div>
+
+                  {/* 2x2 Quick Research Module Shortcuts */}
+                  <div className="border-t border-[#EEF2F7] pt-3">
+                    <div className="mb-2 text-[10.5px] font-bold uppercase tracking-wide text-[#64748B]">
+                      Pintasan Modul Riset
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                      <Link
+                        href="/sectors"
+                        className="flex items-center justify-between rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-2 font-semibold text-[#0B1221] hover:border-[#2563EB] hover:text-[#2563EB]"
+                      >
+                        <span>11 Sektor GICS</span>
+                        <ArrowUpRight className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
+                      </Link>
+                      <Link
+                        href="/stock-picker"
+                        className="flex items-center justify-between rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-2 font-semibold text-[#0B1221] hover:border-[#2563EB] hover:text-[#2563EB]"
+                      >
+                        <span>Stock Picker</span>
+                        <ArrowUpRight className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
+                      </Link>
+                      <Link
+                        href="/compare"
+                        className="flex items-center justify-between rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-2 font-semibold text-[#0B1221] hover:border-[#2563EB] hover:text-[#2563EB]"
+                      >
+                        <span>Compare Peers</span>
+                        <ArrowUpRight className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
+                      </Link>
+                      <Link
+                        href="/gics-management"
+                        className="flex items-center justify-between rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-2 font-semibold text-[#0B1221] hover:border-[#2563EB] hover:text-[#2563EB]"
+                      >
+                        <span>Pending ({pendingPop})</span>
+                        <ArrowUpRight className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div className="flex items-center justify-between pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHasFinancials("true");
-                    setBoard("");
-                    setPage(1);
-                  }}
-                  className="font-semibold text-[#059669] hover:underline"
-                >
-                  Emiten Ber-LK ({meta.coverage?.withFinancialsCount ?? 0}) →
-                </button>
-                <Link
-                  href="/gics-management"
-                  className="font-semibold text-[#475569] hover:text-[#2563EB] hover:underline"
-                >
-                  Pending ({meta.coverage?.pendingCount ?? 0}) →
-                </Link>
-              </div>
-            </div>
+              );
+            })()}
           </div>
         )}
       </aside>
