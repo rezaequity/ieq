@@ -1227,82 +1227,98 @@ export function IssuerDirectoryClient({
 
               return (
                 <div className="space-y-3.5">
-                  {/* Identity Header */}
-                  <div className="flex items-start gap-2.5 border-b border-[#EEF2F7] pb-3">
-                    <CompanyLogo
-                      ticker={activePreviewRow.primaryTicker}
-                      name={activePreviewRow.officialName}
-                      sectorCode={activePreviewRow.sectorCode}
-                      logoUrl={activePreviewRow.logoUrl}
-                      size="lg"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-[14px] font-bold text-[#0B1221]">
-                          {bareTicker}
-                        </span>
-                        <span className="rounded border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-0 font-mono text-[10px] font-semibold text-[#334155]">
-                          {exchangeLabel}
-                        </span>
-                        {activePreviewRow.hasFinancials === 1 && (
-                          <span className="inline-flex items-center gap-0.5 rounded bg-[#ECFDF5] px-1.5 py-0 text-[9.5px] font-semibold text-[#059669]">
-                            <CheckCircle2 className="h-2.5 w-2.5" aria-hidden="true" />
-                            LK
-                          </span>
-                        )}
+                  {/* Opsi 3: Ultra-Compact Identity + Price-Right Header + Inline Progress Strip */}
+                  <div className="space-y-2.5 border-b border-[#EEF2F7] pb-3">
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <CompanyLogo
+                          ticker={activePreviewRow.primaryTicker}
+                          name={activePreviewRow.officialName}
+                          sectorCode={activePreviewRow.sectorCode}
+                          logoUrl={activePreviewRow.logoUrl}
+                          size="lg"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-mono text-[14.5px] font-bold tracking-tight text-[#0B1221]">
+                              {bareTicker}
+                            </span>
+                            <span className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-1.5 py-0 font-mono text-[9.5px] font-semibold text-[#334155]">
+                              {exchangeLabel}
+                            </span>
+                            {activePreviewRow.listingBoard === "Watchlist" && (
+                              <span className="rounded bg-[#FEF2F2] px-1.5 py-0 text-[9.5px] font-semibold text-[#B91C1C]">
+                                FCA
+                              </span>
+                            )}
+                          </div>
+                          <p
+                            title={activePreviewRow.officialName}
+                            className="mt-0.5 truncate text-[11.5px] font-medium text-[#475569]"
+                          >
+                            {activePreviewRow.officialName}
+                          </p>
+                        </div>
                       </div>
-                      <p className="mt-0.5 text-[12px] font-medium leading-snug text-[#475569]">
-                        {activePreviewRow.officialName}
-                      </p>
-                    </div>
-                  </div>
 
-                  {/* 2x2 Key Metrics */}
-                  <div className="grid grid-cols-2 gap-2 tabular-nums">
-                    <div className="rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2">
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
-                        Price
-                      </div>
-                      <div className="mt-0.5 font-mono text-[13.5px] font-bold text-[#0B1221]">
-                        {activePreviewRow.closePriceIdr !== null &&
-                        activePreviewRow.closePriceIdr !== undefined ? (
-                          <span className="text-[#059669]">
-                            {formatNullableNumber(activePreviewRow.closePriceIdr, { decimals: 0 })}
-                          </span>
-                        ) : (
-                          <span className="font-normal text-[#94A3B8]">—</span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2">
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
-                        Market Cap
-                      </div>
-                      <div className="mt-0.5 font-mono text-[13.5px] font-bold text-[#0B1221]">
-                        {mcapDisplay ?? <span className="font-normal text-[#94A3B8]">—</span>}
+                      <div className="shrink-0 text-right font-mono tabular-nums">
+                        <div className="text-[14.5px] font-bold leading-tight">
+                          {activePreviewRow.closePriceIdr !== null &&
+                          activePreviewRow.closePriceIdr !== undefined ? (
+                            <span className="text-[#059669]">
+                              {formatNullableNumber(activePreviewRow.closePriceIdr, { decimals: 0 })}
+                            </span>
+                          ) : (
+                            <span className="font-normal text-[#94A3B8]">—</span>
+                          )}
+                        </div>
+                        <div className="mt-0.5 text-[10px] font-medium text-[#64748B]">
+                          MCap {mcapDisplay ?? "—"}
+                        </div>
                       </div>
                     </div>
-                    <div className="rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2">
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
-                        Laporan Keu.
-                      </div>
-                      <div
-                        className={`mt-0.5 text-[12px] font-bold ${
-                          activePreviewRow.hasFinancials ? "text-[#059669]" : "text-[#64748B]"
+
+                    {/* Inline LK Badge + Data Completeness Progress Strip */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2 text-[11px]">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-semibold ${
+                          activePreviewRow.hasFinancials === 1
+                            ? "border border-[#A7F3D0] bg-[#ECFDF5] text-[#059669]"
+                            : "bg-[#F1F5F9] text-[#64748B]"
                         }`}
                       >
-                        {activePreviewRow.hasFinancials ? "Tersedia" : "Belum ada"}
-                      </div>
-                    </div>
-                    <div className="rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-3 py-2">
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
-                        Cakupan Data
-                      </div>
-                      <div className="mt-0.5">
-                        <CoverageRing
-                          pct={activePreviewRow.dataCompletenessPct}
-                          color={activePreviewRow.hasFinancials ? "#059669" : "#2563EB"}
-                        />
+                        {activePreviewRow.hasFinancials === 1 && (
+                          <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                        )}
+                        <span>
+                          LK: {activePreviewRow.hasFinancials === 1 ? "Tersedia" : "Belum ada"}
+                        </span>
+                      </span>
+
+                      <div className="flex items-center gap-2 tabular-nums">
+                        <span className="text-[10.5px] font-semibold text-[#64748B]">Data</span>
+                        <div
+                          className="h-1.5 w-20 overflow-hidden rounded-full bg-[#E6ECF5]"
+                          role="progressbar"
+                          aria-label="Cakupan data emiten"
+                          aria-valuenow={activePreviewRow.dataCompletenessPct}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                        >
+                          <div
+                            className={`h-full rounded-full ${
+                              activePreviewRow.hasFinancials === 1
+                                ? "bg-[#059669]"
+                                : "bg-[#2563EB]"
+                            }`}
+                            style={{
+                              width: `${Math.min(100, Math.max(0, activePreviewRow.dataCompletenessPct))}%`,
+                            }}
+                          />
+                        </div>
+                        <span className="font-mono text-[11px] font-bold text-[#0B1221]">
+                          {activePreviewRow.dataCompletenessPct}%
+                        </span>
                       </div>
                     </div>
                   </div>
