@@ -43,6 +43,7 @@ export function SectorTileGrid({
   const [covers, setCovers] = useState<Record<string, SectorCoverMeta>>(initialCovers);
   const [failedCoverUrls, setFailedCoverUrls] = useState<Record<string, boolean>>({});
   const [editingSector, setEditingSector] = useState<SectorTileMetricItem | null>(null);
+  const [touchedCode, setTouchedCode] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -139,7 +140,7 @@ export function SectorTileGrid({
         </div>
       </div>
 
-      {/* Mode 1: Photo Cards (balanced 4-col on 1440px desktop = 4+4+3 with zero 1-card orphan, 6-col on 2xl) */}
+      {/* Mode 1: Full-Bleed Photo Cards (State 1: 100% Photo + Sector Name -> State 2 Hover/Touch: Dark Glass Donut & Bars) */}
       {displayMode === "cards" && (
         <div
           data-testid="sector-grid-cards"
@@ -149,24 +150,50 @@ export function SectorTileGrid({
             const cover = covers[sector.code] ?? null;
             const showPhoto = Boolean(cover?.coverUrl && !failedCoverUrls[cover.coverUrl]);
             const palette = getSectorPlaceholderPalette(sector.code);
-            const shareWidth =
-              sector.issuerSharePct !== null
-                ? Math.min(100, Math.max(3, sector.issuerSharePct))
+            const isTouched = touchedCode === sector.code;
+            const covPct = sector.industryCoveragePct;
+            const covRounded = covPct !== null ? Math.round(covPct) : null;
+            const donutRadius = 26;
+            const donutCircumference = 2 * Math.PI * donutRadius;
+            const donutDash =
+              covPct !== null ? (Math.min(100, Math.max(0, covPct)) / 100) * donutCircumference : 0;
+            const donutColor =
+              covPct === null
+                ? "#64748B"
+                : covPct >= 80
+                  ? "#10B981"
+                  : covPct >= 60
+                    ? "#F59E0B"
+                    : "#60A5FA";
+            const relativeIssuerWidth =
+              sector.issuerCount !== null && summary.maxIssuers > 0
+                ? Math.min(100, Math.max(4, (sector.issuerCount / summary.maxIssuers) * 100))
                 : 0;
+            const industryBarWidth = covPct !== null ? Math.min(100, Math.max(4, covPct)) : 0;
 
             return (
               <article
                 key={sector.code}
-                className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[11px] border border-[#D8E2EE] bg-white shadow-2xs transition-colors duration-150 hover:border-[#2563EB] hover:shadow-md focus-within:border-[#2563EB] focus-within:ring-2 focus-within:ring-[#2563EB]/30 motion-reduce:transition-none"
+                className="group relative h-[168px] min-w-0 overflow-hidden rounded-[12px] border border-[#D8E2EE] bg-[#0B1221] shadow-2xs transition-[border-color,box-shadow] duration-200 hover:border-[#2563EB] hover:shadow-md focus-within:border-[#2563EB] focus-within:ring-2 focus-within:ring-[#2563EB]/30 motion-reduce:transition-none sm:h-[186px]"
               >
                 <Link
                   href={`/sectors/${sector.code}`}
                   aria-label={`Buka detail sektor ${sector.code} ${sector.name}`}
-                  className="flex h-full flex-col focus:outline-none"
+                  onClick={(e) => {
+                    if (
+                      typeof window !== "undefined" &&
+                      window.matchMedia("(hover: none)").matches &&
+                      touchedCode !== sector.code
+                    ) {
+                      e.preventDefault();
+                      setTouchedCode(sector.code);
+                    }
+                  }}
+                  className="relative block h-full w-full focus:outline-none"
                 >
-                  {/* Cover Photo 92px */}
+                  {/* 100% Full-Bleed Cover Photo */}
                   <div
-                    className="relative h-[86px] w-full shrink-0 overflow-hidden sm:h-[94px]"
+                    className="absolute inset-0 h-full w-full"
                     style={{
                       background: `linear-gradient(135deg, ${palette.from}, ${palette.to})`,
                     }}
@@ -178,105 +205,163 @@ export function SectorTileGrid({
                         loading="lazy"
                         decoding="async"
                         onError={() => markImageFailed(cover.coverUrl)}
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                         style={{ objectPosition: focalPointToObjectPosition(cover.focalPoint) }}
                       />
                     ) : (
                       <SectorCoverPlaceholderSvg code={sector.code} />
                     )}
-
-                    {/* Contrast scrim */}
-                    <div
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/20 via-transparent to-slate-950/50"
-                      aria-hidden="true"
-                    />
-
-                    {/* Top overlay: Badge GICS + Subtle hover arrow */}
-                    <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-1">
-                      <span className="inline-flex items-center rounded-md border border-white/25 bg-[#0F172A]/80 px-1.5 py-0.5 font-mono text-[10.5px] font-bold text-white backdrop-blur-[2px]">
-                        {sector.code}
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-white/85 text-[#0B1221] opacity-85 shadow-2xs transition-colors duration-150 group-hover:bg-[#2563EB] group-hover:text-white group-hover:opacity-100 motion-reduce:transition-none"
-                      >
-                        <ArrowUpRight className="h-3.5 w-3.5" />
-                      </span>
-                    </div>
                   </div>
 
-                  {/* Card Body */}
-                  <div className="flex flex-1 flex-col justify-between p-3 sm:p-3.5">
-                    <h2 className="break-words text-[12.5px] font-semibold leading-snug text-[#0B1221] transition-colors duration-150 group-hover:text-[#2563EB] motion-reduce:transition-none sm:text-[13px]">
+                  {/* State 1: Clean Full-Photo + Floating Sector Name only */}
+                  <div
+                    className={`pointer-events-none absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-[#0B1221]/85 via-[#0B1221]/20 to-transparent p-3.5 transition-opacity duration-200 motion-reduce:transition-none ${
+                      isTouched
+                        ? "opacity-0"
+                        : "opacity-100 group-hover:opacity-0 group-focus-within:opacity-0"
+                    }`}
+                  >
+                    <h2 className="break-words font-display text-[16px] font-bold leading-tight tracking-[-0.02em] text-white drop-shadow-xs sm:text-[17px]">
                       {sector.name}
                     </h2>
+                  </div>
 
-                    <div className="mt-2.5">
-                      {/* Jumlah emiten sejajar persentase distribusi */}
-                      <div className="flex items-baseline justify-between gap-1.5 tabular-nums">
-                        <span className="text-[14px] font-bold leading-none text-[#0B1221] sm:text-[15px]">
-                          {formatTileInteger(sector.issuerCount)}{" "}
-                          <span className="text-[10.5px] font-normal text-[#64748B]">emiten</span>
-                        </span>
-                        <span className="text-[11.5px] font-semibold text-[#2563EB]">
-                          {formatTilePct(sector.issuerSharePct)}
-                        </span>
-                      </div>
+                  {/* State 2 (Versi 1): Dark Glass Donut + Proportional Bars on Hover/Touch */}
+                  <div
+                    className={`absolute inset-0 flex flex-col justify-between bg-[#0B1221]/84 p-3.5 text-white backdrop-blur-md transition-opacity duration-200 motion-reduce:transition-none ${
+                      isTouched
+                        ? "opacity-100"
+                        : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+                    }`}
+                  >
+                    {/* Header: Code · Name + subtle arrow */}
+                    <div className="flex items-center justify-between gap-2 pr-7">
+                      <span className="truncate font-display text-[13px] font-bold tracking-[-0.015em] text-white">
+                        <span className="font-mono text-[#93C5FD]">{sector.code}</span> · {sector.name}
+                      </span>
+                      <ArrowUpRight
+                        className="h-3.5 w-3.5 shrink-0 text-[#93C5FD]"
+                        aria-hidden="true"
+                      />
+                    </div>
 
-                      {/* Progress bar tipis proporsi sektor */}
-                      <div
-                        className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E6ECF5]"
-                        role="progressbar"
-                        aria-label={`Distribusi emiten sektor ${sector.name}`}
-                        aria-valuenow={
-                          sector.issuerSharePct !== null
-                            ? Math.round(sector.issuerSharePct)
-                            : undefined
-                        }
-                        aria-valuemin={0}
-                        aria-valuemax={100}
+                    {/* Middle: SVG Coverage Donut + 2 Proportional Metric Bars */}
+                    <div className="flex items-center gap-3">
+                      <svg
+                        width="64"
+                        height="64"
+                        viewBox="0 0 64 64"
+                        className="shrink-0"
+                        aria-label={`Coverage industri ${covRounded !== null ? `${covRounded}%` : "N/A"}`}
                       >
-                        <div
-                          className="h-full rounded-full bg-[#2563EB] transition-colors duration-200 motion-reduce:transition-none"
-                          style={{ width: `${shareWidth}%` }}
+                        <circle
+                          cx="32"
+                          cy="32"
+                          r={donutRadius}
+                          fill="none"
+                          stroke="rgba(255,255,255,0.14)"
+                          strokeWidth="6"
                         />
-                      </div>
+                        <circle
+                          cx="32"
+                          cy="32"
+                          r={donutRadius}
+                          fill="none"
+                          stroke={donutColor}
+                          strokeWidth="6"
+                          strokeDasharray={`${donutDash} ${donutCircumference}`}
+                          strokeLinecap="round"
+                          transform="rotate(-90 32 32)"
+                        />
+                        <text
+                          x="32"
+                          y="31"
+                          textAnchor="middle"
+                          fill="#FFFFFF"
+                          className="font-mono text-[12px] font-bold"
+                        >
+                          {covRounded !== null ? `${covRounded}%` : "N/A"}
+                        </text>
+                        <text
+                          x="32"
+                          y="42"
+                          textAnchor="middle"
+                          fill="#94A3B8"
+                          className="text-[7.5px] font-semibold tracking-wider"
+                        >
+                          COVER
+                        </text>
+                      </svg>
 
-                      {/* Footer: Industri rep/total & Coverage (zero truncation on 390px mobile) */}
-                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-[#F1F5F9] pt-2 text-[10px] text-[#64748B] tabular-nums sm:text-[10.5px]">
-                        <span className="whitespace-nowrap">
-                          {formatTileInteger(sector.representedIndustries)}/
-                          {formatTileInteger(sector.totalIndustries)}{" "}
-                          <span className="sm:hidden">ind.</span>
-                          <span className="hidden sm:inline">industri</span>
-                        </span>
-                        <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#0B1221] whitespace-nowrap">
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${getCoverageDotClass(
-                              sector.industryCoveragePct
-                            )}`}
-                            aria-hidden="true"
-                          />
-                          {sector.industryCoveragePct !== null
-                            ? `${Math.round(sector.industryCoveragePct)}% cover`
-                            : "N/A"}
-                        </span>
+                      <div className="min-w-0 flex-1 space-y-2 tabular-nums">
+                        <div>
+                          <div className="flex items-baseline justify-between gap-1 text-[10.5px]">
+                            <span className="text-[#CBD5E1]">Emiten</span>
+                            <span className="font-mono font-bold text-white">
+                              {formatTileInteger(sector.issuerCount)}{" "}
+                              <span className="font-medium text-[#93C5FD]">
+                                ({formatTilePct(sector.issuerSharePct)})
+                              </span>
+                            </span>
+                          </div>
+                          <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                            <div
+                              className="h-full rounded-full bg-[#3B82F6]"
+                              style={{ width: `${relativeIssuerWidth}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className="flex items-baseline justify-between gap-1 text-[10.5px]">
+                            <span className="text-[#CBD5E1]">Industri</span>
+                            <span className="font-mono font-bold text-white">
+                              {formatTileInteger(sector.representedIndustries)}/
+                              {formatTileInteger(sector.totalIndustries)}
+                            </span>
+                          </div>
+                          <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                            <div
+                              className="h-full rounded-full bg-[#10B981]"
+                              style={{ width: `${industryBarWidth}%` }}
+                            />
+                          </div>
+                        </div>
                       </div>
+                    </div>
+
+                    {/* Footer: Factual Sub-Industry count only */}
+                    <div className="flex items-center justify-between border-t border-white/12 pt-1.5 font-mono text-[10px] text-[#94A3B8] tabular-nums">
+                      <span>
+                        Sub-industri:{" "}
+                        <strong className="text-[#E2E8F0]">
+                          {formatTileInteger(sector.representedSubIndustries)}/
+                          {formatTileInteger(sector.totalSubIndustries)}
+                        </strong>
+                      </span>
+                      <span>GICS {sector.code}</span>
                     </div>
                   </div>
                 </Link>
 
-                {/* Admin-only Edit Foto trigger positioned cleanly on cover photo */}
+                {/* Admin-only subtle camera icon (visible on hover/focus so State 1 stays 100% clean photo) */}
                 {isAdmin && (
                   <button
                     type="button"
-                    onClick={() => setEditingSector(sector)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setEditingSector(sector);
+                    }}
                     data-testid={`edit-cover-${sector.code}`}
                     aria-label={`Edit cover foto sektor ${sector.name}`}
-                    className="absolute top-[56px] right-2 z-10 inline-flex items-center gap-1 rounded border border-white/25 bg-[#0B1221]/90 px-2 py-0.5 text-[10px] font-medium text-white shadow-xs transition-colors hover:bg-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:top-[64px]"
+                    title={`Edit cover foto ${sector.name}`}
+                    className={`absolute top-2.5 right-2.5 z-20 inline-flex h-6 w-6 items-center justify-center rounded-md border border-white/25 bg-[#0B1221]/85 text-white shadow-xs transition-opacity duration-150 hover:bg-[#2563EB] focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                      isTouched
+                        ? "opacity-100"
+                        : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+                    }`}
                   >
-                    <Camera className="h-3 w-3" aria-hidden="true" />
-                    <span>Edit Foto</span>
+                    <Camera className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 )}
               </article>
