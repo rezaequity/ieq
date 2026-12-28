@@ -2,8 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Download, Search, X } from "lucide-react";
-import { useUiMode } from "@/components/layout/UiModeProvider";
+import {
+  CheckCircle2,
+  ChevronDown,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Search,
+  SlidersHorizontal,
+  Upload,
+  X,
+} from "lucide-react";
 import {
   ArchetypeBadge,
   ClassificationStatusBadge,
@@ -12,13 +21,13 @@ import {
 import { CompanyLogo } from "@/components/ui/CompanyLogo";
 import { CoverageRing } from "@/components/ui/CoverageRing";
 import { GicsTreePicker } from "@/components/ui/GicsTreePicker";
-import { ResearchTemplateDownloadControl } from "@/components/company/ResearchTemplateDownloadControl";
 import {
   ActiveFilterChipBar,
   type ActiveFilterChip,
 } from "@/components/ui/InstitutionalPrimitives";
+import { getSectorMonogramTheme } from "@/lib/company-logos";
 import { formatRatioDisplayValue } from "@/lib/ratio-registry";
-import { formatNullableNumber, formatNullablePercent } from "@/lib/utils";
+import { formatNullableNumber } from "@/lib/utils";
 
 export interface CompanySnapshotRow {
   companyId: string;
@@ -58,15 +67,26 @@ interface DirectoryMeta {
   };
 }
 
+function boardLabelId(board: string | null): string {
+  if (!board) return "—";
+  if (board === "Main") return "Papan Utama";
+  if (board === "Development") return "Pengembangan";
+  if (board === "Acceleration") return "Akselerasi";
+  if (board === "Watchlist") return "Pemantauan Khusus";
+  return board;
+}
+
 export function IssuerDirectoryClient({
   initialRows,
   initialMeta,
   sectors,
+  canEdit = false,
   initialFilters = {},
 }: {
   initialRows: CompanySnapshotRow[];
   initialMeta: DirectoryMeta;
   sectors: Array<{ code: string; name: string }>;
+  canEdit?: boolean;
   initialFilters?: {
     sector?: string;
     board?: string;
@@ -77,22 +97,22 @@ export function IssuerDirectoryClient({
     hasFinancials?: string;
   };
 }) {
-  const { isTerminal } = useUiMode();
   const [rows, setRows] = useState<CompanySnapshotRow[]>(initialRows);
   const [selectedRow, setSelectedRow] = useState<CompanySnapshotRow | null>(null);
-  const lastRowBtnRef = useRef<HTMLButtonElement | null>(null);
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(
+    Boolean(
+      initialFilters.board ||
+        initialFilters.status ||
+        initialFilters.confidence ||
+        initialFilters.specialCase ||
+        initialFilters.mappedOnly
+    )
+  );
+  const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
 
-  useEffect(() => {
-    if (!selectedRow) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setSelectedRow(null);
-        lastRowBtnRef.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [selectedRow]);
+  const lastRowBtnRef = useRef<HTMLButtonElement | null>(null);
+  const downloadMenuRef = useRef<HTMLDivElement | null>(null);
+
   const [meta, setMeta] = useState<DirectoryMeta>(initialMeta);
   const [q, setQ] = useState("");
   const [exchange, setExchange] = useState("");
@@ -107,6 +127,35 @@ export function IssuerDirectoryClient({
   const [order, setOrder] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(initialMeta.page);
   const [loading, setLoading] = useState(false);
+
+  // Close popovers / drawers on Escape or outside click
+  useEffect(() => {
+    if (!selectedRow && !downloadMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (downloadMenuOpen) setDownloadMenuOpen(false);
+        else if (selectedRow) {
+          setSelectedRow(null);
+          lastRowBtnRef.current?.focus();
+        }
+      }
+    };
+    const onDocClick = (e: MouseEvent) => {
+      if (
+        downloadMenuOpen &&
+        downloadMenuRef.current &&
+        !downloadMenuRef.current.contains(e.target as Node)
+      ) {
+        setDownloadMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onDocClick);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onDocClick);
+    };
+  }, [selectedRow, downloadMenuOpen]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -202,705 +251,845 @@ export function IssuerDirectoryClient({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `idx_issuer_directory_page_${meta.page}.csv`;
+    a.download = `direktori_emiten_page_${meta.page}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+    setDownloadMenuOpen(false);
   };
 
+  const advancedFilterCount = [board, status, confidence, specialCase, mappedOnly].filter(Boolean).length;
+  const activeTemplateSector = sector || "all_industries";
+  const templateSectorName = sector
+    ? sectors.find((s) => s.code === sector)?.name ?? `Sektor ${sector}`
+    : "Semua 11 Sektor & All Industries";
+
+  const isQuickAll = !hasFinancials && !board && !mappedOnly && !status && !confidence && !specialCase && !sector && !exchange;
+  const isQuickLk = hasFinancials === "true" && !board;
+  const isQuickMain = board === "Main" && !hasFinancials;
+
+  const resetAllFilters = () => {
+    setQ("");
+    setExchange("");
+    setBoard("");
+    setSector("");
+    setMappedOnly("");
+    setStatus("");
+    setConfidence("");
+    setSpecialCase("");
+    setHasFinancials("");
+    setSort("completeness");
+    setOrder("desc");
+    setPage(1);
+  };
+
+  const activeChips: ActiveFilterChip[] = [
+    ...(q.trim()
+      ? [{ key: "q", label: "Cari", value: q.trim(), onRemove: () => { setQ(""); setPage(1); } }]
+      : []),
+    ...(hasFinancials === "true"
+      ? [{ key: "lk", label: "LK", value: "Tersedia", onRemove: () => { setHasFinancials(""); setPage(1); } }]
+      : []),
+    ...(exchange
+      ? [{ key: "ex", label: "Bursa", value: exchange, onRemove: () => { setExchange(""); setPage(1); } }]
+      : []),
+    ...(sector
+      ? [{
+          key: "sec",
+          label: "Sektor",
+          value: sectors.find((s) => s.code === sector)?.name ?? sector,
+          onRemove: () => { setSector(""); setPage(1); },
+        }]
+      : []),
+    ...(board
+      ? [{ key: "bd", label: "Papan", value: boardLabelId(board), onRemove: () => { setBoard(""); setPage(1); } }]
+      : []),
+    ...(mappedOnly
+      ? [{ key: "map", label: "GICS", value: mappedOnly === "true" ? "Terpetakan" : "Pending", onRemove: () => { setMappedOnly(""); setPage(1); } }]
+      : []),
+    ...(status
+      ? [{ key: "st", label: "Status", value: status, onRemove: () => { setStatus(""); setPage(1); } }]
+      : []),
+    ...(confidence
+      ? [{ key: "cf", label: "Confidence", value: confidence, onRemove: () => { setConfidence(""); setPage(1); } }]
+      : []),
+    ...(specialCase
+      ? [{ key: "sc", label: "Khusus", value: specialCase === "true" ? "Konglomerasi" : "Standar", onRemove: () => { setSpecialCase(""); setPage(1); } }]
+      : []),
+  ];
+
   return (
-    <section className="rounded-xl border border-[#E6ECF5] bg-white">
-      {/* Compact Header: Action Buttons near Title, Secondary Showing Metadata on Right */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6ECF5] px-3.5 py-2">
+    <div className="space-y-3">
+      {/* 1. Single Primary Page Header + Unified Unduh Menu */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <h1 className="font-display text-[20px] font-extrabold tracking-[-0.03em] text-[#0B1221] sm:text-[22px]">
+            Direktori Emiten
+          </h1>
+          <span className="text-[11.5px] text-[#64748B] tabular-nums">
+            {(meta.coverage?.totalUniverse ?? meta.total).toLocaleString("id-ID")} emiten · 7 bursa
+          </span>
+        </div>
+
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-[14px] font-semibold text-[#0B1221]">IDX Issuer Directory</h2>
-          <ResearchTemplateDownloadControl defaultSector={sector} variant="popover" />
-          <button
-            type="button"
-            onClick={exportCsv}
-            className="ieq-press inline-flex items-center gap-1 rounded-md border border-[#E6ECF5] bg-[#F8FAFD] px-2.5 py-1 text-[11px] font-semibold text-[#0B1221] hover:border-[#2563EB]/45 hover:bg-white hover:text-[#2563EB]"
-          >
-            <Download className="h-3 w-3 text-[#2563EB]" />
-            <span>Export Page CSV</span>
-          </button>
+          {/* Unified Download Dropdown: Research Templates (.DOCX / .XLSX) + Export CSV */}
+          <div className="relative" ref={downloadMenuRef}>
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={downloadMenuOpen}
+              onClick={() => setDownloadMenuOpen((prev) => !prev)}
+              className="ieq-press inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-[11.5px] font-semibold text-[#0B1221] shadow-2xs hover:border-[#2563EB]/50 hover:text-[#2563EB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+            >
+              <Download className="h-3.5 w-3.5 text-[#2563EB]" aria-hidden="true" />
+              <span>Unduh</span>
+              <ChevronDown
+                className={`h-3 w-3 text-[#64748B] transition-transform duration-150 ${downloadMenuOpen ? "rotate-180" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {downloadMenuOpen && (
+              <div
+                role="menu"
+                aria-label="Menu unduh data dan templat"
+                className="fixed inset-x-3 top-20 z-50 mx-auto max-w-[320px] rounded-xl border border-[#CBD5E1] bg-white p-1.5 shadow-[0_18px_40px_-12px_rgba(11,18,33,0.24)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-1.5 sm:w-[300px]"
+              >
+                <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+                  Ekspor Tabel Aktif
+                </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={exportCsv}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-medium text-[#0B1221] hover:bg-[#F8FAFD]"
+                >
+                  <Download className="h-3.5 w-3.5 shrink-0 text-[#2563EB]" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <div className="font-semibold">Ekspor CSV Halaman Ini</div>
+                    <div className="text-[10.5px] text-[#64748B]">{rows.length} baris sesuai filter aktif</div>
+                  </div>
+                </button>
+
+                <div className="my-1 border-t border-[#EEF2F7]" />
+                <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+                  Templat Riset ({templateSectorName})
+                </div>
+                <a
+                  role="menuitem"
+                  href={`/api/v1/companies/research-template?format=docx&sector=${encodeURIComponent(activeTemplateSector)}`}
+                  download
+                  onClick={() => setDownloadMenuOpen(false)}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-medium text-[#0B1221] hover:bg-[#EFF6FF]"
+                >
+                  <FileText className="h-3.5 w-3.5 shrink-0 text-[#2563EB]" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <div className="font-semibold text-[#1D4ED8]">Templat Riset (.DOCX)</div>
+                    <div className="text-[10.5px] text-[#64748B]">Teks, tabel &amp; foto — siap unggah ke Antigravity</div>
+                  </div>
+                </a>
+                <a
+                  role="menuitem"
+                  href={`/api/v1/companies/research-template?format=xlsx&sector=${encodeURIComponent(activeTemplateSector)}`}
+                  download
+                  onClick={() => setDownloadMenuOpen(false)}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] font-medium text-[#0B1221] hover:bg-[#F8FAFD]"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5 shrink-0 text-[#059669]" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <div className="font-semibold">Templat Excel Multi-Sheet (.XLSX)</div>
+                    <div className="text-[10.5px] text-[#64748B]">5 sheet siap import di Kelola Data</div>
+                  </div>
+                </a>
+              </div>
+            )}
+          </div>
+
+          {canEdit && (
+            <Link
+              href="/financial-database"
+              className="ieq-press inline-flex items-center gap-1.5 rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] px-2.5 py-1.5 text-[11.5px] font-semibold text-[#475569] hover:border-[#2563EB]/40 hover:bg-white hover:text-[#0B1221]"
+            >
+              <Upload className="h-3.5 w-3.5 text-[#059669]" aria-hidden="true" />
+              <span>Kelola LK</span>
+            </Link>
+          )}
         </div>
-        <p className="text-[11px] text-[#64748B] tabular-nums">
-          Menampilkan <span className="font-mono font-semibold text-[#0B1221]">{rows.length}</span> dari{" "}
-          <span className="font-mono font-semibold text-[#0B1221]">{meta.total}</span> emiten · Kosong ={" "}
-          <span className="font-mono">&ldquo;—&rdquo;</span>
-        </p>
       </div>
 
-      {/* Focus Scope Quick Presets */}
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-[#E6ECF5] bg-white px-3.5 py-2 text-[11px]">
-        <span className="mr-1 font-semibold uppercase tracking-wide text-[#64748B]">Fokus:</span>
-        <button
-          type="button"
-          onClick={() => {
-            setHasFinancials(hasFinancials === "true" ? "" : "true");
-            setBoard("");
-            setMappedOnly("");
-            setStatus("");
-            setSpecialCase("");
-            setSort("completeness");
-            setOrder("desc");
-            setPage(1);
-          }}
-          className={`rounded-full px-3 py-1 font-semibold transition-colors ${
-            hasFinancials === "true"
-              ? "bg-[#059669] text-white"
-              : "border border-[#059669]/40 bg-[#ECFDF5] text-[#166534] hover:bg-[#D1FAE5]"
-          }`}
-        >
-          Emiten Ber-LK Lengkap ({meta.coverage?.withFinancialsCount ?? 0})
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setHasFinancials("");
-            setBoard("");
-            setMappedOnly("true");
-            setStatus("");
-            setSpecialCase("");
-            setSort("completeness");
-            setOrder("desc");
-            setPage(1);
-          }}
-          className={`rounded-full px-3 py-1 font-medium transition-colors ${
-            mappedOnly === "true" && !board && !specialCase && !hasFinancials
-              ? "bg-[#0B1221] text-white"
-              : "border border-[#E6ECF5] bg-[#F8FAFD] text-[#1E293B] hover:border-[#2563EB]"
-          }`}
-        >
-          GICS Terpetakan ({meta.coverage?.mappedCount ?? 0})
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setHasFinancials("");
-            setBoard("Main");
-            setMappedOnly("");
-            setStatus("");
-            setSpecialCase("");
-            setSort("completeness");
-            setOrder("desc");
-            setPage(1);
-          }}
-          className={`rounded-full px-3 py-1 font-medium transition-colors ${
-            board === "Main" && !mappedOnly && !hasFinancials
-              ? "bg-[#0B1221] text-white"
-              : "border border-[#E6ECF5] bg-[#F8FAFD] text-[#1E293B] hover:border-[#2563EB]"
-          }`}
-        >
-          Papan Utama / Main ({meta.coverage?.mainBoardCount ?? 0})
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setHasFinancials("");
-            setBoard("");
-            setMappedOnly("");
-            setStatus("");
-            setSpecialCase("true");
-            setSort("ticker");
-            setOrder("asc");
-            setPage(1);
-          }}
-          className={`rounded-full px-3 py-1 font-medium transition-colors ${
-            specialCase === "true"
-              ? "bg-[#0B1221] text-white"
-              : "border border-[#E6ECF5] bg-[#F8FAFD] text-[#1E293B] hover:border-[#2563EB]"
-          }`}
-        >
-          Konglomerasi Pending
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setHasFinancials("");
-            setBoard("");
-            setMappedOnly("");
-            setStatus("");
-            setConfidence("");
-            setSpecialCase("");
-            setSector("");
-            setExchange("");
-            setSort("completeness");
-            setOrder("desc");
-            setPage(1);
-          }}
-          className={`rounded-full px-3 py-1 font-medium transition-colors ${
-            !board && !mappedOnly && !specialCase && !status && !sector && !hasFinancials && !exchange
-              ? "bg-[#0B1221] text-white"
-              : "border border-[#E6ECF5] bg-[#F8FAFD] text-[#1E293B] hover:border-[#2563EB]"
-          }`}
-        >
-          Semua Universe ({meta.coverage?.totalUniverse ?? meta.total})
-        </button>
-        <Link
-          href="/financial-database"
-          className="ml-auto text-[11px] font-semibold text-[#2563EB] hover:underline"
-        >
-          + Unggah LK Emiten →
-        </Link>
-      </div>
+      {/* Main Directory Surface */}
+      <section className="overflow-hidden rounded-xl border border-[#E6ECF5] bg-white shadow-2xs">
+        {/* 2. Prominent Search + Bursa + Sektor + Filter lainnya */}
+        <div className="border-b border-[#E6ECF5] bg-[#F8FAFD] px-3.5 py-2.5">
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+            <div className="relative min-w-0 flex-1">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                aria-label="Cari ticker atau nama emiten"
+                value={q}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Cari ticker atau nama emiten (mis. BBCA, AADI, AAPL)..."
+                className="h-9 w-full rounded-lg border border-[#CBD5E1] bg-white pl-9 pr-3 text-[16px] text-[#0B1221] placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:outline-none sm:text-[12.5px]"
+              />
+            </div>
 
-      {/* Filters */}
-      <div className="grid grid-cols-1 gap-2 border-b border-[#E6ECF5] bg-[#F8FAFD] px-4 py-3 sm:grid-cols-2 lg:grid-cols-9">
-        <div className="relative lg:col-span-2">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#94A3B8]" aria-hidden="true" />
-          <input
-            type="search"
-            aria-label="Cari ticker, nama emiten, atau sub-industri"
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Filter ticker, nama emiten, atau sub-industri..."
-            className="h-9 w-full rounded-lg border border-[#E6ECF5] bg-white pl-8 pr-3 text-[16px] text-[#0B1221] placeholder:text-[#94A3B8] focus:border-[#2563EB] sm:text-[12px]"
-          />
-        </div>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+              <select
+                aria-label="Filter Bursa"
+                value={exchange}
+                onChange={(e) => {
+                  setExchange(e.target.value);
+                  setPage(1);
+                }}
+                className="h-9 rounded-lg border border-[#CBD5E1] bg-white px-2.5 text-[12px] font-medium text-[#0B1221] focus:border-[#2563EB] sm:w-[155px]"
+              >
+                <option value="">Semua Bursa (7)</option>
+                <option value="IDX">IDX · Indonesia</option>
+                <option value="NSE">NSE · India</option>
+                <option value="BSE">BSE · India</option>
+                <option value="NASDAQ">NASDAQ · US</option>
+                <option value="NYSE">NYSE · US</option>
+                <option value="SET">SET · Thailand</option>
+                <option value="MYX">MYX · Malaysia</option>
+              </select>
 
-        <select
-          aria-label="Filter by Exchange"
-          value={exchange}
-          onChange={(e) => {
-            setExchange(e.target.value);
-            setPage(1);
-          }}
-          className="h-8 rounded border border-[#CBD5E1] bg-white px-2 text-[12px] text-[#0B1221]"
-        >
-          <option value="">All Exchanges (7)</option>
-          <option value="IDX">IDX (Indonesia · IDR)</option>
-          <option value="NSE">NSE (India · INR)</option>
-          <option value="BSE">BSE (India · INR · 30 Dual)</option>
-          <option value="NASDAQ">NASDAQ (US · USD)</option>
-          <option value="NYSE">NYSE (US · USD)</option>
-          <option value="SET">SET (Thailand · THB)</option>
-          <option value="MYX">MYX (Malaysia · MYR)</option>
-        </select>
+              <div className="min-w-0 sm:w-[215px]">
+                <GicsTreePicker
+                  maxDepth="sub_industry"
+                  placeholder="Semua Sektor"
+                  className="w-full min-w-0"
+                  value={sector ? { level: "sector", sectorCode: sector } : { level: "all" }}
+                  onChange={(sel) => {
+                    setSector(sel.sectorCode ?? "");
+                    setPage(1);
+                  }}
+                />
+              </div>
 
-        <select
-          aria-label="Filter by Listing Board"
-          value={board}
-          onChange={(e) => {
-            setBoard(e.target.value);
-            setPage(1);
-          }}
-          className="h-8 rounded border border-[#CBD5E1] bg-white px-2 text-[12px] text-[#0B1221]"
-        >
-          <option value="">All Boards (IDX)</option>
-          <option value="Main">Main (Utama)</option>
-          <option value="Development">Development (Pengembangan)</option>
-          <option value="Acceleration">Acceleration (Akselerasi)</option>
-          <option value="Watchlist">Watchlist (Pemantauan Khusus)</option>
-        </select>
-
-        <div className="lg:col-span-2">
-          <GicsTreePicker
-            maxDepth="sub_industry"
-            placeholder="All Sectors & Industries"
-            className="w-full min-w-0"
-            value={sector ? { level: "sector", sectorCode: sector } : { level: "all" }}
-            onChange={(sel) => {
-              setSector(sel.sectorCode ?? "");
-              setPage(1);
-            }}
-          />
-        </div>
-
-        <select
-          aria-label="Filter by Classification Status"
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setPage(1);
-          }}
-          className="h-8 rounded border border-[#CBD5E1] bg-white px-2 text-[12px] text-[#0B1221]"
-        >
-          <option value="">All Statuses</option>
-          <option value="provisional">Provisional</option>
-          <option value="pending">Pending (No GICS)</option>
-          <option value="verified">Verified</option>
-          <option value="under_review">Under Review</option>
-        </select>
-
-        <select
-          aria-label="Filter by Confidence"
-          value={confidence}
-          onChange={(e) => {
-            setConfidence(e.target.value);
-            setPage(1);
-          }}
-          className="h-8 rounded border border-[#CBD5E1] bg-white px-2 text-[12px] text-[#0B1221]"
-        >
-          <option value="">All Confidence</option>
-          <option value="high">High</option>
-          <option value="medium">Medium</option>
-          <option value="low">Low</option>
-          <option value="pending">Pending</option>
-        </select>
-
-        <select
-          aria-label="Filter by Special Case"
-          value={specialCase}
-          onChange={(e) => {
-            setSpecialCase(e.target.value);
-            setPage(1);
-          }}
-          className="h-8 rounded border border-[#CBD5E1] bg-white px-2 text-[12px] text-[#0B1221]"
-        >
-          <option value="">Special Case: All</option>
-          <option value="true">Conglomerate / Special Case</option>
-          <option value="false">Standard Issuer</option>
-        </select>
-      </div>
-
-      {/* Active Filter Summary Chips Bar */}
-      <ActiveFilterChipBar
-        chips={[
-          ...(q.trim()
-            ? [{ key: "q", label: "Pencarian", value: q.trim(), onRemove: () => { setQ(""); setPage(1); } }]
-            : []),
-          ...(hasFinancials === "true"
-            ? [{ key: "lk", label: "Fokus", value: "Emiten Ber-LK Lengkap", onRemove: () => { setHasFinancials(""); setPage(1); } }]
-            : []),
-          ...(exchange
-            ? [{ key: "ex", label: "Bursa", value: exchange, onRemove: () => { setExchange(""); setPage(1); } }]
-            : []),
-          ...(board
-            ? [{ key: "bd", label: "Papan", value: board, onRemove: () => { setBoard(""); setPage(1); } }]
-            : []),
-          ...(sector
-            ? [
-                {
-                  key: "sec",
-                  label: "Sektor",
-                  value: sectors.find((s) => s.code === sector)?.name ?? sector,
-                  onRemove: () => { setSector(""); setPage(1); },
-                },
-              ]
-            : []),
-          ...(mappedOnly
-            ? [{ key: "map", label: "GICS", value: mappedOnly === "true" ? "Terpetakan" : "Pending", onRemove: () => { setMappedOnly(""); setPage(1); } }]
-            : []),
-          ...(status
-            ? [{ key: "st", label: "Status", value: status, onRemove: () => { setStatus(""); setPage(1); } }]
-            : []),
-          ...(confidence
-            ? [{ key: "cf", label: "Confidence", value: confidence, onRemove: () => { setConfidence(""); setPage(1); } }]
-            : []),
-          ...(specialCase
-            ? [{ key: "sc", label: "Special Case", value: specialCase === "true" ? "Conglomerate" : "Standard", onRemove: () => { setSpecialCase(""); setPage(1); } }]
-            : []),
-        ] satisfies ActiveFilterChip[]}
-        onResetAll={() => {
-          setQ("");
-          setExchange("");
-          setBoard("");
-          setSector("");
-          setMappedOnly("");
-          setStatus("");
-          setConfidence("");
-          setSpecialCase("");
-          setHasFinancials("");
-          setSort("completeness");
-          setOrder("desc");
-          setPage(1);
-        }}
-      />
-
-      {/* Table (+ Right Quick-Inspect Panel on xl when v2 Terminal Mode has a selected row) */}
-      <div className={isTerminal && selectedRow ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_316px]" : ""}>
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-left text-[12px]">
-          <thead>
-            <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[10px] font-semibold uppercase tracking-wide text-[#64748B]">
-              <th className="ieq-sticky-col bg-[#F8FAFD] px-3 py-1.5">
-                <button type="button" onClick={() => handleSort("ticker")} className="hover:text-[#0B1221]">
-                  Ticker {sort === "ticker" ? (order === "asc" ? "↑" : "↓") : ""}
-                </button>
-              </th>
-              <th className="px-2.5 py-1.5">
-                <button type="button" onClick={() => handleSort("name")} className="hover:text-[#0B1221]">
-                  Company Name {sort === "name" ? (order === "asc" ? "↑" : "↓") : ""}
-                </button>
-              </th>
-              <th className="px-2.5 py-1.5">
-                <button type="button" onClick={() => handleSort("sector")} className="hover:text-[#0B1221]">
-                  GICS Sector &amp; Sub-Industry {sort === "sector" ? (order === "asc" ? "↑" : "↓") : ""}
-                </button>
-              </th>
-              <th className="px-2.5 py-1.5">Archetype</th>
-              <th className="px-2.5 py-1.5">
-                <button type="button" onClick={() => handleSort("status")} className="hover:text-[#0B1221]">
-                  Status
-                </button>
-              </th>
-              <th className="px-2.5 py-1.5">Confidence</th>
-              <th className="px-2.5 py-1.5 text-right">Mkt Cap (IDR bn)</th>
-              <th className="px-2.5 py-1.5 text-right">Rev Growth</th>
-              <th className="px-2.5 py-1.5 text-right">ROE</th>
-              <th className="px-2.5 py-1.5 text-right">Financials</th>
-              <th className="px-3 py-1.5 text-right">
-                <button type="button" onClick={() => handleSort("completeness")} className="hover:text-[#0B1221]">
-                  Coverage {sort === "completeness" ? (order === "asc" ? "↑" : "↓") : ""}
-                </button>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#E6ECF5]">
-            {rows.map((r) => {
-              const isSelected = isTerminal && selectedRow?.companyId === r.companyId;
-              return (
-              <tr
-                key={r.companyId}
-                aria-selected={isSelected || undefined}
-                className={`group transition-colors ${
-                  isSelected ? "bg-[#EFF6FF]/75" : "hover:bg-[#F6F8FC]"
+              <button
+                type="button"
+                aria-expanded={moreFiltersOpen}
+                onClick={() => setMoreFiltersOpen((prev) => !prev)}
+                className={`ieq-press col-span-2 inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-3 text-[12px] font-semibold transition-colors sm:col-span-1 ${
+                  moreFiltersOpen || advancedFilterCount > 0
+                    ? "border-[#2563EB]/50 bg-[#EFF6FF] text-[#1D4ED8]"
+                    : "border-[#CBD5E1] bg-white text-[#475569] hover:border-[#94A3B8] hover:text-[#0B1221]"
                 }`}
               >
-                <td
-                  className={`ieq-sticky-col px-3 py-2 font-semibold text-[#0B1221] whitespace-nowrap ${
-                    isSelected ? "bg-[#EFF6FF]/75" : "bg-white group-hover:bg-[#F6F8FC]"
-                  }`}
-                >
-                  {isTerminal ? (
+                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Filter lainnya</span>
+                {advancedFilterCount > 0 && (
+                  <span className="rounded-full bg-[#2563EB] px-1.5 py-0 font-mono text-[10px] text-white">
+                    {advancedFilterCount}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* 3. Collapsible Advanced Technical Filters (Board, Status, Confidence, Special Case, GICS) */}
+          {moreFiltersOpen && (
+            <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-[#E6ECF5] pt-2.5 sm:grid-cols-3 lg:grid-cols-5">
+              <select
+                aria-label="Filter Papan Pencatatan"
+                value={board}
+                onChange={(e) => {
+                  setBoard(e.target.value);
+                  setPage(1);
+                }}
+                className="h-8 rounded-md border border-[#CBD5E1] bg-white px-2 text-[11.5px] text-[#0B1221]"
+              >
+                <option value="">Papan: Semua</option>
+                <option value="Main">Papan Utama (Main)</option>
+                <option value="Development">Pengembangan</option>
+                <option value="Acceleration">Akselerasi</option>
+                <option value="Watchlist">Pemantauan Khusus</option>
+              </select>
+
+              <select
+                aria-label="Filter Status Klasifikasi"
+                value={status}
+                onChange={(e) => {
+                  setStatus(e.target.value);
+                  setPage(1);
+                }}
+                className="h-8 rounded-md border border-[#CBD5E1] bg-white px-2 text-[11.5px] text-[#0B1221]"
+              >
+                <option value="">Status: Semua</option>
+                <option value="verified">Verified</option>
+                <option value="provisional">Provisional</option>
+                <option value="under_review">Under Review</option>
+                <option value="pending">Pending (No GICS)</option>
+              </select>
+
+              <select
+                aria-label="Filter Confidence"
+                value={confidence}
+                onChange={(e) => {
+                  setConfidence(e.target.value);
+                  setPage(1);
+                }}
+                className="h-8 rounded-md border border-[#CBD5E1] bg-white px-2 text-[11.5px] text-[#0B1221]"
+              >
+                <option value="">Confidence: Semua</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+                <option value="pending">Pending</option>
+              </select>
+
+              <select
+                aria-label="Filter Kondisi Khusus"
+                value={specialCase}
+                onChange={(e) => {
+                  setSpecialCase(e.target.value);
+                  setPage(1);
+                }}
+                className="h-8 rounded-md border border-[#CBD5E1] bg-white px-2 text-[11.5px] text-[#0B1221]"
+              >
+                <option value="">Khusus: Semua</option>
+                <option value="true">Konglomerasi / Special Case</option>
+                <option value="false">Emiten Standar</option>
+              </select>
+
+              <select
+                aria-label="Filter Pemetaan GICS"
+                value={mappedOnly}
+                onChange={(e) => {
+                  setMappedOnly(e.target.value);
+                  setPage(1);
+                }}
+                className="h-8 rounded-md border border-[#CBD5E1] bg-white px-2 text-[11.5px] text-[#0B1221]"
+              >
+                <option value="">GICS: Semua</option>
+                <option value="true">Sudah Terpetakan ({meta.coverage?.mappedCount ?? 0})</option>
+              </select>
+            </div>
+          )}
+        </div>
+
+        {/* 4. Three Quick Focus Choices + Compact Showing Count */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6ECF5] bg-white px-3.5 py-2 text-[11.5px]">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Pilihan cepat emiten">
+            <button
+              type="button"
+              onClick={resetAllFilters}
+              className={`rounded-full px-3 py-1 font-semibold transition-colors ${
+                isQuickAll
+                  ? "bg-[#0B1221] text-white"
+                  : "border border-[#E6ECF5] bg-[#F8FAFD] text-[#475569] hover:border-[#CBD5E1] hover:text-[#0B1221]"
+              }`}
+            >
+              Semua ({(meta.coverage?.totalUniverse ?? meta.total).toLocaleString("id-ID")})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setHasFinancials(hasFinancials === "true" ? "" : "true");
+                setBoard("");
+                setSort("completeness");
+                setOrder("desc");
+                setPage(1);
+              }}
+              className={`rounded-full px-3 py-1 font-semibold transition-colors ${
+                isQuickLk
+                  ? "bg-[#059669] text-white"
+                  : "border border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] hover:bg-[#D1FAE5]"
+              }`}
+            >
+              LK tersedia ({meta.coverage?.withFinancialsCount ?? 0})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setBoard(board === "Main" ? "" : "Main");
+                setHasFinancials("");
+                setSort("completeness");
+                setOrder("desc");
+                setPage(1);
+              }}
+              className={`rounded-full px-3 py-1 font-semibold transition-colors ${
+                isQuickMain
+                  ? "bg-[#0B1221] text-white"
+                  : "border border-[#E6ECF5] bg-[#F8FAFD] text-[#475569] hover:border-[#CBD5E1] hover:text-[#0B1221]"
+              }`}
+            >
+              Papan Utama ({meta.coverage?.mainBoardCount ?? 0})
+            </button>
+          </div>
+
+          <p className="text-[11px] text-[#64748B] tabular-nums">
+            Menampilkan <strong className="font-mono text-[#0B1221]">{rows.length}</strong> dari{" "}
+            <strong className="font-mono text-[#0B1221]">{meta.total.toLocaleString("id-ID")}</strong> emiten
+          </p>
+        </div>
+
+        {/* Active Filter Chips (only shown when active) */}
+        <ActiveFilterChipBar chips={activeChips} onResetAll={resetAllFilters} />
+
+        {/* 5. Compact 7-Column Screening Table (48-54px Desktop Row Height) + Right Detail Panel */}
+        <div className={selectedRow ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_332px]" : ""}>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-[12px]">
+              <thead>
+                <tr className="border-b border-[#E6ECF5] bg-[#F8FAFD] text-[10.5px] font-semibold uppercase tracking-wide text-[#64748B]">
+                  <th className="ieq-sticky-col bg-[#F8FAFD] px-3.5 py-2 whitespace-nowrap">
                     <button
                       type="button"
-                      onClick={(e) => {
-                        lastRowBtnRef.current = e.currentTarget;
-                        setSelectedRow(r);
-                      }}
-                      className="inline-flex items-center gap-2 text-left hover:text-[#2563EB]"
+                      onClick={() => handleSort("ticker")}
+                      className="hover:text-[#0B1221] focus-visible:outline-none focus-visible:underline"
                     >
-                      <CompanyLogo
-                        ticker={r.primaryTicker}
-                        name={r.officialName}
-                        sectorCode={r.sectorCode}
-                        logoUrl={r.logoUrl}
-                        size="sm"
-                      />
-                      <span className="font-mono hover:underline">{r.primaryTicker}</span>
+                      Ticker {sort === "ticker" ? (order === "asc" ? "↑" : "↓") : ""}
                     </button>
-                  ) : (
-                    <Link
-                      href={`/companies/${r.primaryTicker}`}
-                      className="inline-flex items-center gap-2 hover:text-[#2563EB]"
+                  </th>
+                  <th className="px-3 py-2 whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => handleSort("name")}
+                      className="hover:text-[#0B1221] focus-visible:outline-none focus-visible:underline"
                     >
-                      <CompanyLogo
-                        ticker={r.primaryTicker}
-                        name={r.officialName}
-                        sectorCode={r.sectorCode}
-                        logoUrl={r.logoUrl}
-                        size="sm"
-                      />
-                      <span className="font-mono hover:underline">{r.primaryTicker}</span>
-                    </Link>
-                  )}
-                </td>
-                <td className="px-3 py-2 max-w-[230px]">
-                  <Link href={`/companies/${r.primaryTicker}`} className="block truncate text-[#0B1221] hover:text-[#2563EB]">
-                    {r.officialName}
-                  </Link>
-                  {r.listingBoard && (
-                    <span
-                      className={`mt-0.5 inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                        r.listingBoard === "Main"
-                          ? "bg-[#0B1221]/10 text-[#0B1221]"
-                          : r.listingBoard === "Watchlist"
-                            ? "bg-[#E11D48]/10 text-[#A83838]"
-                            : "bg-[#F1F5F9] text-[#64748B]"
-                      }`}
+                      Nama Emiten {sort === "name" ? (order === "asc" ? "↑" : "↓") : ""}
+                    </button>
+                  </th>
+                  <th className="px-3 py-2 whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => handleSort("sector")}
+                      className="hover:text-[#0B1221] focus-visible:outline-none focus-visible:underline"
                     >
-                      {r.listingBoard === "Main"
-                        ? "Utama"
-                        : r.listingBoard === "Development"
-                          ? "Pengembangan"
-                          : r.listingBoard === "Acceleration"
-                            ? "Akselerasi"
-                            : r.listingBoard === "Watchlist"
-                              ? "Pemantauan Khusus"
-                              : r.listingBoard}
-                    </span>
-                  )}
-                </td>
-                <td className="px-3 py-2">
-                  {r.subIndustryCode ? (
-                    <div className="leading-snug">
-                      <Link
-                        href={`/industries/${r.subIndustryCode}`}
-                        className="font-medium text-[#1E293B] hover:text-[#2563EB] hover:underline"
-                      >
-                        {r.subIndustryName}
-                      </Link>
-                      <div className="text-[11px] text-[#64748B]">
-                        {r.sectorCode} {r.sectorName} · <span className="font-mono">{r.subIndustryCode}</span>
-                      </div>
-                    </div>
-                  ) : r.specialCaseFlag ? (
-                    <span className="text-[11px] italic text-[#8F6412]">
-                      Konglomerasi / Special Case — menunggu audit segmen
-                    </span>
-                  ) : (
-                    <span className="text-[11px] italic text-[#64748B]">
-                      Peer-ready IDX — klasifikasi GICS on-demand via Admin
-                    </span>
-                  )}
-                </td>
-                <td className="px-3 py-2">
-                  <ArchetypeBadge archetype={r.accountingArchetype} />
-                </td>
-                <td className="px-3 py-2">
-                  <ClassificationStatusBadge status={r.classificationStatus} />
-                </td>
-                <td className="px-3 py-2">
-                  <ConfidenceBadge confidence={r.confidenceLevel} />
-                </td>
-                <td className="px-3 py-2 text-right tabular-nums text-[#64748B]">
-                  {formatNullableNumber(r.marketCapIdrBn)}
-                </td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums text-[#64748B]">
-                  {formatRatioDisplayValue(
+                      Sektor {sort === "sector" ? (order === "asc" ? "↑" : "↓") : ""}
+                    </button>
+                  </th>
+                  <th className="px-3 py-2 text-right whitespace-nowrap">Mkt Cap (Rp M)</th>
+                  <th className="px-3 py-2 text-right whitespace-nowrap">Growth</th>
+                  <th className="px-3 py-2 text-right whitespace-nowrap">ROE</th>
+                  <th className="px-3.5 py-2 text-right whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => handleSort("completeness")}
+                      className="hover:text-[#0B1221] focus-visible:outline-none focus-visible:underline"
+                    >
+                      LK {sort === "completeness" ? (order === "asc" ? "↑" : "↓") : ""}
+                    </button>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EEF2F7]">
+                {rows.map((r) => {
+                  const isSelected = selectedRow?.companyId === r.companyId;
+                  const secTheme = getSectorMonogramTheme(r.sectorCode);
+                  const growthStr = formatRatioDisplayValue(
                     r.revGrowthPct,
                     "percent",
                     r.revGrowthPct !== null && r.revGrowthPct !== undefined
                       ? "available"
                       : "unavailable_missing_input"
-                  )}
-                </td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums text-[#0B1221]">
-                  {formatRatioDisplayValue(
+                  );
+                  const roeStr = formatRatioDisplayValue(
                     r.roePct ?? null,
                     "percent",
                     r.roePct !== null && r.roePct !== undefined
                       ? "available"
                       : "unavailable_missing_input"
-                  )}
-                </td>
-                <td className="px-3 py-2 text-right text-[11px] text-[#64748B]">
-                  {r.hasFinancials ? (
-                    <span className="font-medium text-[#059669]">Available</span>
-                  ) : (
-                    <span>Not captured</span>
-                  )}
-                </td>
-                <td className="px-3 py-2 text-right tabular-nums font-medium text-[#0B1221]">
-                  <CoverageRing
-                    pct={r.dataCompletenessPct}
-                    color={r.hasFinancials ? "#059669" : r.sectorCode === "40" ? "#2563EB" : "#64748B"}
-                  />
-                </td>
-              </tr>
-              );
-            })}
-            {!loading && rows.length === 0 && (
-              <tr>
-                <td colSpan={11} className="px-4 py-8 text-center text-[12px] text-[#64748B]">
-                  Tidak ada emiten yang cocok dengan filter aktif.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+                  );
 
-      {/* v2 Terminal Right Side-by-Side Detail Panel (Desktop xl+) */}
-      {isTerminal && selectedRow && (
-        <aside className="hidden border-l border-[#E5E7EB] bg-[#F9FAFB] p-4 xl:block">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-start gap-2.5 min-w-0">
-              <CompanyLogo
-                ticker={selectedRow.primaryTicker}
-                name={selectedRow.officialName}
-                sectorCode={selectedRow.sectorCode}
-                logoUrl={selectedRow.logoUrl}
-                size="md"
-              />
-              <div className="min-w-0">
-                <div className="truncate font-display text-[13.5px] font-bold leading-snug text-[#111827]">
-                  {selectedRow.officialName}
+                  return (
+                    <tr
+                      key={r.companyId}
+                      aria-selected={isSelected || undefined}
+                      onClick={() => setSelectedRow(r)}
+                      className={`group cursor-pointer transition-colors ${
+                        isSelected
+                          ? "bg-[#EFF6FF]/80"
+                          : "hover:bg-[#F8FAFD]"
+                      }`}
+                    >
+                      {/* Col 1: Ticker + Logo */}
+                      <td
+                        className={`ieq-sticky-col px-3.5 py-2.5 font-semibold text-[#0B1221] whitespace-nowrap ${
+                          isSelected ? "bg-[#EFF6FF]/95" : "bg-white group-hover:bg-[#F8FAFD]"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            lastRowBtnRef.current = e.currentTarget;
+                            setSelectedRow(r);
+                          }}
+                          className="inline-flex items-center gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded"
+                        >
+                          <CompanyLogo
+                            ticker={r.primaryTicker}
+                            name={r.officialName}
+                            sectorCode={r.sectorCode}
+                            logoUrl={r.logoUrl}
+                            size="sm"
+                          />
+                          <span className="font-mono text-[12px] font-bold text-[#0B1221] group-hover:text-[#2563EB]">
+                            {r.primaryTicker}
+                          </span>
+                        </button>
+                      </td>
+
+                      {/* Col 2: Nama Emiten (1 clean line; red dot only if Watchlist attention needed) */}
+                      <td className="max-w-[260px] px-3 py-2.5">
+                        <div className="flex items-center gap-1.5">
+                          <Link
+                            href={`/companies/${r.primaryTicker}`}
+                            onClick={(e) => e.stopPropagation()}
+                            title={r.officialName}
+                            className="truncate font-medium text-[#0B1221] hover:text-[#2563EB] hover:underline"
+                          >
+                            {r.officialName}
+                          </Link>
+                          {r.listingBoard === "Watchlist" && (
+                            <span
+                              title="Papan Pemantauan Khusus (Watchlist)"
+                              className="shrink-0 rounded bg-[#FEF2F2] px-1.5 py-0 text-[9.5px] font-semibold text-[#B91C1C]"
+                            >
+                              FCA
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Col 3: Sektor Utama (Sub-industri & GICS 8-digit moved cleanly to Detail Panel) */}
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        {r.sectorCode && r.sectorName ? (
+                          <span className="inline-flex items-center gap-1.5 text-[12px] text-[#334155]">
+                            <span
+                              aria-hidden="true"
+                              className="h-2 w-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: secTheme.accentBar }}
+                            />
+                            <span>{r.sectorName}</span>
+                          </span>
+                        ) : r.specialCaseFlag ? (
+                          <span className="text-[11.5px] font-medium text-[#B45309]">Konglomerasi</span>
+                        ) : (
+                          <span className="text-[11.5px] text-[#94A3B8]">Pending</span>
+                        )}
+                      </td>
+
+                      {/* Col 4: Market Cap (— when unavailable) */}
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#334155] whitespace-nowrap">
+                        {r.marketCapIdrBn !== null && r.marketCapIdrBn !== undefined
+                          ? formatNullableNumber(r.marketCapIdrBn)
+                          : <span className="text-[#94A3B8]">—</span>}
+                      </td>
+
+                      {/* Col 5: Rev Growth (— when unavailable) */}
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">
+                        {r.revGrowthPct !== null && r.revGrowthPct !== undefined ? (
+                          <span className={r.revGrowthPct < 0 ? "text-[#E11D48]" : "text-[#334155]"}>
+                            {growthStr}
+                          </span>
+                        ) : (
+                          <span className="text-[#94A3B8]">—</span>
+                        )}
+                      </td>
+
+                      {/* Col 6: ROE (— when unavailable) */}
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">
+                        {r.roePct !== null && r.roePct !== undefined ? (
+                          <span className="font-semibold text-[#0B1221]">{roeStr}</span>
+                        ) : (
+                          <span className="text-[#94A3B8]">—</span>
+                        )}
+                      </td>
+
+                      {/* Col 7: LK Status (clear semantic indicator) */}
+                      <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
+                        {r.hasFinancials ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[10.5px] font-semibold text-[#065F46]">
+                            <CheckCircle2 className="h-3 w-3 text-[#059669]" aria-hidden="true" />
+                            Tersedia
+                          </span>
+                        ) : (
+                          <span className="font-mono text-[11px] text-[#94A3B8]">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {!loading && rows.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-10 text-center text-[12px] text-[#64748B]">
+                      Tidak ada emiten yang cocok dengan filter aktif.{" "}
+                      <button
+                        type="button"
+                        onClick={resetAllFilters}
+                        className="font-semibold text-[#2563EB] hover:underline"
+                      >
+                        Reset filter
+                      </button>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* 6. Desktop (xl+) Right Detail Panel — Holds all moved technical metadata */}
+          {selectedRow && (
+            <aside className="hidden border-l border-[#E6ECF5] bg-[#F8FAFD] p-4 xl:block">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex min-w-0 items-start gap-2.5">
+                  <CompanyLogo
+                    ticker={selectedRow.primaryTicker}
+                    name={selectedRow.officialName}
+                    sectorCode={selectedRow.sectorCode}
+                    logoUrl={selectedRow.logoUrl}
+                    size="md"
+                  />
+                  <div className="min-w-0">
+                    <div className="truncate font-display text-[13.5px] font-bold leading-snug text-[#0B1221]">
+                      {selectedRow.officialName}
+                    </div>
+                    <div className="mt-0.5 font-mono text-[11px] font-semibold text-[#64748B]">
+                      {selectedRow.primaryTicker}
+                    </div>
+                  </div>
                 </div>
-                <div className="mt-0.5 font-mono text-[11px] font-semibold text-[#6B7280]">
-                  {selectedRow.primaryTicker}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedRow(null);
+                    lastRowBtnRef.current?.focus();
+                  }}
+                  aria-label="Tutup panel ringkasan emiten"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] hover:text-[#0B1221]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              <dl className="mt-3.5 divide-y divide-[#E6ECF5] text-[11.5px]">
+                <div className="flex items-center justify-between gap-2 py-2">
+                  <dt className="text-[#64748B]">Sektor GICS</dt>
+                  <dd className="text-right font-medium text-[#0B1221]">
+                    {selectedRow.sectorCode
+                      ? `${selectedRow.sectorCode} · ${selectedRow.sectorName}`
+                      : selectedRow.specialCaseFlag
+                        ? "Konglomerasi"
+                        : "Pending"}
+                  </dd>
                 </div>
+                <div className="flex items-start justify-between gap-2 py-2">
+                  <dt className="shrink-0 text-[#64748B]">Sub-Industri</dt>
+                  <dd className="text-right">
+                    {selectedRow.subIndustryCode ? (
+                      <Link
+                        href={`/industries/${selectedRow.subIndustryCode}`}
+                        className="font-medium text-[#2563EB] hover:underline"
+                      >
+                        {selectedRow.subIndustryName}
+                        <span className="ml-1 font-mono text-[10px] text-[#64748B]">
+                          ({selectedRow.subIndustryCode})
+                        </span>
+                      </Link>
+                    ) : (
+                      <span className="text-[#94A3B8]">—</span>
+                    )}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2 py-2">
+                  <dt className="text-[#64748B]">Papan Pencatatan</dt>
+                  <dd className="font-medium text-[#0B1221]">{boardLabelId(selectedRow.listingBoard)}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-2 py-2">
+                  <dt className="text-[#64748B]">Archetype</dt>
+                  <dd>
+                    <ArchetypeBadge archetype={selectedRow.accountingArchetype} />
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2 py-2">
+                  <dt className="text-[#64748B]">Status &amp; Confidence</dt>
+                  <dd className="flex items-center gap-1">
+                    <ClassificationStatusBadge status={selectedRow.classificationStatus} />
+                    <ConfidenceBadge confidence={selectedRow.confidenceLevel} />
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2 py-2">
+                  <dt className="text-[#64748B]">Laporan Keuangan</dt>
+                  <dd className={`font-semibold ${selectedRow.hasFinancials ? "text-[#059669]" : "text-[#64748B]"}`}>
+                    {selectedRow.hasFinancials ? "Tersedia" : "Belum tersedia"}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2 py-2">
+                  <dt className="text-[#64748B]">Cakupan Data</dt>
+                  <dd>
+                    <CoverageRing
+                      pct={selectedRow.dataCompletenessPct}
+                      color={selectedRow.hasFinancials ? "#059669" : "#2563EB"}
+                    />
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="mt-4 flex flex-col gap-2">
+                <Link
+                  href={`/companies/${selectedRow.primaryTicker}`}
+                  className="ieq-press rounded-lg bg-[#2563EB] px-3 py-2 text-center text-[12px] font-semibold text-white hover:bg-[#1D4ED8]"
+                >
+                  Buka Detail Lengkap →
+                </Link>
+                <Link
+                  href={`/compare?ticker=${selectedRow.primaryTicker}`}
+                  className="ieq-press rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-center text-[12px] font-semibold text-[#0B1221] hover:bg-[#F1F5F9]"
+                >
+                  Bandingkan Peer
+                </Link>
+              </div>
+            </aside>
+          )}
+        </div>
+
+        {/* Tablet & Mobile (< xl) Slide-Over Detail Drawer */}
+        {selectedRow && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Ringkasan ${selectedRow.primaryTicker}`}
+            onClick={() => {
+              setSelectedRow(null);
+              lastRowBtnRef.current?.focus();
+            }}
+            className="fixed inset-0 z-50 flex justify-end bg-[#0B1221]/40 backdrop-blur-[1px] xl:hidden"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="flex h-full w-full max-w-sm flex-col border-l border-[#E6ECF5] bg-white p-5 shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-2 border-b border-[#E6ECF5] pb-3.5">
+                <div className="flex min-w-0 items-start gap-2.5">
+                  <CompanyLogo
+                    ticker={selectedRow.primaryTicker}
+                    name={selectedRow.officialName}
+                    sectorCode={selectedRow.sectorCode}
+                    logoUrl={selectedRow.logoUrl}
+                    size="md"
+                  />
+                  <div className="min-w-0">
+                    <div className="truncate font-display text-[14px] font-bold leading-snug text-[#0B1221]">
+                      {selectedRow.officialName}
+                    </div>
+                    <div className="mt-0.5 font-mono text-[11.5px] font-semibold text-[#64748B]">
+                      {selectedRow.primaryTicker}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedRow(null);
+                    lastRowBtnRef.current?.focus();
+                  }}
+                  aria-label="Tutup panel ringkasan"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#64748B]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <dl className="mt-3 flex-1 divide-y divide-[#F1F5F9] overflow-y-auto text-[12px]">
+                <div className="flex items-center justify-between gap-2 py-2.5">
+                  <dt className="text-[#64748B]">Sektor GICS</dt>
+                  <dd className="text-right font-medium text-[#0B1221]">
+                    {selectedRow.sectorCode ? `${selectedRow.sectorCode} · ${selectedRow.sectorName}` : "Pending"}
+                  </dd>
+                </div>
+                <div className="flex items-start justify-between gap-2 py-2.5">
+                  <dt className="text-[#64748B]">Sub-Industri</dt>
+                  <dd className="text-right font-medium text-[#0B1221]">
+                    {selectedRow.subIndustryName
+                      ? `${selectedRow.subIndustryName} (${selectedRow.subIndustryCode})`
+                      : "—"}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2 py-2.5">
+                  <dt className="text-[#64748B]">Papan Pencatatan</dt>
+                  <dd className="font-medium text-[#0B1221]">{boardLabelId(selectedRow.listingBoard)}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-2 py-2.5">
+                  <dt className="text-[#64748B]">Archetype</dt>
+                  <dd><ArchetypeBadge archetype={selectedRow.accountingArchetype} /></dd>
+                </div>
+                <div className="flex items-center justify-between gap-2 py-2.5">
+                  <dt className="text-[#64748B]">Status &amp; Confidence</dt>
+                  <dd className="flex items-center gap-1">
+                    <ClassificationStatusBadge status={selectedRow.classificationStatus} />
+                    <ConfidenceBadge confidence={selectedRow.confidenceLevel} />
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2 py-2.5">
+                  <dt className="text-[#64748B]">Laporan Keuangan</dt>
+                  <dd className={`font-semibold ${selectedRow.hasFinancials ? "text-[#059669]" : "text-[#64748B]"}`}>
+                    {selectedRow.hasFinancials ? "Tersedia" : "Belum tersedia"}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2 py-2.5">
+                  <dt className="text-[#64748B]">ROE / Cakupan Data</dt>
+                  <dd className="font-mono font-semibold text-[#0B1221]">
+                    {selectedRow.roePct !== null && selectedRow.roePct !== undefined
+                      ? `${selectedRow.roePct.toFixed(1)}%`
+                      : "—"}{" "}
+                    · {selectedRow.dataCompletenessPct}%
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="flex gap-2 border-t border-[#E6ECF5] pt-3.5">
+                <Link
+                  href={`/companies/${selectedRow.primaryTicker}`}
+                  className="flex-1 rounded-lg bg-[#2563EB] px-3 py-2 text-center text-[12px] font-semibold text-white"
+                >
+                  Detail Lengkap →
+                </Link>
+                <Link
+                  href={`/compare?ticker=${selectedRow.primaryTicker}`}
+                  className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-[12px] font-semibold text-[#0B1221]"
+                >
+                  Compare
+                </Link>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* Pagination */}
+        <div className="flex items-center justify-between border-t border-[#E6ECF5] px-4 py-2 text-[11.5px] text-[#64748B]">
+          <div className="tabular-nums">
+            Halaman <strong className="text-[#0B1221]">{meta.page}</strong> dari{" "}
+            <strong className="text-[#0B1221]">{meta.totalPages}</strong> ({meta.total.toLocaleString("id-ID")} emiten)
+          </div>
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => {
-                setSelectedRow(null);
-                lastRowBtnRef.current?.focus();
-              }}
-              aria-label="Tutup panel ringkasan emiten"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#6B7280] hover:text-[#111827]"
+              disabled={meta.page <= 1 || loading}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#0B1221] hover:bg-[#F8FAFD] disabled:opacity-40"
             >
-              <X className="h-3.5 w-3.5" />
+              Sebelumnya
+            </button>
+            <button
+              type="button"
+              disabled={meta.page >= meta.totalPages || loading}
+              onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
+              className="rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#0B1221] hover:bg-[#F8FAFD] disabled:opacity-40"
+            >
+              Berikutnya
             </button>
           </div>
-          <dl className="mt-4 divide-y divide-[#E5E7EB] text-[12px]">
-            <div className="flex items-center justify-between gap-2 py-2">
-              <dt className="text-[#6B7280]">Sektor GICS</dt>
-              <dd className="text-right font-medium text-[#111827]">
-                {selectedRow.sectorCode ? `${selectedRow.sectorCode} · ${selectedRow.sectorName}` : "Pending"}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between gap-2 py-2">
-              <dt className="text-[#6B7280]">Archetype</dt>
-              <dd className="ieq-mono-pill">{selectedRow.accountingArchetype}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-2 py-2">
-              <dt className="text-[#6B7280]">Laporan Keuangan</dt>
-              <dd className={`font-semibold ${selectedRow.hasFinancials ? "text-[#059669]" : "text-[#6B7280]"}`}>
-                {selectedRow.hasFinancials ? "Tersedia" : "Belum tersedia"}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between gap-2 py-2">
-              <dt className="text-[#6B7280]">ROE</dt>
-              <dd className="font-mono font-semibold text-[#111827] tabular-nums">
-                {selectedRow.roePct !== null && selectedRow.roePct !== undefined
-                  ? `${selectedRow.roePct.toFixed(1)}%`
-                  : "—"}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between gap-2 py-2">
-              <dt className="text-[#6B7280]">Cakupan Data</dt>
-              <dd className="font-mono font-semibold text-[#111827] tabular-nums">
-                {selectedRow.dataCompletenessPct}%
-              </dd>
-            </div>
-          </dl>
-          <div className="mt-4 flex flex-col gap-2">
-            <Link
-              href={`/companies/${selectedRow.primaryTicker}`}
-              className="ieq-press rounded-[8px] bg-[#2563EB] px-3 py-2 text-center text-[12px] font-semibold text-white hover:bg-[#1D4ED8]"
-            >
-              Buka Detail Lengkap →
-            </Link>
-            <Link
-              href={`/compare?ticker=${selectedRow.primaryTicker}`}
-              className="ieq-press rounded-[8px] border border-[#E5E7EB] bg-white px-3 py-1.5 text-center text-[12px] font-semibold text-[#111827] hover:bg-[#F3F4F6]"
-            >
-              Bandingkan Peer
-            </Link>
-          </div>
-        </aside>
-      )}
-      </div>
-
-      {/* v2 Terminal Slide-Over Drawer for Tablet & Mobile (< xl) */}
-      {isTerminal && selectedRow && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Ringkasan ${selectedRow.primaryTicker}`}
-          onClick={() => {
-            setSelectedRow(null);
-            lastRowBtnRef.current?.focus();
-          }}
-          className="fixed inset-0 z-50 flex justify-end bg-[#111827]/35 backdrop-blur-[1px] xl:hidden"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-full max-w-sm flex-col border-l border-[#E5E7EB] bg-white p-5 shadow-2xl"
-          >
-            <div className="flex items-start justify-between gap-2 border-b border-[#E5E7EB] pb-3.5">
-              <div className="flex items-start gap-2.5 min-w-0">
-                <CompanyLogo
-                  ticker={selectedRow.primaryTicker}
-                  name={selectedRow.officialName}
-                  sectorCode={selectedRow.sectorCode}
-                  logoUrl={selectedRow.logoUrl}
-                  size="md"
-                />
-                <div className="min-w-0">
-                  <div className="truncate font-display text-[14px] font-bold leading-snug text-[#111827]">
-                    {selectedRow.officialName}
-                  </div>
-                  <div className="mt-0.5 font-mono text-[11.5px] font-semibold text-[#6B7280]">
-                    {selectedRow.primaryTicker}
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedRow(null);
-                  lastRowBtnRef.current?.focus();
-                }}
-                aria-label="Tutup panel ringkasan"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E5E7EB] text-[#6B7280]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <dl className="mt-4 flex-1 divide-y divide-[#F3F4F6] text-[12.5px]">
-              <div className="flex items-center justify-between gap-2 py-2.5">
-                <dt className="text-[#6B7280]">Sektor GICS</dt>
-                <dd className="font-medium text-[#111827]">{selectedRow.sectorName ?? "Pending"}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-2 py-2.5">
-                <dt className="text-[#6B7280]">Laporan Keuangan</dt>
-                <dd className="font-semibold text-[#111827]">
-                  {selectedRow.hasFinancials ? "Tersedia" : "Belum tersedia"}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-2 py-2.5">
-                <dt className="text-[#6B7280]">ROE</dt>
-                <dd className="font-mono font-semibold text-[#111827]">
-                  {selectedRow.roePct !== null && selectedRow.roePct !== undefined
-                    ? `${selectedRow.roePct.toFixed(1)}%`
-                    : "—"}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-2 py-2.5">
-                <dt className="text-[#6B7280]">Cakupan Data</dt>
-                <dd className="font-mono font-semibold text-[#111827]">{selectedRow.dataCompletenessPct}%</dd>
-              </div>
-            </dl>
-            <div className="flex gap-2 border-t border-[#E5E7EB] pt-4">
-              <Link
-                href={`/companies/${selectedRow.primaryTicker}`}
-                className="flex-1 rounded-[8px] bg-[#2563EB] px-3 py-2 text-center text-[12px] font-semibold text-white"
-              >
-                Detail Lengkap →
-              </Link>
-              <Link
-                href={`/compare?ticker=${selectedRow.primaryTicker}`}
-                className="rounded-[8px] border border-[#E5E7EB] px-3 py-2 text-[12px] font-semibold text-[#111827]"
-              >
-                Compare
-              </Link>
-            </div>
-          </div>
         </div>
-      )}
-
-      {/* Pagination */}
-      <div className="flex items-center justify-between border-t border-[#E6ECF5] px-4 py-2.5 text-[12px] text-[#64748B]">
-        <div className="tabular-nums">
-          Page <strong className="text-[#0B1221]">{meta.page}</strong> of{" "}
-          <strong className="text-[#0B1221]">{meta.totalPages}</strong> ({meta.total} total)
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={meta.page <= 1 || loading}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[12px] font-medium text-[#0B1221] disabled:opacity-40 hover:bg-[#F6F8FC]"
-          >
-            Previous
-          </button>
-          <button
-            type="button"
-            disabled={meta.page >= meta.totalPages || loading}
-            onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
-            className="rounded border border-[#CBD5E1] bg-white px-2.5 py-1 text-[12px] font-medium text-[#0B1221] disabled:opacity-40 hover:bg-[#F6F8FC]"
-          >
-            Next
-          </button>
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 import { listCompanies, listSectorsWithStats } from "@/services/universe-service";
 import { IssuerDirectoryClient } from "@/features/universe/IssuerDirectoryClient";
+import { getServerSessionUser, hasRole } from "@/lib/session";
 import { companyQuerySchema } from "@/validations/universe";
 
 export const dynamic = "force-dynamic";
@@ -25,36 +26,29 @@ export default async function CompaniesPage({
     ? query
     : { ...query, sort: "completeness" as const, order: "desc" as const };
 
-  const [directory, sectors] = await Promise.all([
+  const [directory, sectors, sessionUser] = await Promise.all([
     listCompanies(effectiveQuery),
     listSectorsWithStats(),
+    getServerSessionUser(),
   ]);
 
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="font-display text-[20px] font-extrabold tracking-[-0.03em] text-[#0B1221] sm:text-[22px]">
-          Direktori Emiten Multi-Bursa
-        </h1>
-        <p className="text-[11.5px] text-[#64748B]">
-          7 bursa (IDX &amp; global benchmark) · Filter GICS, klasifikasi, kelengkapan LK &amp; export CSV
-        </p>
-      </div>
+  const canEdit = Boolean(sessionUser && hasRole(sessionUser, ["researcher", "admin"]));
 
-      <IssuerDirectoryClient
-        initialRows={directory.data}
-        initialMeta={directory.meta}
-        sectors={sectors.map((s) => ({ code: s.code, name: s.name }))}
-        initialFilters={{
-          sector: query.sector,
-          board: query.board,
-          mappedOnly: query.mappedOnly,
-          status: query.status,
-          confidence: query.confidence,
-          specialCase: query.specialCase,
-          hasFinancials: query.hasFinancials,
-        }}
-      />
-    </div>
+  return (
+    <IssuerDirectoryClient
+      initialRows={directory.data}
+      initialMeta={directory.meta}
+      sectors={sectors.map((s) => ({ code: s.code, name: s.name }))}
+      canEdit={canEdit}
+      initialFilters={{
+        sector: query.sector,
+        board: query.board,
+        mappedOnly: query.mappedOnly,
+        status: query.status,
+        confidence: query.confidence,
+        specialCase: query.specialCase,
+        hasFinancials: query.hasFinancials,
+      }}
+    />
   );
 }
