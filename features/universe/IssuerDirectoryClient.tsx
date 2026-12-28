@@ -676,13 +676,137 @@ export function IssuerDirectoryClient({
         {/* Active Filter Chips (only shown when active) */}
         <ActiveFilterChipBar chips={activeChips} onResetAll={resetAllFilters} />
 
-        {/* 5. Stockbit-Inspired Clean 6-Column Table: Logo+Ticker, Nama Perusahaan, Sektor, Price, Mkt Cap, Bursa */}
+        {/* 5. Stockbit-Inspired Uniform 7-Column Table (Desktop/Tablet) + Compact Card List (Mobile) */}
         <div className={selectedRow ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_332px]" : ""}>
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-[12.5px]">
+          {/* Mobile Compact List (< 640px): zero horizontal overflow, all 7 fields visible */}
+          <div className="divide-y divide-[#F1F5F9] sm:hidden">
+            {rows.map((r) => {
+              const isSelected = selectedRow?.companyId === r.companyId;
+              const secTheme = getSectorMonogramTheme(r.sectorCode);
+              const { exchangeLabel, bareTicker } = resolveExchangeAndTicker(r);
+              const mcapDisplay = formatCompactMcap(r);
+
+              return (
+                <div
+                  key={r.companyId}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setSelectedRow(r)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedRow(r);
+                    }
+                  }}
+                  className={`flex items-start justify-between gap-3 px-3.5 py-3 transition-colors ${
+                    isSelected ? "bg-[#EFF6FF]/70" : "bg-white active:bg-[#F8FAFC]"
+                  }`}
+                >
+                  <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                    <CompanyLogo
+                      ticker={r.primaryTicker}
+                      name={r.officialName}
+                      sectorCode={r.sectorCode}
+                      logoUrl={r.logoUrl}
+                      size="md"
+                      shape="circle"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-display text-[13.5px] font-bold tracking-tight text-[#0B1221]">
+                          {bareTicker}
+                        </span>
+                        <span className="inline-flex items-center rounded border border-[#E2E8F0] bg-[#F8FAFC] px-1.5 py-0 font-mono text-[9.5px] font-semibold text-[#334155]">
+                          {exchangeLabel}
+                        </span>
+                        {r.hasFinancials === 1 && (
+                          <span className="inline-flex items-center gap-0.5 rounded bg-[#ECFDF5] px-1.5 py-0 text-[9.5px] font-semibold text-[#059669]">
+                            <CheckCircle2 className="h-2.5 w-2.5" aria-hidden="true" />
+                            LK
+                          </span>
+                        )}
+                        {r.listingBoard === "Watchlist" && (
+                          <span className="rounded bg-[#FEF2F2] px-1.5 py-0 text-[9.5px] font-semibold text-[#B91C1C]">
+                            FCA
+                          </span>
+                        )}
+                      </div>
+                      <Link
+                        href={`/companies/${r.primaryTicker}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="mt-0.5 block truncate text-[12px] font-medium text-[#1E293B] hover:text-[#2563EB]"
+                      >
+                        {r.officialName}
+                      </Link>
+                      <div className="mt-1 flex items-center gap-1.5 truncate text-[11px] text-[#64748B]">
+                        {r.sectorCode && r.sectorName ? (
+                          <span className="inline-flex shrink-0 items-center gap-1 text-[#334155]">
+                            <span
+                              aria-hidden="true"
+                              className="h-1.5 w-1.5 rounded-full"
+                              style={{ backgroundColor: secTheme.accentBar }}
+                            />
+                            {r.sectorName}
+                          </span>
+                        ) : (
+                          <span>{r.specialCaseFlag ? "Konglomerasi" : "Pending"}</span>
+                        )}
+                        {r.subIndustryName && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="truncate">{r.subIndustryName}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="shrink-0 text-right font-mono tabular-nums">
+                    <div className="text-[13px] font-bold">
+                      {r.closePriceIdr !== null && r.closePriceIdr !== undefined ? (
+                        <span className="text-[#059669]">
+                          {formatNullableNumber(r.closePriceIdr, { decimals: 0 })}
+                        </span>
+                      ) : (
+                        <span className="font-normal text-[#94A3B8]">—</span>
+                      )}
+                    </div>
+                    <div className="mt-0.5 text-[11px] font-medium text-[#64748B]">
+                      {mcapDisplay ?? <span className="text-[#94A3B8]">—</span>}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+            {!loading && rows.length === 0 && (
+              <div className="px-4 py-10 text-center text-[12px] text-[#64748B]">
+                Tidak ada emiten yang cocok dengan filter aktif.{" "}
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="font-semibold text-[#2563EB] hover:underline"
+                >
+                  Reset filter
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Desktop & Tablet Uniform Table (>= 640px): table-fixed + colgroup locks identical column widths across all exchanges */}
+          <div className="hidden overflow-x-auto sm:block">
+            <table className="w-full min-w-[880px] table-fixed border-collapse text-left text-[12.5px]">
+              <colgroup>
+                <col className="w-[15%]" />
+                <col className="w-[25%]" />
+                <col className="w-[15%]" />
+                <col className="w-[16.5%]" />
+                <col className="w-[10%]" />
+                <col className="w-[10%]" />
+                <col className="w-[8.5%]" />
+              </colgroup>
               <thead>
                 <tr className="border-b-2 border-[#EEF2F7] bg-white text-[11.5px] font-semibold text-[#334155]">
-                  <th className="ieq-sticky-col bg-white px-4 py-3 whitespace-nowrap">
+                  <th className="ieq-sticky-col bg-white px-3.5 py-3 whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => handleSort("ticker")}
@@ -691,7 +815,7 @@ export function IssuerDirectoryClient({
                       Symbol {sort === "ticker" ? (order === "asc" ? "↑" : "↓") : ""}
                     </button>
                   </th>
-                  <th className="px-3.5 py-3 whitespace-nowrap">
+                  <th className="px-3 py-3 whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => handleSort("name")}
@@ -700,7 +824,7 @@ export function IssuerDirectoryClient({
                       Nama Perusahaan {sort === "name" ? (order === "asc" ? "↑" : "↓") : ""}
                     </button>
                   </th>
-                  <th className="px-3.5 py-3 whitespace-nowrap">
+                  <th className="px-3 py-3 whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => handleSort("sector")}
@@ -709,12 +833,12 @@ export function IssuerDirectoryClient({
                       Sector {sort === "sector" ? (order === "asc" ? "↑" : "↓") : ""}
                     </button>
                   </th>
-                  <th className="px-3.5 py-3 whitespace-nowrap">Sub-Industri</th>
-                  <th className="border-l border-[#F1F5F9] px-4 py-3 text-right whitespace-nowrap">
+                  <th className="px-3 py-3 whitespace-nowrap">Sub-Industri</th>
+                  <th className="border-l border-[#F1F5F9] px-3 py-3 text-right whitespace-nowrap">
                     Price
                   </th>
-                  <th className="px-4 py-3 text-right whitespace-nowrap">Market Cap</th>
-                  <th className="px-4 py-3 text-right whitespace-nowrap">Bursa</th>
+                  <th className="px-3 py-3 text-right whitespace-nowrap">Market Cap</th>
+                  <th className="px-3.5 py-3 text-right whitespace-nowrap">Bursa</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F1F5F9]">
@@ -737,7 +861,7 @@ export function IssuerDirectoryClient({
                     >
                       {/* Col 1: Circular Logo + Bold Ticker (Stockbit Style) */}
                       <td
-                        className={`ieq-sticky-col px-4 py-2.5 whitespace-nowrap ${
+                        className={`ieq-sticky-col px-3.5 py-2.5 ${
                           isSelected ? "bg-[#EFF6FF]/95" : "bg-white group-hover:bg-[#F8FAFC]"
                         }`}
                       >
@@ -748,7 +872,7 @@ export function IssuerDirectoryClient({
                             lastRowBtnRef.current = e.currentTarget;
                             setSelectedRow(r);
                           }}
-                          className="inline-flex items-center gap-2.5 text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+                          className="flex w-full min-w-0 items-center gap-2.5 text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
                         >
                           <CompanyLogo
                             ticker={r.primaryTicker}
@@ -758,20 +882,23 @@ export function IssuerDirectoryClient({
                             size="md"
                             shape="circle"
                           />
-                          <span className="font-display text-[13.5px] font-bold tracking-tight text-[#0B1221] group-hover:text-[#2563EB]">
+                          <span
+                            title={bareTicker}
+                            className="min-w-0 truncate font-display text-[13.5px] font-bold tracking-tight text-[#0B1221] group-hover:text-[#2563EB]"
+                          >
                             {bareTicker}
                           </span>
                         </button>
                       </td>
 
                       {/* Col 2: Nama Perusahaan (+ subtle LK / FCA micro-indicator) */}
-                      <td className="max-w-[290px] px-3.5 py-2.5">
-                        <div className="flex items-center gap-1.5">
+                      <td className="px-3 py-2.5">
+                        <div className="flex min-w-0 items-center gap-1.5">
                           <Link
                             href={`/companies/${r.primaryTicker}`}
                             onClick={(e) => e.stopPropagation()}
                             title={r.officialName}
-                            className="truncate text-[12.5px] font-medium text-[#1E293B] hover:text-[#2563EB] hover:underline"
+                            className="min-w-0 truncate text-[12.5px] font-medium text-[#1E293B] hover:text-[#2563EB] hover:underline"
                           >
                             {r.officialName}
                           </Link>
@@ -796,25 +923,30 @@ export function IssuerDirectoryClient({
                       </td>
 
                       {/* Col 3: Sector */}
-                      <td className="px-3.5 py-2.5 whitespace-nowrap">
+                      <td className="px-3 py-2.5">
                         {r.sectorCode && r.sectorName ? (
-                          <span className="inline-flex items-center gap-1.5 text-[12px] text-[#334155]">
+                          <span
+                            title={r.sectorName}
+                            className="flex min-w-0 items-center gap-1.5 text-[12px] text-[#334155]"
+                          >
                             <span
                               aria-hidden="true"
                               className="h-2 w-2 shrink-0 rounded-full"
                               style={{ backgroundColor: secTheme.accentBar }}
                             />
-                            <span>{r.sectorName}</span>
+                            <span className="truncate">{r.sectorName}</span>
                           </span>
                         ) : r.specialCaseFlag ? (
-                          <span className="text-[12px] font-medium text-[#B45309]">Konglomerasi</span>
+                          <span className="block truncate text-[12px] font-medium text-[#B45309]">
+                            Konglomerasi
+                          </span>
                         ) : (
-                          <span className="text-[12px] text-[#94A3B8]">Pending</span>
+                          <span className="block truncate text-[12px] text-[#94A3B8]">Pending</span>
                         )}
                       </td>
 
                       {/* Col 4: Sub-Industri (single-line truncated link to /industries/[code]) */}
-                      <td className="max-w-[210px] px-3.5 py-2.5">
+                      <td className="px-3 py-2.5">
                         {r.subIndustryCode && r.subIndustryName ? (
                           <Link
                             href={`/industries/${r.subIndustryCode}`}
@@ -830,7 +962,7 @@ export function IssuerDirectoryClient({
                       </td>
 
                       {/* Col 5: Price (Stockbit bold right-aligned tabular numerals; — when EOD unavailable) */}
-                      <td className="border-l border-[#F1F5F9] px-4 py-2.5 text-right font-mono text-[13px] font-bold tabular-nums whitespace-nowrap">
+                      <td className="border-l border-[#F1F5F9] px-3 py-2.5 text-right font-mono text-[13px] font-bold tabular-nums whitespace-nowrap">
                         {r.closePriceIdr !== null && r.closePriceIdr !== undefined ? (
                           <span className="text-[#059669]">
                             {formatNullableNumber(r.closePriceIdr, { decimals: 0 })}
@@ -840,13 +972,13 @@ export function IssuerDirectoryClient({
                         )}
                       </td>
 
-                      {/* Col 5: Market Cap */}
-                      <td className="px-4 py-2.5 text-right font-mono text-[12px] font-medium tabular-nums text-[#334155] whitespace-nowrap">
+                      {/* Col 6: Market Cap */}
+                      <td className="px-3 py-2.5 text-right font-mono text-[12px] font-medium tabular-nums text-[#334155] whitespace-nowrap">
                         {mcapDisplay ?? <span className="text-[#94A3B8]">—</span>}
                       </td>
 
-                      {/* Col 6: Bursa (Exchange) */}
-                      <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                      {/* Col 7: Bursa (Exchange) */}
+                      <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
                         <span className="inline-flex items-center rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#334155]">
                           {exchangeLabel}
                         </span>
