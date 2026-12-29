@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Database } from "lucide-react";
 import {
@@ -32,7 +32,9 @@ import {
   type CompanyResearchWorkspacePayload,
 } from "@/features/company/SectorBusinessAssetsPanel";
 import { CompanyResearchManagerModal } from "@/features/company/CompanyResearchManagerModal";
+import { CompanyMarketShareTab } from "@/features/company/CompanyMarketShareTab";
 import { ShareholdersPanel } from "@/components/company/ShareholdersPanel";
+import type { CompanyMarketSharePayload } from "@/services/market-share-service";
 import { useUiMode } from "@/components/layout/UiModeProvider";
 import {
   TerminalCompanyRightRail,
@@ -40,7 +42,14 @@ import {
   TerminalReadinessStrip,
 } from "@/features/terminal/TerminalCompanyOverviewCard";
 
-type TabId = "overview" | "segments" | "drivers" | "financials" | "valuation" | "thesis";
+type TabId =
+  | "overview"
+  | "segments"
+  | "drivers"
+  | "financials"
+  | "valuation"
+  | "thesis"
+  | "market-share";
 
 const TABS: Array<{ id: TabId; label: string }> = [
   { id: "overview", label: "Overview" },
@@ -49,7 +58,22 @@ const TABS: Array<{ id: TabId; label: string }> = [
   { id: "financials", label: "Financials & Ratios" },
   { id: "valuation", label: "Valuation" },
   { id: "thesis", label: "Thesis & Notes" },
+  { id: "market-share", label: "Market Share" },
 ];
+
+function resolveInitialTabFromParam(raw: string | null): TabId {
+  if (!raw) return "overview";
+  const clean = raw.trim().toLowerCase();
+  if (clean === "business" || clean === "segments") return "segments";
+  if (clean === "drivers") return "drivers";
+  if (clean === "financials") return "financials";
+  if (clean === "valuation") return "valuation";
+  if (clean === "thesis") return "thesis";
+  if (clean === "market-share" || clean === "market_share" || clean === "marketshare") {
+    return "market-share";
+  }
+  return "overview";
+}
 
 export interface CompanyWorkstationProps {
   company: {
@@ -158,6 +182,7 @@ export interface CompanyWorkstationProps {
   };
   researchData: CompanyResearchWorkspacePayload;
   financialWorkstation: CompanyFinancialWorkstationPayload;
+  marketShareData: CompanyMarketSharePayload;
   canEdit?: boolean;
   isAuthenticated?: boolean;
 }
@@ -181,12 +206,57 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
     driversData,
     researchData,
     financialWorkstation,
+    marketShareData,
     canEdit = false,
     isAuthenticated = false,
   } = props;
 
   const { isTerminal } = useUiMode();
   const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const tabButtonRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    setActiveTab(resolveInitialTabFromParam(params.get("tab")));
+  }, [company.id]);
+
+  useEffect(() => {
+    const activeBtn = tabButtonRefs.current[activeTab];
+    if (activeBtn && typeof activeBtn.scrollIntoView === "function") {
+      activeBtn.scrollIntoView({ behavior: "auto", inline: "nearest", block: "nearest" });
+    }
+  }, [activeTab]);
+
+  const handleSelectTab = (nextTab: TabId) => {
+    setActiveTab(nextTab);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (nextTab === "overview") {
+        url.searchParams.delete("tab");
+      } else {
+        url.searchParams.set("tab", nextTab);
+      }
+      window.history.replaceState(null, "", url.toString());
+    }
+  };
+
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") {
+      return;
+    }
+    event.preventDefault();
+    let nextIndex = index;
+    if (event.key === "ArrowRight") nextIndex = (index + 1) % TABS.length;
+    else if (event.key === "ArrowLeft") nextIndex = (index - 1 + TABS.length) % TABS.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = TABS.length - 1;
+    const nextTab = TABS[nextIndex];
+    if (nextTab) {
+      handleSelectTab(nextTab.id);
+      tabButtonRefs.current[nextTab.id]?.focus();
+    }
+  };
   const [liveFinancialWorkstation, setLiveFinancialWorkstation] =
     useState<CompanyFinancialWorkstationPayload>(financialWorkstation);
   const [liveResearch, setLiveResearch] = useState<CompanyResearchWorkspacePayload>(researchData);
@@ -444,15 +514,21 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
           aria-label="Company Intelligence sections"
           className="no-scrollbar flex items-center gap-1 overflow-x-auto px-3 pr-8"
         >
-          {TABS.map((t) => {
+          {TABS.map((t, index) => {
             const active = activeTab === t.id;
             return (
               <button
                 key={t.id}
+                ref={(el) => {
+                  tabButtonRefs.current[t.id] = el;
+                }}
                 role="tab"
                 type="button"
                 aria-selected={active}
-                onClick={() => setActiveTab(t.id)}
+                tabIndex={active ? 0 : -1}
+                data-testid={`company-tab-${t.id}`}
+                onClick={() => handleSelectTab(t.id)}
+                onKeyDown={(e) => handleTabKeyDown(e, index)}
                 className={`border-b-2 px-2.5 py-2 text-[12px] font-semibold whitespace-nowrap transition-colors ${
                   active
                     ? "border-[#0B1221] text-[#0B1221]"
@@ -937,6 +1013,15 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
             isAuthenticated={isAuthenticated}
           />
         </div>
+      )}
+
+      {/* TAB 7: MARKET SHARE (Product & Service Market Share Adaptive Across All 11 GICS Sectors) */}
+      {activeTab === "market-share" && (
+        <CompanyMarketShareTab
+          key={company.id}
+          initialData={marketShareData}
+          canEdit={canEdit}
+        />
       )}
 
       {managerTab && canEdit && (

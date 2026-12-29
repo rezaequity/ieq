@@ -9,6 +9,7 @@ import {
 } from "@/services/company-intelligence-service";
 import { getCompanyResearchWorkspaceData } from "@/services/company-research-service";
 import { getCompanyFinancialWorkstationData } from "@/services/financial-data-service";
+import { getCompanyMarketSharePayload } from "@/services/market-share-service";
 import { getCompanyDetail } from "@/services/universe-service";
 
 export const dynamic = "force-dynamic";
@@ -30,11 +31,18 @@ export default async function CompanyDetailPage({
 
   const resolvedTicker = detail.company.primaryTicker;
 
-  const [financials, driversData, researchData, financialWorkstation, sessionUser] = await Promise.all([
+  const [financials, driversData, researchData, financialWorkstation, marketShareData, sessionUser] = await Promise.all([
     getCompanyFinancials(resolvedTicker, { frequency: "annual", currency: "reported" }),
     getCompanyDriversAndBusiness(resolvedTicker),
     getCompanyResearchWorkspaceData(resolvedTicker),
     getCompanyFinancialWorkstationData(resolvedTicker, { frequency: "quarterly", view: "standardized", currency: "reported" }),
+    getCompanyMarketSharePayload({
+      companyId: detail.company.id,
+      ticker: detail.company.primaryTicker,
+      officialName: detail.company.officialName,
+      sectorCode: detail.snapshot?.sectorCode ?? null,
+      sectorName: detail.snapshot?.sectorName ?? null,
+    }),
     getSessionUser(fakeReq),
   ]);
 
@@ -75,6 +83,7 @@ export default async function CompanyDetailPage({
         driversData={driversData}
         researchData={researchData}
         financialWorkstation={financialWorkstation}
+        marketShareData={marketShareData}
         canEdit={canEdit}
         isAuthenticated={Boolean(sessionUser)}
       />
