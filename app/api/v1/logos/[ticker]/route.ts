@@ -5,8 +5,9 @@ export async function GET(
   _request: Request,
   context: { params: Promise<{ ticker: string }> }
 ) {
-  const { ticker } = await context.params;
-  if (!ticker || !/^[A-Za-z0-9.-]{1,16}$/.test(ticker)) {
+  const { ticker: rawTicker } = await context.params;
+  const ticker = decodeURIComponent(rawTicker || "").trim();
+  if (!ticker || !/^[A-Za-z0-9.:&_ -]{1,28}$/.test(ticker)) {
     return NextResponse.json({ error: { code: "BAD_REQUEST", message: "Invalid ticker." } }, { status: 400 });
   }
 
