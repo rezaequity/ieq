@@ -1,5 +1,9 @@
 import { env } from "cloudflare:workers";
 import {
+  buildHospitalMarketShareView,
+  type HospitalIssuerComputedView,
+} from "@/lib/hospital-market-share";
+import {
   computeMarketShareSlice,
   getSectorMarketTemplates,
   parseMarketShareCsv,
@@ -95,6 +99,7 @@ export interface CompanyMarketSharePayload {
   definitions: MarketDefinitionRecord[];
   slices: ComputedMarketShareView[];
   sectorTemplates: SectorMarketTemplate;
+  hospitalMarketShare: HospitalIssuerComputedView | null;
 }
 
 export async function getCompanyMarketSharePayload(params: {
@@ -106,6 +111,7 @@ export async function getCompanyMarketSharePayload(params: {
 }): Promise<CompanyMarketSharePayload> {
   await ensureMarketShareSchema();
   const sectorTemplates = getSectorMarketTemplates(params.sectorCode);
+  const hospitalMarketShare = buildHospitalMarketShareView(params.ticker);
 
   // Find ONLY market definitions that have observations for THIS active company
   const defRes = await env.DB.prepare(
@@ -154,6 +160,7 @@ export async function getCompanyMarketSharePayload(params: {
       definitions: [],
       slices: [],
       sectorTemplates,
+      hospitalMarketShare,
     };
   }
 
@@ -263,6 +270,7 @@ export async function getCompanyMarketSharePayload(params: {
     definitions,
     slices,
     sectorTemplates,
+    hospitalMarketShare,
   };
 }
 

@@ -22,6 +22,7 @@ import {
   type MarketScopeType,
 } from "@/lib/market-share";
 import type { CompanyMarketSharePayload } from "@/services/market-share-service";
+import { HospitalMarketShareView } from "@/features/company/HospitalMarketShareView";
 
 interface CompanyMarketShareTabProps {
   initialData: CompanyMarketSharePayload;
@@ -335,8 +336,44 @@ export function CompanyMarketShareTab({
     return vals.length > 0 ? Math.max(...vals, 1) : 100;
   }, [activeSlice]);
 
+  const [showRawDbPanel, setShowRawDbPanel] = useState(false);
+
+  if (payload.hospitalMarketShare && !showRawDbPanel) {
+    return (
+      <div className="space-y-3" data-testid="market-share-tab-panel">
+        <HospitalMarketShareView
+          key={payload.companyId}
+          view={payload.hospitalMarketShare}
+        />
+        {canEdit && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setShowRawDbPanel(true)}
+              className="rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#475569] hover:bg-[#F8FAFD]"
+            >
+              Kelola Observasi D1 / Impor CSV →
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4" data-testid="market-share-tab-panel">
+      {payload.hospitalMarketShare && showRawDbPanel && (
+        <div className="flex items-center justify-between rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-2 text-[11.5px] text-[#1E40AF]">
+          <span>Mode pengelolaan observasi mentah D1 (Admin / Researcher)</span>
+          <button
+            type="button"
+            onClick={() => setShowRawDbPanel(false)}
+            className="rounded-md bg-[#2563EB] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#1D4ED8]"
+          >
+            ← Kembali ke Tampilan Market Share RS
+          </button>
+        </div>
+      )}
       {/* Compact Header & Admin Controls */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#E6ECF5] bg-white px-4 py-3 shadow-2xs">
         <div className="min-w-0">
