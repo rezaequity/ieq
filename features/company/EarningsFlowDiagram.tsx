@@ -225,7 +225,7 @@ export function EarningsFlowDiagram({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-[13.5px] font-bold text-[#0B1221]">
-              Earnings Flow Diagram — {record.periodLabel}
+              Earnings Flow Diagram ({record.periodLabel})
             </h3>
             <span
               className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
@@ -349,11 +349,11 @@ export function EarningsFlowDiagram({
             />
 
             {/* Column Headers */}
-            <text x={x0} y="18" fontSize="10" fontWeight="700" fill="#64748B">1. REVENUE</text>
-            <text x={x1} y="18" fontSize="10" fontWeight="700" fill="#64748B">2. DIRECT COSTS / GP</text>
-            <text x={x2} y="18" fontSize="10" fontWeight="700" fill="#64748B">3. OPEX / EBIT</text>
-            <text x={x3} y="18" fontSize="10" fontWeight="700" fill="#64748B">4. TAX &amp; NET INCOME</text>
-            <text x={x4} y="18" fontSize="10" fontWeight="700" fill="#64748B">5. SHAREHOLDERS</text>
+            <text x={x0} y="18" fontSize="10" fontWeight="700" fill="#64748B">REVENUE</text>
+            <text x={x1} y="18" fontSize="10" fontWeight="700" fill="#64748B">DIRECT COSTS / GP</text>
+            <text x={x2} y="18" fontSize="10" fontWeight="700" fill="#64748B">OPEX / EBIT</text>
+            <text x={x3} y="18" fontSize="10" fontWeight="700" fill="#64748B">TAX &amp; NET INCOME</text>
+            <text x={x4} y="18" fontSize="10" fontWeight="700" fill="#64748B">SHAREHOLDERS</text>
 
             {/* Interactive Nodes */}
             {[

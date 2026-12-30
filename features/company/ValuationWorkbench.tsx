@@ -598,7 +598,7 @@ export function ValuationWorkbench({
           <div>
             <strong>Sinkronisasi Central Financial Database:</strong> Data aktual periode{" "}
             <span className="font-mono font-semibold">{valuationInputs.asOfPeriodLabel}</span> ({valuationInputs.currencyCode})
-            tersedia{inputReadiness.missingFields.length > 0 ? ` — input belum lengkap: ${inputReadiness.missingFields.join(", ")}.` : " dan siap untuk autofill."}
+            tersedia{inputReadiness.missingFields.length > 0 ? `. Input belum lengkap: ${inputReadiness.missingFields.join(", ")}.` : " dan siap untuk autofill."}
           </div>
           <button
             type="button"
@@ -682,7 +682,7 @@ export function ValuationWorkbench({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="font-display text-[16.5px] font-extrabold tracking-[-0.02em] text-[#0B1221]">
-              Valuation Workbench — {ticker} ({policy.label})
+              Valuation Workbench: {ticker} ({policy.label})
             </h2>
             <p className="mt-0.5 text-[12px] text-[#64748B]">
               Perhitungan ulang penuh skenario Bear / Base / Bull beserta Matriks Sensitivitas 2D (v1.0.0).
@@ -983,7 +983,7 @@ export function ValuationWorkbench({
 
         {isIllustrativeRun && result && (
           <div className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 py-2.5 text-[11.5px] text-[#1E3A8A]">
-            <strong>Mode Contoh Ilustratif:</strong> Output di bawah dihitung dari asumsi analis contoh untuk mendemonstrasikan model {method.replace("_", "/")} &amp; Matriks Sensitivitas 2D — bukan angka laporan keuangan aktual {ticker}. Silakan ubah kolom input di atas sesuai proyeksi Anda.
+            <strong>Mode Contoh Ilustratif:</strong> Output di bawah dihitung dari asumsi analis contoh untuk mendemonstrasikan model {method.replace("_", "/")} dan Matriks Sensitivitas 2D, bukan angka laporan keuangan aktual {ticker}. Ubah kolom input di atas sesuai proyeksi Anda.
           </div>
         )}
 
@@ -1173,7 +1173,7 @@ export function ValuationWorkbench({
           <section className="ieq-card overflow-x-auto">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6ECF5] px-4 py-3 text-[12px]">
               <span className="font-display font-bold text-[#0B1221]">
-                2D Sensitivity Matrix — Fair Value / Share ({reportingCurrency}):{" "}
+                Matriks Sensitivitas 2D: Fair Value / Share ({reportingCurrency}):{" "}
                 <span className="text-[#2563EB]">
                   {result.sensitivityMatrix.rowLabel} × {result.sensitivityMatrix.colLabel}
                 </span>

@@ -36,12 +36,12 @@ interface PaletteItem {
 }
 
 const DEFAULT_SHORTCUTS: PaletteItem[] = [
-  { id: "q-aadi", group: "Emiten Populer IDX", href: "/companies/AADI", title: "AADI — Adaro Andalan Indonesia Tbk.", subtitle: "Energy · Coal & Consumable Fuels · ✓ TTM Q3 2026", ticker: "AADI", sectorCode: "10", kind: "company" },
-  { id: "q-bbca", group: "Emiten Populer IDX", href: "/companies/BBCA", title: "BBCA — Bank Central Asia Tbk.", subtitle: "Financials · Diversified Banks", ticker: "BBCA", sectorCode: "40", kind: "company" },
-  { id: "q-bbri", group: "Emiten Populer IDX", href: "/companies/BBRI", title: "BBRI — Bank Rakyat Indonesia (Persero) Tbk.", subtitle: "Financials · Diversified Banks", ticker: "BBRI", sectorCode: "40", kind: "company" },
-  { id: "q-ptba", group: "Emiten Populer IDX", href: "/companies/PTBA", title: "PTBA — Bukit Asam Tbk.", subtitle: "Energy · Coal & Consumable Fuels", ticker: "PTBA", sectorCode: "10", kind: "company" },
-  { id: "q-asii", group: "Emiten Populer IDX", href: "/companies/ASII", title: "ASII — Astra International Tbk.", subtitle: "Pending Conglomerate · SOTP", ticker: "ASII", sectorCode: null, kind: "company" },
-  { id: "q-tlkm", group: "Emiten Populer IDX", href: "/companies/TLKM", title: "TLKM — Telkom Indonesia (Persero) Tbk.", subtitle: "Communication Services · Telecom", ticker: "TLKM", sectorCode: "50", kind: "company" },
+  { id: "q-aadi", group: "Emiten Populer IDX", href: "/companies/AADI", title: "AADI · Adaro Andalan Indonesia Tbk.", subtitle: "Energy · Coal & Consumable Fuels · TTM Q3 2026", ticker: "AADI", sectorCode: "10", kind: "company" },
+  { id: "q-bbca", group: "Emiten Populer IDX", href: "/companies/BBCA", title: "BBCA · Bank Central Asia Tbk.", subtitle: "Financials · Diversified Banks", ticker: "BBCA", sectorCode: "40", kind: "company" },
+  { id: "q-bbri", group: "Emiten Populer IDX", href: "/companies/BBRI", title: "BBRI · Bank Rakyat Indonesia (Persero) Tbk.", subtitle: "Financials · Diversified Banks", ticker: "BBRI", sectorCode: "40", kind: "company" },
+  { id: "q-ptba", group: "Emiten Populer IDX", href: "/companies/PTBA", title: "PTBA · Bukit Asam Tbk.", subtitle: "Energy · Coal & Consumable Fuels", ticker: "PTBA", sectorCode: "10", kind: "company" },
+  { id: "q-asii", group: "Emiten Populer IDX", href: "/companies/ASII", title: "ASII · Astra International Tbk.", subtitle: "Pending Conglomerate · SOTP", ticker: "ASII", sectorCode: null, kind: "company" },
+  { id: "q-tlkm", group: "Emiten Populer IDX", href: "/companies/TLKM", title: "TLKM · Telkom Indonesia (Persero) Tbk.", subtitle: "Communication Services · Telecom", ticker: "TLKM", sectorCode: "50", kind: "company" },
   { id: "q-sec-40", group: "Sektor & Driver Utama", href: "/sectors/40", title: "Sektor Financials (GICS 40)", subtitle: "Big 4 Banks & Multifinance", badge: "Sektor", kind: "sector" },
   { id: "q-sec-10", group: "Sektor & Driver Utama", href: "/sectors/10", title: "Sektor Energy (GICS 10)", subtitle: "Coal, Oil & Gas", badge: "Sektor", kind: "sector" },
   { id: "q-drv-bi", group: "Sektor & Driver Utama", href: "/drivers/BI_POLICY_RATE", title: "Bank Indonesia Policy Rate (BI-Rate)", subtitle: "Layer 1 · Monetary Policy", badge: "L1 Driver", kind: "driver" },
@@ -130,7 +130,7 @@ export function GlobalSearch({
         id: `c-${c.ticker}`,
         group: "Emiten IDX",
         href: `/companies/${c.ticker}`,
-        title: `${c.ticker} — ${c.name}`,
+        title: `${c.ticker} · ${c.name}`,
         subtitle: c.subIndustryName ?? c.sectorName ?? "Pending Classification",
         ticker: c.ticker,
         sectorCode: c.sectorCode,

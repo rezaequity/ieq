@@ -382,7 +382,7 @@ export function CompanyMarketShareTab({
           <div className="flex flex-wrap items-center gap-2">
             <PieChart className="h-4 w-4 shrink-0 text-[#2563EB]" aria-hidden="true" />
             <h2 className="font-display text-[14.5px] font-bold tracking-tight text-[#0B1221]">
-              Market Share Produk &amp; Jasa — {payload.ticker}
+              Market Share Produk &amp; Jasa ({payload.ticker})
             </h2>
             {payload.sectorName && (
               <span className="rounded-full border border-[#E2E8F0] bg-[#F8FAFD] px-2 py-0.5 text-[10.5px] font-semibold text-[#475569]">
@@ -391,7 +391,7 @@ export function CompanyMarketShareTab({
             )}
           </div>
           <p className="mt-0.5 text-[11.5px] text-[#64748B]">
-            Pangsa pasar dihitung per definisi produk/jasa, wilayah, basis ukuran, dan periode yang sebanding — bukan dari pendapatan total konsolidasi.
+            Pangsa pasar dihitung per definisi produk/jasa, wilayah, basis ukuran, dan periode yang sebanding. Total pendapatan konsolidasi tidak digunakan sebagai pangsa pasar produk.
           </p>
         </div>
 
@@ -506,7 +506,7 @@ export function CompanyMarketShareTab({
               <h3 className="text-[13px] font-bold text-[#0B1221]">
                 {formIsCompetitor
                   ? `Tambah Pesaing Sebanding (${formProductName})`
-                  : `Tambah / Perbarui Observasi Pasar — ${payload.ticker}`}
+                  : `Tambah / Perbarui Observasi Pasar (${payload.ticker})`}
               </h3>
               <p className="text-[11px] text-[#475569]">
                 Wajib menyertakan definisi pasar, satuan yang sebanding, dan sumber yang dapat ditelusuri.
@@ -774,7 +774,7 @@ export function CompanyMarketShareTab({
           <div className="mt-4 border-t border-[#EEF2F7] pt-4">
             <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-                Panduan Definisi Pasar &amp; Kebutuhan Data — Sektor {payload.sectorTemplates.sectorName}
+                Panduan Definisi Pasar &amp; Kebutuhan Data (Sektor {payload.sectorTemplates.sectorName})
               </span>
               <span className="text-[11px] text-[#64748B]">
                 {payload.sectorTemplates.examples.length} templat pasar sebanding
@@ -972,7 +972,7 @@ export function CompanyMarketShareTab({
                 {activeSlice.rank === null
                   ? "Peringkat ditampilkan bila tersedia minimal 2 pesaing sebanding."
                   : activeSlice.isPartialCompetitorCoverage
-                    ? "*Cakupan pesaing parsial — bukan peringkat seluruh pasar."
+                    ? "*Cakupan pesaing parsial, bukan peringkat seluruh pasar."
                     : "*Berdasarkan pemain utama pada definisi pasar yang sama."}
               </p>
             </div>

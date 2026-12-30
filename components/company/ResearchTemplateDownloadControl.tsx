@@ -175,7 +175,7 @@ export function ResearchTemplateDownloadControl({
                   const prof = SECTOR_TEMPLATE_PROFILES[m.key];
                   return (
                     <option key={m.key} value={m.sectorCode}>
-                      {m.sectorCode} · {prof.sectorNameEn} — {m.shortLabel}
+                      {m.sectorCode} · {prof.sectorNameEn} ({m.shortLabel})
                     </option>
                   );
                 })}
@@ -187,7 +187,7 @@ export function ResearchTemplateDownloadControl({
                 htmlFor="ieq-tpl-ticker-input"
                 className="block text-[10.5px] font-semibold uppercase tracking-wide text-[#475569]"
               >
-                Ticker Emiten (Opsional — Auto-isi Identitas dari D1)
+                Ticker Emiten (Opsional, otomatis mengisi identitas dari database)
               </label>
               <input
                 id="ieq-tpl-ticker-input"
@@ -207,7 +207,7 @@ export function ResearchTemplateDownloadControl({
               <div className="font-semibold text-[#0B1221]">
                 {activeProfile
                   ? `Preset Sektor ${activeProfile.sectorCode} · ${activeProfile.sectorNameEn}`
-                  : "Preset Universal — Semua 11 Sektor & 74 Industri GICS"}
+                  : "Preset Universal (Semua 11 Sektor & 74 Industri GICS)"}
               </div>
               <div className="mt-0.5 leading-relaxed">
                 {activeModule ? (

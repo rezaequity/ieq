@@ -384,7 +384,7 @@ export function MacroTransmissionShowcase({
               />
             </div>
             <p className="mt-1 text-[12px] text-[#64748B]">
-              Hubungan terstruktur dari variabel makroekonomi &amp; komoditas hingga KPI operasional dan finansial emiten IDX — berbasis data aktual database tanpa estimasi palsu.
+              Hubungan variabel makroekonomi dan komoditas terhadap KPI operasional serta kinerja keuangan emiten IDX, seluruhnya berbasis data aktual di database.
             </p>
           </div>
 
@@ -483,7 +483,7 @@ export function MacroTransmissionShowcase({
             </div>
 
             <div className="text-[11px] text-[#64748B]">
-              <strong className="text-[#0B1221]">{activeMeta.title}</strong> — {activeMeta.subtitle}
+              <strong className="text-[#0B1221]">{activeMeta.title}</strong>: {activeMeta.subtitle}
             </div>
           </div>
         )}

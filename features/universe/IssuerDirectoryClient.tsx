@@ -557,7 +557,7 @@ export function IssuerDirectoryClient({
                   <FileText className="h-3.5 w-3.5 shrink-0 text-[#2563EB]" aria-hidden="true" />
                   <div className="min-w-0">
                     <div className="font-semibold text-[#1D4ED8]">Templat Riset (.DOCX)</div>
-                    <div className="text-[10.5px] text-[#64748B]">Teks, tabel &amp; foto — siap unggah ke Antigravity</div>
+                    <div className="text-[10.5px] text-[#64748B]">Teks, tabel, dan foto siap unggah ke database riset</div>
                   </div>
                 </a>
                 <a
@@ -1547,7 +1547,7 @@ export function IssuerDirectoryClient({
                         <p className="text-[11.5px] leading-relaxed text-[#475569]">
                           <strong className="font-semibold text-[#0B1221]">{mod.titleId}</strong>
                           {activePreviewRow.subIndustryName
-                            ? ` — fokus pada ${activePreviewRow.subIndustryName}.`
+                            ? `, dengan fokus pada ${activePreviewRow.subIndustryName}.`
                             : "."}
                         </p>
 

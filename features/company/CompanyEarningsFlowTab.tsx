@@ -450,7 +450,7 @@ export function CompanyEarningsFlowTab({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-[14.5px] font-bold text-[#0B1221]">
-                Earnings Flow Simulator — {company.primaryTicker} ({blueprint.industryLabel})
+                Earnings Flow Simulator: {company.primaryTicker} ({blueprint.industryLabel})
               </h2>
               <p className="mt-0.5 text-[11.5px] text-[#64748B]">
                 {blueprint.driverFormulaText}
@@ -498,7 +498,7 @@ export function CompanyEarningsFlowTab({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-[14.5px] font-bold text-[#0B1221]">
-                Earnings Flow Simulator — {company.primaryTicker}
+                Earnings Flow Simulator ({company.primaryTicker})
               </h2>
               <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10.5px] font-semibold text-blue-700">
                 {blueprint.industryLabel}
@@ -1005,7 +1005,7 @@ export function CompanyEarningsFlowTab({
       <div className="rounded-xl border border-[#E6ECF5] bg-white p-3.5 space-y-2.5" data-testid="earnings-sensitivity-heatmap">
         <div>
           <h3 className="text-[13px] font-bold text-[#0B1221]">
-            Sensitivity Analysis — Heatmap Harga/Tarif vs Volume (Net Income Proyeksi Tahun 1)
+            Heatmap Sensitivitas Harga/Tarif vs Volume (Net Income Proyeksi Tahun 1)
           </h3>
           <p className="text-[11px] text-[#64748B]">
             Menunjukkan dampak perubahan ±5% dan ±10% pada <strong>{blueprint.priceDriverLabel}</strong> (kolom) dan <strong>{blueprint.volumeDriverLabel}</strong> (baris) terhadap Net Income.

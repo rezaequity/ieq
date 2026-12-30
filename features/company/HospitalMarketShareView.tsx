@@ -468,7 +468,7 @@ function HistoricalTrendChart({
           <div className="border-t border-[#E6ECF5] bg-[#FFFBEB] px-2.5 py-1.5 text-[10px] text-[#92400E]">
             {activeSeries
               ? `Catatan konsistensi ${activeSeries.ticker}: ${activeSeries.points[2]?.restatedNote ?? "Verifikasi angka restated pada LK audit FY2023–FY2025."}`
-              : "Emiten aktif di luar kelompok 6 Core Peers — tren historis 2023–2025 tersedia untuk 6 Core Peers sebagai acuan pasar."}
+              : "Emiten ini berada di luar kelompok 6 Core Peers. Tren historis 2023–2025 di samping menampilkan 6 Core Peers sebagai acuan pasar."}
           </div>
         </div>
       </div>
@@ -524,15 +524,15 @@ export function HospitalMarketShareView({
     activeIssuer.peerGroup === "core"
       ? { label: "Core Peer (6 RS Inti)", cls: "border-blue-200 bg-blue-50 text-blue-700" }
       : activeIssuer.peerGroup === "subsidiary"
-      ? { label: "Subsidiary (Excluded — Konsolidasi SAME)", cls: "border-rose-200 bg-rose-50 text-rose-700" }
+      ? { label: "Subsidiary (Excluded, Konsolidasi SAME)", cls: "border-rose-200 bg-rose-50 text-rose-700" }
       : { label: "Extended Peer", cls: "border-slate-200 bg-slate-100 text-slate-700" };
 
   const buildExportDoc = () => {
     let subViewLabel = "Overview";
     let benchmarkTitle =
       peerScope === "core"
-        ? "Competitor Benchmark — Core Peers Revenue FY 2025"
-        : "Competitor Benchmark — Extended Peers Revenue FY 2025";
+        ? "Competitor Benchmark: Core Peers Revenue FY 2025"
+        : "Competitor Benchmark: Extended Peers Revenue FY 2025";
     let benchmarkRows = activeBenchmarkRows;
     let benchmarkDenominator =
       peerScope === "core"
@@ -544,26 +544,26 @@ export function HospitalMarketShareView({
       subViewLabel = peerScope === "core" ? "Revenue_Core" : "Revenue_Extended";
     } else if (subView === "patients") {
       subViewLabel = "Patients_Outpatient";
-      benchmarkTitle = "Outpatient Visits FY 2025 — Core Peers";
+      benchmarkTitle = "Outpatient Visits FY 2025 (Core Peers)";
       benchmarkRows = view.outpatientCoreBenchmark2025;
       benchmarkDenominator = `Total awal 6 Core Peers: ${view.corePeersTotalOutpatient2025.toLocaleString("id-ID")} kunjungan`;
       classificationLabel = "Listed Peer Share (Outpatient Visits)";
     } else if (subView === "capacity") {
       if (capacityMode === "operating_beds") {
         subViewLabel = "Capacity_OperatingBeds";
-        benchmarkTitle = "Operating Beds Share — Emiten Terlapor";
+        benchmarkTitle = "Operating Beds Share (Emiten Terlapor)";
         benchmarkRows = view.operatingBedsBenchmark2025;
         benchmarkDenominator = `Total Operating Beds: ${view.operatingBedsPeerTotal.toLocaleString("id-ID")} bed`;
         classificationLabel = "Listed Peer Share (Operating Beds)";
       } else if (capacityMode === "max_capacity") {
         subViewLabel = "Capacity_MaxBeds";
-        benchmarkTitle = "Hospital Capacity Share — Kapasitas Maksimum";
+        benchmarkTitle = "Hospital Capacity Share (Kapasitas Maksimum)";
         benchmarkRows = view.maxCapacityBenchmark2025;
         benchmarkDenominator = `Total Kapasitas Maksimum: ${view.maxCapacityPeerTotal.toLocaleString("id-ID")} bed`;
         classificationLabel = "Listed Peer Share (Max Capacity)";
       } else {
         subViewLabel = "Capacity_NationalUnits";
-        benchmarkTitle = "National Hospital Unit Share* — FY 2025";
+        benchmarkTitle = "National Hospital Unit Share* FY 2025";
         benchmarkRows = view.nationalUnitBenchmark2025;
         benchmarkDenominator = `Estimasi awal ${view.nationalHospitalTotalUnits.toLocaleString("id-ID")} RS nasional*`;
         classificationLabel = "Estimated Unit Share*";
@@ -591,7 +591,7 @@ export function HospitalMarketShareView({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-[14.5px] font-bold text-[#0B1221]">
-                Market Share Industri Rumah Sakit — {activeIssuer.ticker} ({activeIssuer.brand})
+                Market Share Rumah Sakit: {activeIssuer.ticker} ({activeIssuer.brand})
               </h2>
               <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-semibold ${peerGroupBadge.cls}`}>
                 {peerGroupBadge.label}
@@ -793,7 +793,7 @@ export function HospitalMarketShareView({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-[13px] font-bold text-[#0B1221]">
-                  Competitor Benchmark — FY 2025 Revenue Share
+                  Competitor Benchmark FY 2025 (Revenue Share)
                 </h3>
                 <p className="text-[11px] text-[#64748B]">
                   Listed Peer Revenue Share (bukan pangsa pasar nasional). Klik ticker untuk berpindah ke emiten kompetitor.
@@ -878,7 +878,7 @@ export function HospitalMarketShareView({
               {/* Active Company Specialty Data Points */}
               <div className="space-y-1.5">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-                  Data Specialty Terverifikasi — {activeIssuer.ticker}
+                  Data Specialty Terverifikasi ({activeIssuer.ticker})
                 </div>
                 {view.activeSpecialtyMetrics.length > 0 ? (
                   <div className="space-y-1.5">
@@ -892,7 +892,7 @@ export function HospitalMarketShareView({
                             {m.serviceLabel} · {m.metricName}
                           </div>
                           <div className="text-[10.5px] text-[#64748B]">
-                            {m.periodLabel} — {m.note}
+                            {m.periodLabel}. {m.note}
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5">
@@ -918,7 +918,7 @@ export function HospitalMarketShareView({
                 <div className="flex items-center gap-1.5">
                   <Building2 className="h-4 w-4 text-[#2563EB]" />
                   <h3 className="text-[13px] font-bold text-[#0B1221]">
-                    Business Assets &amp; Capacity — {activeIssuer.ticker}
+                    Business Assets &amp; Capacity ({activeIssuer.ticker})
                   </h3>
                 </div>
                 <button
@@ -1009,7 +1009,7 @@ export function HospitalMarketShareView({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-[13.5px] font-bold text-[#0B1221]">
-                  Overall Hospital Revenue Share — FY 2025
+                  Overall Hospital Revenue Share FY 2025
                 </h3>
                 <p className="text-[11px] text-[#64748B]">
                   Validasi kesetaraan pengakuan pendapatan (neto vs bruto jasa dokter) terhadap laporan keuangan audit sebelum dipublikasikan.
@@ -1045,7 +1045,7 @@ export function HospitalMarketShareView({
               denominatorLabel={
                 peerScope === "core"
                   ? `Total Core Peers FY 2025: ${fmtBn(view.corePeersTotalRevenue2025Bn)}`
-                  : `Total Extended Peers FY 2025: ${fmtBn(view.extendedPeersTotalRevenue2025Bn)} (RSGK excluded — konsolidasi SAME)`
+                  : `Total Extended Peers FY 2025: ${fmtBn(view.extendedPeersTotalRevenue2025Bn)} (RSGK dikecualikan karena konsolidasi SAME)`
               }
             />
           </div>
@@ -1065,7 +1065,7 @@ export function HospitalMarketShareView({
               <div className="flex items-center gap-1.5">
                 <Activity className="h-4 w-4 text-[#2563EB]" />
                 <h3 className="text-[13.5px] font-bold text-[#0B1221]">
-                  Patient &amp; Operational Share — FY 2025
+                  Patient &amp; Operational Share FY 2025
                 </h3>
               </div>
               <p className="mt-0.5 text-[11px] text-[#64748B]">
@@ -1118,7 +1118,7 @@ export function HospitalMarketShareView({
           ) : opMode === "mcu" ? (
             <div className="rounded-lg border border-[#E6ECF5] bg-[#F8FAFD] p-3 text-[12px] space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-bold text-[#0B1221]">Medical Check-Up — Data Operasional Terverifikasi</span>
+                <span className="font-bold text-[#0B1221]">Medical Check-Up (Data Operasional Terverifikasi)</span>
                 <ClassificationBadge type="operational_volume" />
               </div>
               <p className="text-[#475569]">
@@ -1147,7 +1147,7 @@ export function HospitalMarketShareView({
               <div className="flex items-center gap-1.5">
                 <BedDouble className="h-4 w-4 text-[#2563EB]" />
                 <h3 className="text-[13.5px] font-bold text-[#0B1221]">
-                  National Hospital Footprint &amp; Bed Capacity — FY 2025
+                  National Hospital Footprint &amp; Bed Capacity FY 2025
                 </h3>
               </div>
               <p className="mt-0.5 text-[11px] text-[#64748B]">
@@ -1187,7 +1187,7 @@ export function HospitalMarketShareView({
                 valueColumnLabel="Jumlah RS 2025"
                 shareColumnLabel="Estimated National Unit Share*"
                 classification="estimated_unit_share"
-                denominatorLabel={`Estimasi awal ${view.nationalHospitalTotalUnits.toLocaleString("id-ID")} rumah sakit nasional (RSGK excluded — masuk SAME)`}
+                denominatorLabel={`Estimasi awal ${view.nationalHospitalTotalUnits.toLocaleString("id-ID")} rumah sakit nasional (RSGK dikecualikan karena konsolidasi SAME)`}
               />
               <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-[11px] text-amber-900">
                 *Estimasi awal menggunakan total <strong>3.288 rumah sakit nasional</strong> dari riset terlampir. Wajib verifikasi angka Kemenkes RI, tahun data, klasifikasi kelas RS, dan status operasional sebelum dipublikasikan.
@@ -1226,7 +1226,7 @@ export function HospitalMarketShareView({
             <div className="rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFD] p-4 text-[12px] text-[#475569]">
               <div className="flex items-center gap-2 font-bold text-[#0B1221]">
                 <ClassificationBadge type="na" />
-                <span>Private Hospital Unit Share — Data belum tersedia</span>
+                <span>Private Hospital Unit Share: Data belum tersedia</span>
               </div>
               <p className="mt-1 text-[11.5px] text-[#64748B]">
                 Menunggu data primer Kemenkes RI mengenai jumlah rumah sakit swasta aktif dengan klasifikasi kepemilikan yang sebanding agar penyebut valid.
@@ -1286,7 +1286,7 @@ export function HospitalMarketShareView({
             {/* Verified Specialty Metrics for Selected Specialty */}
             <div className="space-y-2">
               <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-                Data Kuantitatif Tersedia — {selectedSpecialty}
+                Data Kuantitatif Tersedia ({selectedSpecialty})
               </div>
               {specialtyMetricsFiltered.length > 0 ? (
                 <div className="overflow-x-auto rounded-lg border border-[#E6ECF5]">
@@ -1317,7 +1317,7 @@ export function HospitalMarketShareView({
                           </td>
                           <td className="px-3 py-2">
                             <div className="font-semibold text-[#0B1221]">
-                              {m.serviceLabel} — {m.metricName}
+                              {m.serviceLabel}: {m.metricName}
                             </div>
                             <div className="text-[10.5px] text-[#64748B]">{m.note}</div>
                           </td>
@@ -1338,7 +1338,7 @@ export function HospitalMarketShareView({
                 </div>
               ) : (
                 <div className="rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFD] px-3 py-2.5 text-[11.5px] text-[#64748B]">
-                  Data kuantitatif pangsa pasar <strong>{selectedSpecialty}</strong> belum tersedia — menampilkan peta aset kompetitif terverifikasi di bawah.
+                  Data kuantitatif pangsa pasar <strong>{selectedSpecialty}</strong> belum tersedia. Peta aset kompetitif terverifikasi ditampilkan di bawah.
                 </div>
               )}
             </div>
@@ -1346,7 +1346,7 @@ export function HospitalMarketShareView({
             {/* Competitive Assets Matrix for Selected Specialty */}
             <div className="space-y-2">
               <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-                Peta Aset Kompetitif — {selectedSpecialty} ({specialtyIssuers.length} Emiten)
+                Peta Aset Kompetitif: {selectedSpecialty} ({specialtyIssuers.length} Emiten)
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {specialtyIssuers.map((h) => (
@@ -1458,7 +1458,7 @@ export function HospitalMarketShareView({
             {/* Full Per-Metric Audit Trail */}
             <div className="space-y-1.5">
               <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-                Audit Trail Validasi Data — {activeIssuer.ticker}
+                Audit Trail Validasi Data ({activeIssuer.ticker})
               </div>
               <div className="overflow-x-auto rounded-lg border border-[#E6ECF5]">
                 <table className="w-full min-w-[720px] border-collapse text-left text-[11px]">

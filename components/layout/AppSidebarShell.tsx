@@ -247,7 +247,7 @@ export function AppSidebarShell({ children }: { children: React.ReactNode }) {
           >
             <Link
               href="/"
-              title="IEQ Intelligence — Command Center"
+              title="IEQ Intelligence · Command Center"
               className={cn("flex min-w-0 items-center gap-2.5", isMini && "justify-center")}
             >
               <span className="inline-flex shrink-0 rounded-[8px] shadow-xs">
