@@ -24,6 +24,8 @@ import {
   type HospitalSpecialtyCategory,
   type MarketShareClassification,
 } from "@/lib/hospital-market-share";
+import { buildHospitalMarketShareExportSvg } from "@/lib/market-share-export";
+import { MarketShareExportButtons } from "@/components/company/MarketShareExportButtons";
 
 type HospitalSubView = "overview" | "revenue" | "patients" | "capacity" | "specialties";
 type CapacityMetricMode = "units" | "operating_beds" | "max_capacity" | "private_units";
@@ -525,6 +527,62 @@ export function HospitalMarketShareView({
       ? { label: "Subsidiary (Excluded — Konsolidasi SAME)", cls: "border-rose-200 bg-rose-50 text-rose-700" }
       : { label: "Extended Peer", cls: "border-slate-200 bg-slate-100 text-slate-700" };
 
+  const buildExportDoc = () => {
+    let subViewLabel = "Overview";
+    let benchmarkTitle =
+      peerScope === "core"
+        ? "Competitor Benchmark — Core Peers Revenue FY 2025"
+        : "Competitor Benchmark — Extended Peers Revenue FY 2025";
+    let benchmarkRows = activeBenchmarkRows;
+    let benchmarkDenominator =
+      peerScope === "core"
+        ? `Total 6 Core Peers: ${fmtBn(view.corePeersTotalRevenue2025Bn)}`
+        : `Total Extended Peers: ${fmtBn(view.extendedPeersTotalRevenue2025Bn)} (RSGK excluded)`;
+    let classificationLabel = "Listed Peer Share";
+
+    if (subView === "revenue") {
+      subViewLabel = peerScope === "core" ? "Revenue_Core" : "Revenue_Extended";
+    } else if (subView === "patients") {
+      subViewLabel = "Patients_Outpatient";
+      benchmarkTitle = "Outpatient Visits FY 2025 — Core Peers";
+      benchmarkRows = view.outpatientCoreBenchmark2025;
+      benchmarkDenominator = `Total awal 6 Core Peers: ${view.corePeersTotalOutpatient2025.toLocaleString("id-ID")} kunjungan`;
+      classificationLabel = "Listed Peer Share (Outpatient Visits)";
+    } else if (subView === "capacity") {
+      if (capacityMode === "operating_beds") {
+        subViewLabel = "Capacity_OperatingBeds";
+        benchmarkTitle = "Operating Beds Share — Emiten Terlapor";
+        benchmarkRows = view.operatingBedsBenchmark2025;
+        benchmarkDenominator = `Total Operating Beds: ${view.operatingBedsPeerTotal.toLocaleString("id-ID")} bed`;
+        classificationLabel = "Listed Peer Share (Operating Beds)";
+      } else if (capacityMode === "max_capacity") {
+        subViewLabel = "Capacity_MaxBeds";
+        benchmarkTitle = "Hospital Capacity Share — Kapasitas Maksimum";
+        benchmarkRows = view.maxCapacityBenchmark2025;
+        benchmarkDenominator = `Total Kapasitas Maksimum: ${view.maxCapacityPeerTotal.toLocaleString("id-ID")} bed`;
+        classificationLabel = "Listed Peer Share (Max Capacity)";
+      } else {
+        subViewLabel = "Capacity_NationalUnits";
+        benchmarkTitle = "National Hospital Unit Share* — FY 2025";
+        benchmarkRows = view.nationalUnitBenchmark2025;
+        benchmarkDenominator = `Estimasi awal ${view.nationalHospitalTotalUnits.toLocaleString("id-ID")} RS nasional*`;
+        classificationLabel = "Estimated Unit Share*";
+      }
+    } else if (subView === "specialties") {
+      subViewLabel = `Specialties_${selectedSpecialty.replace(/[^a-zA-Z0-9]+/g, "_")}`;
+    }
+
+    return buildHospitalMarketShareExportSvg({
+      view,
+      subViewLabel,
+      peerScope,
+      benchmarkTitle,
+      benchmarkRows,
+      benchmarkDenominator,
+      classificationLabel,
+    });
+  };
+
   return (
     <div className="space-y-3.5" data-testid="hospital-market-share-view">
       {/* Compact Header + Sub-View Navigation */}
@@ -547,32 +605,35 @@ export function HospitalMarketShareView({
             </p>
           </div>
 
-          {/* 5 Sub-View Pills */}
-          <div
-            role="tablist"
-            aria-label="Sub-tampilan Market Share Rumah Sakit"
-            className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-[#E2E8F0] bg-[#F8FAFD] p-0.5"
-          >
-            {subTabs.map((t) => {
-              const active = subView === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  data-testid={`hospital-ms-subtab-${t.id}`}
-                  onClick={() => setSubView(t.id)}
-                  className={`whitespace-nowrap rounded-md px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
-                    active
-                      ? "bg-[#0B1221] text-white shadow-2xs"
-                      : "text-[#64748B] hover:text-[#0B1221]"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* 5 Sub-View Pills */}
+            <div
+              role="tablist"
+              aria-label="Sub-tampilan Market Share Rumah Sakit"
+              className="no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-[#E2E8F0] bg-[#F8FAFD] p-0.5"
+            >
+              {subTabs.map((t) => {
+                const active = subView === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    data-testid={`hospital-ms-subtab-${t.id}`}
+                    onClick={() => setSubView(t.id)}
+                    className={`whitespace-nowrap rounded-md px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
+                      active
+                        ? "bg-[#0B1221] text-white shadow-2xs"
+                        : "text-[#64748B] hover:text-[#0B1221]"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+            <MarketShareExportButtons buildDocument={buildExportDoc} />
           </div>
         </div>
 

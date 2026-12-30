@@ -23,6 +23,8 @@ import {
 } from "@/lib/market-share";
 import type { CompanyMarketSharePayload } from "@/services/market-share-service";
 import { HospitalMarketShareView } from "@/features/company/HospitalMarketShareView";
+import { buildGenericMarketShareExportSvg } from "@/lib/market-share-export";
+import { MarketShareExportButtons } from "@/components/company/MarketShareExportButtons";
 
 interface CompanyMarketShareTabProps {
   initialData: CompanyMarketSharePayload;
@@ -394,6 +396,11 @@ export function CompanyMarketShareTab({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          <MarketShareExportButtons
+            buildDocument={() =>
+              buildGenericMarketShareExportSvg({ payload, activeSlice })
+            }
+          />
           <button
             type="button"
             disabled={loading}
