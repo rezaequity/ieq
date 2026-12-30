@@ -33,6 +33,7 @@ import {
 } from "@/features/company/SectorBusinessAssetsPanel";
 import { CompanyResearchManagerModal } from "@/features/company/CompanyResearchManagerModal";
 import { CompanyMarketShareTab } from "@/features/company/CompanyMarketShareTab";
+import { CompanyEarningsFlowTab } from "@/features/company/CompanyEarningsFlowTab";
 import { ShareholdersPanel } from "@/components/company/ShareholdersPanel";
 import type { CompanyMarketSharePayload } from "@/services/market-share-service";
 import { useUiMode } from "@/components/layout/UiModeProvider";
@@ -49,7 +50,8 @@ type TabId =
   | "financials"
   | "valuation"
   | "thesis"
-  | "market-share";
+  | "market-share"
+  | "earnings-flow";
 
 const TABS: Array<{ id: TabId; label: string }> = [
   { id: "overview", label: "Overview" },
@@ -59,6 +61,7 @@ const TABS: Array<{ id: TabId; label: string }> = [
   { id: "valuation", label: "Valuation" },
   { id: "thesis", label: "Thesis & Notes" },
   { id: "market-share", label: "Market Share" },
+  { id: "earnings-flow", label: "Earnings Flow" },
 ];
 
 function resolveInitialTabFromParam(raw: string | null): TabId {
@@ -71,6 +74,9 @@ function resolveInitialTabFromParam(raw: string | null): TabId {
   if (clean === "thesis") return "thesis";
   if (clean === "market-share" || clean === "market_share" || clean === "marketshare") {
     return "market-share";
+  }
+  if (clean === "earnings-flow" || clean === "earnings_flow" || clean === "earningsflow") {
+    return "earnings-flow";
   }
   return "overview";
 }
@@ -1021,6 +1027,17 @@ export function CompanyWorkstationTabs(props: CompanyWorkstationProps) {
           key={company.id}
           initialData={marketShareData}
           canEdit={canEdit}
+        />
+      )}
+
+      {/* TAB 8: EARNINGS FLOW SIMULATOR (Interactive Sankey, 10Y Actual+Forecast, Scenarios & Sensitivity) */}
+      {activeTab === "earnings-flow" && (
+        <CompanyEarningsFlowTab
+          key={company.id}
+          company={company}
+          snapshot={snapshot}
+          financialWorkstation={liveFinancialWorkstation}
+          researchData={liveResearch}
         />
       )}
 
